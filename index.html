@@ -701,6 +701,7 @@
       <button class="nav-item" data-view="sale">+ Sale Invoice</button>
       <button class="nav-item" data-view="items">Items &amp; Inventory</button>
       <button class="nav-item" data-view="purchase">Purchase &amp; Restock</button>
+      <button class="nav-item" data-view="po">Purchase Orders</button>
       <button class="nav-item" data-view="parties">Parties Ledger</button>
       <button class="nav-item" data-view="reports">Profit &amp; Reports</button>
       <div class="drawer-divider"></div>
@@ -941,6 +942,77 @@
       </div>
     </section>
 
+    <!-- PURCHASE ORDERS -->
+    <section id="view-po" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Purchase Orders</h1>
+          <p class="page-desc">Draft supplier orders without changing stock yet, then convert to stock when received.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Create Purchase Order</div>
+        <form id="poForm" class="form-grid">
+          <div class="form-group">
+            <label for="poSupplier">Supplier Name *</label>
+            <input type="text" id="poSupplier" placeholder="e.g., Metro Wholesale" required />
+          </div>
+          <div class="form-group">
+            <label for="poDate">Order Date</label>
+            <input type="date" id="poDate" />
+          </div>
+          <div class="form-group">
+            <label for="poItemSelect">Select Item *</label>
+            <select id="poItemSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="poQty">Order Qty *</label>
+            <input type="number" id="poQty" min="1" step="1" value="5" required />
+          </div>
+          <div class="form-group">
+            <label for="poRate">Expected Buy Rate (&#8377;) *</label>
+            <input type="number" id="poRate" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="poStatus">Status</label>
+            <select id="poStatus">
+              <option value="Draft">Draft</option>
+              <option value="Sent">Sent</option>
+            </select>
+          </div>
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label for="poNotes">Notes (Optional)</label>
+            <input type="text" id="poNotes" placeholder="Expected delivery day, payment terms, etc." />
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">Save Purchase Order</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Saved Purchase Orders</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>PO #</th>
+                <th>Date</th>
+                <th>Supplier</th>
+                <th>Item &amp; Qty</th>
+                <th>Buy Rate</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="poTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- PARTIES LEDGER -->
     <section id="view-parties" class="view">
       <div class="page-header">
@@ -1070,6 +1142,20 @@ const SAMPLE_DATA = {
       qty: 16,
       buyPrice: 85,
       total: 1360
+    }
+  ],
+  purchaseOrders: [
+    {
+      id: "PO-201",
+      date: new Date().toISOString().slice(0, 10),
+      supplier: "SoundHub Distributors",
+      itemId: "itm_2",
+      itemName: "Wireless Earbuds",
+      qty: 6,
+      buyPrice: 530,
+      total: 3180,
+      status: "Draft",
+      notes: "Low stock restock order"
     }
   ],
   partyPayments: {}
@@ -1262,6 +1348,7 @@ function loadState() {
       items: Array.isArray(parsed.items) ? parsed.items : [],
       sales: Array.isArray(parsed.sales) ? parsed.sales : [],
       purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+      purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
       partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
     };
   } catch (e) {
@@ -1819,6 +1906,187 @@ function renderPurchasesTable() {
   `).join("");
 }
 
+/* Purchase Orders */
+function renderPoFormOptions() {
+  const sel = document.getElementById("poItemSelect");
+  const prev = sel.value;
+  if (!state.items.length) {
+    sel.innerHTML = `<option value="">Add items first in Items &amp; Inventory</option>`;
+    return;
+  }
+  sel.innerHTML = state.items.map(it => `<option value="${it.id}" data-buy="${it.buyPrice}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`).join("");
+  if (prev && state.items.some(i => i.id === prev)) sel.value = prev;
+  syncPoBuyPrice();
+  const poDate = document.getElementById("poDate");
+  if (!poDate.value) poDate.value = new Date().toISOString().slice(0, 10);
+}
+
+document.getElementById("poItemSelect").addEventListener("change", syncPoBuyPrice);
+
+function syncPoBuyPrice() {
+  const opt = document.getElementById("poItemSelect").selectedOptions[0];
+  if (opt && opt.dataset.buy !== undefined) {
+    document.getElementById("poRate").value = opt.dataset.buy;
+  }
+}
+
+document.getElementById("poForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const supplier = document.getElementById("poSupplier").value.trim();
+  const date = document.getElementById("poDate").value || new Date().toISOString().slice(0, 10);
+  const itemId = document.getElementById("poItemSelect").value;
+  const qty = parseInt(document.getElementById("poQty").value, 10) || 0;
+  const buyPrice = parseFloat(document.getElementById("poRate").value) || 0;
+  const status = document.getElementById("poStatus").value || "Draft";
+  const notes = document.getElementById("poNotes").value.trim();
+
+  const item = state.items.find(i => i.id === itemId);
+  if (!supplier || !item || qty <= 0) {
+    showToast("Fill supplier, item, and valid quantity");
+    return;
+  }
+
+  const po = {
+    id: "PO-" + Math.floor(1000 + Math.random() * 9000),
+    date,
+    supplier,
+    itemId: item.id,
+    itemName: item.name,
+    qty,
+    buyPrice,
+    total: qty * buyPrice,
+    status,
+    notes
+  };
+
+  state.purchaseOrders.push(po);
+  saveState();
+  showToast("Purchase order saved: " + po.id);
+  document.getElementById("poSupplier").value = "";
+  document.getElementById("poQty").value = 5;
+  document.getElementById("poStatus").value = "Draft";
+  document.getElementById("poNotes").value = "";
+  renderAll();
+});
+
+function setPoStatus(poId, newStatus) {
+  const po = state.purchaseOrders.find(p => p.id === poId);
+  if (!po) return;
+  po.status = newStatus;
+  saveState();
+  showToast(`${po.id} marked as ${newStatus}`);
+  renderAll();
+}
+
+function receivePurchaseOrder(poId) {
+  const po = state.purchaseOrders.find(p => p.id === poId);
+  if (!po || po.status === "Received") return;
+
+  if (!confirm(`Mark ${po.id} as Received? This will add +${po.qty} ${po.itemName} to stock and record a purchase.`)) return;
+
+  const item = state.items.find(i => i.id === po.itemId);
+  if (item) {
+    item.stock = Number(item.stock || 0) + Number(po.qty || 0);
+    item.buyPrice = Number(po.buyPrice || item.buyPrice || 0);
+  }
+
+  state.purchases.push({
+    id: "PUR-" + Math.floor(1000 + Math.random() * 9000),
+    date: new Date().toISOString().slice(0, 10),
+    itemId: po.itemId,
+    itemName: po.itemName,
+    supplier: po.supplier,
+    qty: Number(po.qty || 0),
+    buyPrice: Number(po.buyPrice || 0),
+    total: Number(po.total || 0)
+  });
+
+  po.status = "Received";
+  saveState();
+  showToast(`${po.id} received & stock updated`);
+  renderAll();
+}
+
+function deletePurchaseOrder(poId) {
+  if (!confirm("Delete this purchase order?")) return;
+  state.purchaseOrders = state.purchaseOrders.filter(p => p.id !== poId);
+  saveState();
+  showToast("Purchase order deleted");
+  renderAll();
+}
+
+function openPoModal(poId) {
+  const po = state.purchaseOrders.find(p => p.id === poId);
+  if (!po) return;
+  const gstin = getSellerGstin();
+
+  const html = `
+    <div class="receipt-box" id="receiptContent">
+      ${LOGO_SVG_HTML}
+      <div style="text-align:center;font-weight:700;font-size:16px;">Purchase Order</div>
+      ${gstin ? `<div style="text-align:center;font-size:12px;font-weight:600;margin-top:2px;">Buyer GSTIN: ${escapeHtml(gstin)}</div>` : ""}
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">
+        PO: ${escapeHtml(po.id)} &bull; Date: ${escapeHtml(po.date)} &bull; Status: ${escapeHtml(po.status)}
+      </div>
+      <div style="margin-bottom:8px;">
+        <div><strong>Supplier:</strong> ${escapeHtml(po.supplier)}</div>
+        ${po.notes ? `<div><strong>Notes:</strong> ${escapeHtml(po.notes)}</div>` : ""}
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <span>${escapeHtml(po.itemName)} &times; ${po.qty} @ ${fmtINR(po.buyPrice)}</span>
+        <strong>${fmtINR(po.total)}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:10px;">
+        <span>Order Total</span>
+        <span>${fmtINR(po.total)}</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button>
+    </div>
+  `;
+
+  document.getElementById("modalTitle").textContent = "Purchase Order " + po.id;
+  document.getElementById("modalBody").innerHTML = html;
+  modalBackdrop.classList.add("open");
+}
+
+function renderPoTable() {
+  const tbody = document.getElementById("poTableBody");
+  if (!state.purchaseOrders.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No purchase orders created yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = [...state.purchaseOrders].reverse().map(po => {
+    let badgeClass = "badge-low";
+    if (po.status === "Received") badgeClass = "badge-ok";
+    else if (po.status === "Sent") badgeClass = "badge-ok";
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(po.id)}</strong></td>
+        <td>${escapeHtml(po.date)}</td>
+        <td>${escapeHtml(po.supplier)}</td>
+        <td>${escapeHtml(po.itemName)} &times; ${po.qty}</td>
+        <td>${fmtINR(po.buyPrice)}</td>
+        <td><strong>${fmtINR(po.total)}</strong></td>
+        <td><span class="badge ${badgeClass}">${escapeHtml(po.status)}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" onclick="openPoModal('${po.id}')">View</button>
+          ${po.status === "Draft"
+            ? `<button class="btn btn-secondary btn-sm" onclick="setPoStatus('${po.id}', 'Sent')">Mark Sent</button>`
+            : ""}
+          ${po.status !== "Received"
+            ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${po.id}')">Receive Stock</button>`
+            : ""}
+          <button class="btn btn-danger btn-sm" onclick="deletePurchaseOrder('${po.id}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
 /* Parties Ledger */
 function computePartyBalances() {
   const map = {};
@@ -2311,6 +2579,7 @@ restoreInput.addEventListener("change", e => {
         items: parsed.items,
         sales: parsed.sales,
         purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+        purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
         partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
       };
       saveState();
@@ -2353,6 +2622,8 @@ function renderAll() {
   initSaleFormDefaults();
   renderPurchaseFormOptions();
   renderPurchasesTable();
+  renderPoFormOptions();
+  renderPoTable();
   renderPartiesTable();
   renderReports();
 }
