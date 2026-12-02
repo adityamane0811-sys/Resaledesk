@@ -446,6 +446,35 @@
   }
 
   .empty-state { text-align: center; padding: 24px 12px; color: var(--muted); font-size: 13px; }
+
+/* ResaleDesk cascading card navigation */
+.drawer,.drawer-backdrop{display:none!important}
+.cascade-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.28);backdrop-filter:blur(2px);z-index:90;display:none}
+.cascade-backdrop.open{display:block}
+.cascade-root{position:fixed;z-index:100;top:68px;left:16px;display:none;align-items:flex-start;gap:12px;max-width:calc(100vw - 32px);max-height:calc(100vh - 84px);overflow:visible}
+.cascade-root.open{display:flex}
+.cascade-panel{width:286px;max-height:calc(100vh - 100px);overflow:auto;background:#fff;border:1px solid #dbe4f0;border-radius:16px;padding:13px;box-shadow:0 18px 48px rgba(15,23,42,.18);animation:cascadeIn .16s ease-out;flex:0 0 286px}
+.cascade-panel-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 3px 11px;border-bottom:1px solid #e8eef6;margin-bottom:10px}
+.cascade-panel-title{font-size:13px;font-weight:800;color:#0f172a}
+.cascade-panel-sub{font-size:11px;color:#64748b;margin-top:2px}
+.cascade-card-list{display:grid;grid-template-columns:1fr;gap:7px}
+.cascade-card{width:100%;border:1px solid #e5ebf3;border-radius:11px;background:#fff;padding:10px;display:flex;align-items:center;gap:10px;text-align:left;cursor:pointer;transition:background .16s,border-color .16s,transform .16s,box-shadow .16s;color:#0f172a}
+.cascade-card:hover{background:#f4f8ff;border-color:#93baf7;transform:translateY(-1px);box-shadow:0 5px 14px rgba(29,78,216,.08)}
+.cascade-card.selected{background:#eff6ff;border-color:#3b82f6;box-shadow:inset 0 0 0 1px #bfdbfe}
+.cascade-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;display:grid;place-items:center;background:#eff6ff;color:#1d4ed8;font-size:17px}
+.cascade-copy{min-width:0;flex:1}.cascade-name{font-size:13px;font-weight:700}.cascade-desc{font-size:11px;color:#64748b;margin-top:2px;line-height:1.3}
+.cascade-arrow{color:#94a3b8;font-size:17px}
+.cascade-tools{display:flex;gap:6px}.cascade-tools button{border:1px solid #e2e8f0;background:#f8fafc;border-radius:7px;padding:4px 8px;font-size:11px;cursor:pointer}
+@keyframes cascadeIn{from{opacity:0;transform:translateY(5px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:760px){.cascade-root{top:58px;left:10px;right:10px;max-width:none;max-height:calc(100vh - 68px);overflow-x:auto;overflow-y:hidden;gap:8px}.cascade-panel{width:min(82vw,286px);flex-basis:min(82vw,286px);max-height:calc(100vh - 84px)}}
+.party-custom-builder{grid-column:1/-1;border:1px dashed #bfcee2;background:#f8fbff;padding:12px;border-radius:10px}
+.party-custom-row{display:flex;gap:8px;align-items:center;margin-top:7px}.party-custom-row input,.party-custom-row select{flex:1;min-width:0}
+.graph-type-select{max-width:130px}
+.dashboard-chart-svg{width:100%;height:auto;min-height:190px;overflow:visible}
+.dashboard-chart-svg .chart-mark{cursor:pointer;transition:opacity .15s,stroke-width .15s}
+.dashboard-chart-svg .chart-mark:hover{opacity:.78;stroke:#1e40af;stroke-width:3}
+@media print{.cascade-root,.cascade-backdrop{display:none!important}}
+
 </style>
 </head>
 <body class="locked">
@@ -549,6 +578,9 @@
     <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" />
   </aside>
 
+  <div class="cascade-backdrop" id="cascadeBackdrop"></div>
+  <div class="cascade-root" id="cascadeRoot" role="dialog" aria-label="Application navigation" aria-modal="true"></div>
+
   <main class="container">
     <!-- DASHBOARD -->
     <section id="view-dashboard" class="view active">
@@ -583,6 +615,8 @@
               <option value="party_dues">Customer Receivables vs. Supplier Payables</option>
               <option value="expense_category">Expenses by Category</option>
             </select>
+            <label for="dashGraphType" style="font-size:12px;font-weight:700;">Chart:</label>
+            <select id="dashGraphType" class="graph-type-select" onchange="renderDashboardGraph()"><option value="bar">Bar</option><option value="line">Line</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportDashboardGraphCsv()">Graph CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('dashboardGraphCard')">Graph PDF</button>
           </div>
@@ -1419,6 +1453,13 @@
           <div class="form-group"><label for="pmGstin">GSTIN</label><input type="text" id="pmGstin" maxlength="15" placeholder="27ABCDE1234F1Z5" /></div>
           <div class="form-group"><label for="pmOpeningBal">Opening Balance (&#8377;)</label><input type="number" id="pmOpeningBal" step="0.01" value="0" /></div>
           <div class="form-group" style="grid-column:1 / -1;"><label for="pmAddress">Address</label><input type="text" id="pmAddress" placeholder="Full billing / warehouse address" /></div>
+          <div class="party-custom-builder">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+              <div><strong style="font-size:13px;">Additional Party Fields</strong><div style="font-size:11px;color:var(--muted);">Add fields such as alternate phone, credit period, PAN, department or any custom detail.</div></div>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="addPartyCustomField()">+ Add Field</button>
+            </div>
+            <div id="partyCustomFieldsEditor"></div>
+          </div>
           <div class="form-group" style="flex-direction:row;gap:8px;">
             <button type="submit" class="btn btn-primary" id="savePartyMasterBtn">Save Party</button>
             <button type="button" class="btn btn-secondary" id="cancelPartyMasterEditBtn" style="display:none;" onclick="resetPartyMasterForm()">Cancel</button>
@@ -1437,7 +1478,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Party Name</th><th>Type</th><th>Contact Person</th><th>Phone</th><th>Email</th><th>Website</th><th>GSTIN</th><th>Opening</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Party Name</th><th>Type</th><th>Contact Person</th><th>Phone</th><th>Email</th><th>Website</th><th>GSTIN</th><th>Additional Fields</th><th>Opening</th><th>Actions</th></tr></thead>
             <tbody id="partiesMasterTableBody"></tbody>
           </table>
         </div>
@@ -2143,7 +2184,7 @@ const drawer = document.getElementById("drawer");
 const drawerBackdrop = document.getElementById("drawerBackdrop");
 function openDrawer() { drawer.classList.add("open"); drawerBackdrop.classList.add("open"); }
 function closeDrawer() { drawer.classList.remove("open"); drawerBackdrop.classList.remove("open"); }
-document.getElementById("menuBtn").addEventListener("click", openDrawer);
+document.getElementById("menuBtn").addEventListener("click", openCascadeMenu);
 document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
 drawerBackdrop.addEventListener("click", closeDrawer);
 
@@ -2325,7 +2366,8 @@ document.getElementById("partyMasterForm").addEventListener("submit", e => {
     website: document.getElementById("pmWebsite").value.trim(),
     gstin,
     openingBalance: parseFloat(document.getElementById("pmOpeningBal").value) || 0,
-    address: document.getElementById("pmAddress").value.trim()
+    address: document.getElementById("pmAddress").value.trim(),
+    customFields: collectPartyCustomFields()
   };
   if (!rec.name) return;
   if (!Array.isArray(state.partiesMaster)) state.partiesMaster = [];
@@ -2344,6 +2386,7 @@ function resetPartyMasterForm() {
   document.getElementById("editPartyMasterId").value = "";
   document.getElementById("partyMasterForm").reset();
   document.getElementById("pmOpeningBal").value = 0;
+  renderPartyCustomFieldEditor({});
   document.getElementById("partyMasterFormTitle").textContent = "Create Party Master";
   document.getElementById("savePartyMasterBtn").textContent = "Save Party";
   document.getElementById("cancelPartyMasterEditBtn").style.display = "none";
@@ -2362,6 +2405,7 @@ function startEditPartyMaster(id) {
   document.getElementById("pmGstin").value = pm.gstin || "";
   document.getElementById("pmOpeningBal").value = pm.openingBalance || 0;
   document.getElementById("pmAddress").value = pm.address || "";
+  renderPartyCustomFieldEditor(pm.customFields || {});
   document.getElementById("partyMasterFormTitle").textContent = "Edit Party Master — " + pm.name;
   document.getElementById("savePartyMasterBtn").textContent = "Update Party";
   document.getElementById("cancelPartyMasterEditBtn").style.display = "inline-flex";
@@ -2383,10 +2427,10 @@ function deletePartyMaster(id) {
 
 function renderPartiesMasterTable() {
   const q = (document.getElementById("partyMasterSearch").value || "").toLowerCase().trim();
-  const list = (state.partiesMaster || []).filter(p => !q || [p.name, p.type, p.contactPerson, p.phone, p.email, p.gstin].some(v => String(v || "").toLowerCase().includes(q)));
+  const list = (state.partiesMaster || []).filter(p => !q || [p.name, p.type, p.contactPerson, p.phone, p.email, p.gstin, ...Object.values(p.customFields || {})].some(v => String(v || "").toLowerCase().includes(q)));
   const tbody = document.getElementById("partiesMasterTableBody");
   if (!list.length) {
-    tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No parties in master directory yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No parties in master directory yet.</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(p => `
@@ -2398,6 +2442,7 @@ function renderPartiesMasterTable() {
       <td>${escapeHtml(p.email || "-")}</td>
       <td>${escapeHtml(p.website || "-")}</td>
       <td>${escapeHtml(p.gstin || "-")}</td>
+      <td>${Object.entries(p.customFields || {}).filter(([k,v]) => String(v || "").trim()).map(([k,v]) => `<div style="font-size:11px;"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</div>`).join("") || "-"}</td>
       <td>${fmtINR(p.openingBalance || 0)}</td>
       <td style="display:flex;gap:6px;">
         <button class="btn btn-secondary btn-sm" onclick="startEditPartyMaster('${p.id}')">Edit</button>
@@ -2545,7 +2590,7 @@ function convertQuoteToInvoice(id) { const q = state.quotations.find(x => x.id =
 function deleteQuote(id) { openWarningModal("Warning: Delete Quotation", `Delete quotation ${id}?`, () => { state.quotations = state.quotations.filter(x => x.id !== id); saveState(); renderAll(); showToast("Quotation deleted"); }); }
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
-  tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => `<tr><td><strong>${escapeHtml(q.id)}</strong></td><td>${escapeHtml(q.date)}</td><td>${escapeHtml(q.customer)}</td><td>${escapeHtml(q.itemName)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${q.status === "Open" ? "badge-low" : "badge-ok"}">${escapeHtml(q.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button><button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No quotations yet.</td></tr>`;
+  tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => `<tr><td><strong>${escapeHtml(q.id)}</strong></td><td>${escapeHtml(q.date)}</td><td>${escapeHtml(q.customer)}</td><td>${escapeHtml(q.itemName)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${q.status === "Open" ? "badge-low" : "badge-ok"}">${escapeHtml(q.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button><button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice</button>` : ""}<button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('quotations','${q.id}','excel')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('quotations','${q.id}','pdf')">PDF</button><button class="btn btn-danger btn-sm" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No quotations yet.</td></tr>`;
 }
 
 /* 2. Sale Order */
@@ -2564,7 +2609,7 @@ function convertOrderToInvoice(id) { const so = state.saleOrders.find(x => x.id 
 function deleteSaleOrder(id) { openWarningModal("Warning: Delete Sale Order", `Delete sale order ${id}?`, () => { state.saleOrders = state.saleOrders.filter(x => x.id !== id); saveState(); renderAll(); showToast("Sale order deleted"); }); }
 function renderSaleOrdersTable() {
   const tbody = document.getElementById("saleOrdersTableBody");
-  tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => { const done = so.status === "Invoiced" || so.status === "Challan Sent"; return `<tr><td><strong>${escapeHtml(so.id)}</strong></td><td>${escapeHtml(so.date)}</td><td>${escapeHtml(so.customer)}</td><td>${escapeHtml(so.itemName)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done ? "badge-ok" : "badge-low"}">${escapeHtml(so.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button>${!done ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button><button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="7" class="empty-state">No sale orders yet.</td></tr>`;
+  tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => { const done = so.status === "Invoiced" || so.status === "Challan Sent"; return `<tr><td><strong>${escapeHtml(so.id)}</strong></td><td>${escapeHtml(so.date)}</td><td>${escapeHtml(so.customer)}</td><td>${escapeHtml(so.itemName)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done ? "badge-ok" : "badge-low"}">${escapeHtml(so.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button>${!done ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button><button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice</button>` : ""}<button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('saleOrders','${so.id}','excel')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('saleOrders','${so.id}','pdf')">PDF</button><button class="btn btn-danger btn-sm" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="7" class="empty-state">No sale orders yet.</td></tr>`;
 }
 
 /* 3. Delivery Challan */
@@ -2582,7 +2627,7 @@ function convertChallanToInvoice(id) { const ch = state.challans.find(x => x.id 
 function deleteChallan(id) { openWarningModal("Warning: Delete Challan", `Delete delivery challan ${id}?`, () => { state.challans = state.challans.filter(x => x.id !== id); saveState(); renderAll(); showToast("Challan deleted"); }); }
 function renderChallansTable() {
   const tbody = document.getElementById("challansTableBody");
-  tbody.innerHTML = state.challans.length ? [...state.challans].reverse().map(c => `<tr><td><strong>${escapeHtml(c.id)}</strong></td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${c.status === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${c.status !== "Invoiced" ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
+  tbody.innerHTML = state.challans.length ? [...state.challans].reverse().map(c => `<tr><td><strong>${escapeHtml(c.id)}</strong></td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${c.status === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td><td style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${c.status !== "Invoiced" ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice</button>` : ""}<button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('challans','${c.id}','excel')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('challans','${c.id}','pdf')">PDF</button><button class="btn btn-danger btn-sm" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
 }
 
 /* 4. Sale Invoice */
@@ -2746,7 +2791,7 @@ document.getElementById("paymentInForm").addEventListener("submit", e => {
 function resetPayInForm() { document.getElementById("editPayInId").value = ""; document.getElementById("paymentInForm").reset(); document.getElementById("payInDate").value = TODAY; document.getElementById("payInFormTitle").textContent = "Record Payment In (Against Party Invoice)"; document.getElementById("savePayInBtn").textContent = "Save Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "none"; renderPayInPartySelect(); }
 function startEditPayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; document.getElementById("editPayInId").value = pi.id; document.getElementById("payInParty").value = pi.party; onPayInPartyChange(); document.getElementById("payInInvoiceSelect").value = pi.invoiceId; document.getElementById("payInAmount").value = pi.amount; document.getElementById("payInMode").value = pi.mode || "Cash"; document.getElementById("payInDate").value = pi.date; document.getElementById("payInNote").value = pi.note || ""; document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id; document.getElementById("savePayInBtn").textContent = "Update Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "inline-flex"; openSaleSubtab("paymentin"); }
 function deletePayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; openWarningModal("Warning: Delete Payment In", `Delete receipt ${pi.id}? Invoice due balance will increase.`, () => { const bill = state.sales.find(b => b.id === pi.invoiceId); if (bill) { bill.paid = Math.max(0, Number(bill.paid || 0) - Number(pi.amount || 0)); bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0)); } state.paymentIns = state.paymentIns.filter(x => x.id !== id); saveState(); renderAll(); showToast("Payment In deleted"); }); }
-function renderPaymentInsTable() { const tbody = document.getElementById("paymentInsTableBody"); const list = state.paymentIns || []; tbody.innerHTML = list.length ? [...list].reverse().map(pi => `<tr><td><strong>${escapeHtml(pi.id)}</strong></td><td>${escapeHtml(pi.date)}</td><td><strong>${escapeHtml(pi.party)}</strong></td><td><span class="badge badge-ok">${escapeHtml(pi.invoiceId)}</span></td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${escapeHtml(pi.note || "-")}</td><td style="color:var(--success);font-weight:700;">${fmtINR(pi.amount)}</td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${pi.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePayIn('${pi.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries recorded yet.</td></tr>`; }
+function renderPaymentInsTable() { const tbody = document.getElementById("paymentInsTableBody"); const list = state.paymentIns || []; tbody.innerHTML = list.length ? [...list].reverse().map(pi => `<tr><td><strong>${escapeHtml(pi.id)}</strong></td><td>${escapeHtml(pi.date)}</td><td><strong>${escapeHtml(pi.party)}</strong></td><td><span class="badge badge-ok">${escapeHtml(pi.invoiceId)}</span></td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${escapeHtml(pi.note || "-")}</td><td style="color:var(--success);font-weight:700;">${fmtINR(pi.amount)}</td><td style="display:flex;gap:6px;"><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${pi.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('paymentIns','${pi.id}','excel')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportBusinessRecord('paymentIns','${pi.id}','pdf')">PDF</button><button class="btn btn-danger btn-sm" onclick="deletePayIn('${pi.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries recorded yet.</td></tr>`; }
 
 /* Purchase */
 function renderPurchaseSelects() { const prodOpts = state.items.length ? state.items.map(it => `<option value="${it.id}" data-buy="${it.buyPrice}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`).join("") : `<option value="">Add product first in Items</option>`; ["purchaseItemSelect", "prItemSelect", "poItemSelect"].forEach(id => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = prodOpts; if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; }); const pOpt = document.getElementById("purchaseItemSelect").selectedOptions[0]; if (pOpt && pOpt.dataset.buy !== undefined && !document.getElementById("purchaseBuyPrice").value) document.getElementById("purchaseBuyPrice").value = pOpt.dataset.buy; const prOpt = document.getElementById("prItemSelect").selectedOptions[0]; if (prOpt && prOpt.dataset.buy !== undefined && !document.getElementById("prRate").value) document.getElementById("prRate").value = prOpt.dataset.buy; const poOpt = document.getElementById("poItemSelect").selectedOptions[0]; if (poOpt && poOpt.dataset.buy !== undefined && !document.getElementById("poRate").value) document.getElementById("poRate").value = poOpt.dataset.buy; }
@@ -3262,14 +3307,238 @@ document.getElementById("resetDemoBtn").addEventListener("click", () => {
 function escapeHtml(str) { return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
 function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
 
+
+/* Cascading card navigation: routes existing views and sub-tabs only. */
+const RESALEDESK_MENU = [
+ {title:"Dashboard",icon:"▦",desc:"Business overview and live analytics",view:"dashboard"},
+ {title:"Sales",icon:"↗",desc:"Quotes, orders, challans, invoices and receipts",children:[
+  {title:"Create New Bill",icon:"＋",desc:"Start a new customer bill",children:[
+   {title:"Tax Invoice",icon:"▤",desc:"GST-enabled sale invoice",view:"sale",tab:"invoice",taxMode:"add"},
+   {title:"Retail Bill",icon:"▧",desc:"Non-GST retail bill",view:"sale",tab:"invoice",taxMode:"none"},
+   {title:"Rate Includes GST",icon:"％",desc:"Invoice with tax-inclusive rates",view:"sale",tab:"invoice",taxMode:"inclusive"}
+  ]},
+  {title:"Bill History",icon:"◷",desc:"View and manage saved sale invoices",view:"sale",tab:"invoice"},
+  {title:"Quotations",icon:"✎",desc:"Create and manage quotations",view:"sale",tab:"quotation"},
+  {title:"Sale Orders",icon:"▣",desc:"Manage confirmed customer orders",view:"sale",tab:"order"},
+  {title:"Delivery Challans",icon:"⇢",desc:"Prepare and track deliveries",view:"sale",tab:"challan"},
+  {title:"Payment In",icon:"₹",desc:"Record customer receipts",view:"sale",tab:"paymentin"}
+ ]},
+ {title:"Inventory / Items",icon:"▤",desc:"Products, services and stock setup",children:[
+  {title:"Products & Stock",icon:"□",desc:"Product catalogue and stock levels",view:"items",tab:"products"},
+  {title:"Services",icon:"⚙",desc:"Service catalogue and rates",view:"items",tab:"services"},
+  {title:"Categories",icon:"▦",desc:"Product categories",view:"items",tab:"categories"},
+  {title:"Units",icon:"◫",desc:"Units of measurement",view:"items",tab:"units"}
+ ]},
+ {title:"Purchase",icon:"⇣",desc:"Purchases, supplier payments and returns",children:[
+  {title:"Purchase Bills",icon:"▤",desc:"Record supplier purchases",view:"purchase",tab:"bills"},
+  {title:"Payment Out",icon:"₹",desc:"Record supplier payments",view:"purchase",tab:"paymentout"},
+  {title:"Purchase Return",icon:"↶",desc:"Manage returned purchases",view:"purchase",tab:"returns"},
+  {title:"Purchase Orders",icon:"▣",desc:"Manage supplier orders",view:"purchase",tab:"orders"}
+ ]},
+ {title:"Expenses",icon:"−",desc:"Track operating costs and categories",children:[
+  {title:"Expense Entries",icon:"₹",desc:"Record and review expenses",view:"expense",tab:"entries"},
+  {title:"Expense Categories",icon:"▦",desc:"Organise expense categories",view:"expense",tab:"categories"},
+  {title:"Expense Items",icon:"□",desc:"Manage expense items",view:"expense",tab:"items"}
+ ]},
+ {title:"Cash & Bank",icon:"▣",desc:"Manage balances, accounts and instruments",children:[
+  {title:"Bank Accounts",icon:"▤",desc:"Bank balances and transactions",view:"cashbank",tab:"bank"},
+  {title:"Cash in Hand",icon:"₹",desc:"Cash balance and entries",view:"cashbank",tab:"cash"},
+  {title:"Cheques",icon:"▱",desc:"Cheque tracking",view:"cashbank",tab:"cheques"},
+  {title:"Loan Accounts",icon:"⇄",desc:"Loan account records",view:"cashbank",tab:"loans"}
+ ]},
+ {title:"Parties Ledger",icon:"⇄",desc:"Customer balances and udhaar",view:"parties"},
+ {title:"Party Master",icon:"♙",desc:"Customer and supplier directory",view:"partiesmaster"},
+ {title:"Reports",icon:"▥",desc:"GST, stock, party and transaction reports",view:"reports"},
+ {title:"Company & Brochure",icon:"▣",desc:"Company profile and product brochure",view:"company"},
+ {title:"GSTIN Settings",icon:"％",desc:"Set or edit company GSTIN",action:"gstin"},
+ {title:"Lock App",icon:"▣",desc:"Lock ResaleDesk securely",action:"lock"},
+ {title:"App Tools & Security",icon:"⚙",desc:"PIN, backup, restore and data tools",children:[
+  {title:"Change PIN",icon:"⌁",desc:"Update your app PIN",action:"changePin"},
+  {title:"Turn Off PIN Lock",icon:"○",desc:"Disable PIN protection",action:"disablePin"},
+  {title:"Backup Data",icon:"⇧",desc:"Download company backup",action:"backup"},
+  {title:"Restore Data",icon:"⇩",desc:"Restore a JSON backup",action:"restore"},
+  {title:"Reset Sample Data",icon:"↺",desc:"Restore sample records",action:"reset"},
+  {title:"Menu Bar Size",icon:"↔",desc:"Legacy menu width controls are retained",action:"menuWidth"}
+ ]}
+];
+let cascadePath = [];
+function openCascadeMenu(){
+ const root=document.getElementById("cascadeRoot"), back=document.getElementById("cascadeBackdrop");
+ cascadePath=[]; root.innerHTML=""; root.classList.add("open"); back.classList.add("open");
+ renderCascadePanels(); positionCascadePanels();
+}
+function closeCascadeMenu(){
+ document.getElementById("cascadeRoot").classList.remove("open");
+ document.getElementById("cascadeBackdrop").classList.remove("open");
+}
+function renderCascadePanels(){
+ const root=document.getElementById("cascadeRoot"); root.innerHTML="";
+ let items=RESALEDESK_MENU;
+ const panels=[{title:"Main Menu",items}];
+ cascadePath.forEach((index,depth)=>{const chosen=items[index]; if(chosen&&chosen.children){items=chosen.children;panels.push({title:chosen.title,items});}});
+ panels.forEach((panel,depth)=>{
+  const box=document.createElement("section");box.className="cascade-panel";
+  const head=document.createElement("div");head.className="cascade-panel-head";
+  const heading=document.createElement("div");heading.innerHTML=`<div class="cascade-panel-title">${escapeHtml(panel.title)}</div><div class="cascade-panel-sub">${depth===0?"Choose a section": "Choose an option"}</div>`;
+  const tools=document.createElement("div");tools.className="cascade-tools";
+  if(depth>0){const back=document.createElement("button");back.type="button";back.textContent="← Back";back.onclick=()=>{cascadePath=cascadePath.slice(0,depth-1);renderCascadePanels();positionCascadePanels();};tools.append(back);}
+  const close=document.createElement("button");close.type="button";close.textContent="✕";close.setAttribute("aria-label","Close menu");close.onclick=closeCascadeMenu;tools.append(close);
+  head.append(heading,tools);box.append(head);
+  const list=document.createElement("div");list.className="cascade-card-list";
+  panel.items.forEach((item,index)=>{
+   const card=document.createElement("button");card.type="button";card.className="cascade-card";
+   const isSelected=cascadePath[depth]===index;if(isSelected)card.classList.add("selected");
+   card.innerHTML=`<span class="cascade-icon">${item.icon||"•"}</span><span class="cascade-copy"><span class="cascade-name">${escapeHtml(item.title)}</span><span class="cascade-desc">${escapeHtml(item.desc||"Open section")}</span></span><span class="cascade-arrow">${item.children?"›":"↗"}</span>`;
+   card.addEventListener("mouseenter",()=>{if(item.children&&window.matchMedia("(hover:hover)").matches){cascadePath=cascadePath.slice(0,depth);cascadePath[depth]=index;renderCascadePanels();positionCascadePanels();}});
+   card.addEventListener("click",()=>{if(item.children){cascadePath=cascadePath.slice(0,depth);cascadePath[depth]=index;renderCascadePanels();positionCascadePanels();}else activateCascadeItem(item);});
+   list.append(card);
+  });
+  box.append(list);root.append(box);
+ });
+}
+function positionCascadePanels(){
+ const root=document.getElementById("cascadeRoot");if(!root.classList.contains("open"))return;
+ const panels=[...root.children];const vw=window.innerWidth, vh=window.innerHeight;
+ const panelW=window.innerWidth<=760?Math.min(window.innerWidth*.82,286):286;
+ const total=panels.length*(panelW+12)-12;
+ root.style.left=(window.innerWidth<=760?10:Math.max(10,Math.min(16,vw-total-10)))+"px";
+ root.style.top=(window.innerWidth<=760?58:68)+"px";
+ if(window.innerWidth>760&&total>vw-20){root.style.left="10px";root.style.maxWidth=(vw-20)+"px";root.style.overflowX="auto";}
+ else {root.style.maxWidth=(vw-20)+"px";root.style.overflowX=window.innerWidth<=760?"auto":"visible";}
+ panels.forEach(p=>{p.style.maxHeight=Math.max(220,vh-(window.innerWidth<=760?84:100))+"px";});
+}
+function activateCascadeItem(item){
+ closeCascadeMenu();
+ if(item.view){switchView(item.view);if(item.view==="sale"&&item.tab)switchSaleSubtab(item.tab);if(item.view==="items"&&item.tab)switchItemSubtab(item.tab);if(item.view==="purchase"&&item.tab)switchPurchaseSubtab(item.tab);if(item.view==="expense"&&item.tab)switchExpenseSubtab(item.tab);if(item.view==="cashbank"&&item.tab)switchCashBankSubtab(item.tab);
+  if(item.taxMode){const mode=document.getElementById("saleTaxMode");if(mode){mode.value=item.taxMode;recalcSaleSummary();}}
+  return;
+ }
+ const actions={gstin:()=>document.getElementById("setGstinBtn").click(),lock:()=>document.getElementById("drawerLockBtn").click(),changePin:()=>document.getElementById("changePinBtn").click(),disablePin:()=>document.getElementById("disablePinBtn").click(),backup:()=>document.getElementById("backupBtn").click(),restore:()=>document.getElementById("restoreBtn").click(),reset:()=>document.getElementById("resetDemoBtn").click(),menuWidth:()=>{showToast("The cascading menu adapts automatically to your screen.");}};
+ if(actions[item.action])actions[item.action]();
+}
+document.getElementById("cascadeBackdrop").addEventListener("click",closeCascadeMenu);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCascadeMenu();});
+window.addEventListener("resize",positionCascadePanels);
+
+/* Party master custom fields are stored on each party record and survive edits/backups. */
+function addPartyCustomField(label="",value=""){
+ const wrap=document.getElementById("partyCustomFieldsEditor");if(!wrap)return;
+ const row=document.createElement("div");row.className="party-custom-row";
+ row.innerHTML=`<input type="text" class="pm-custom-label" placeholder="Field name (e.g. Credit Period)" value="${escapeAttr(label)}"><input type="text" class="pm-custom-value" placeholder="Value" value="${escapeAttr(value)}"><button type="button" class="btn btn-danger btn-sm" aria-label="Remove field">Remove</button>`;
+ row.querySelector("button").onclick=()=>row.remove();wrap.append(row);
+}
+function renderPartyCustomFieldEditor(fields){
+ const wrap=document.getElementById("partyCustomFieldsEditor");if(!wrap)return;wrap.innerHTML="";
+ Object.entries(fields||{}).forEach(([k,v])=>addPartyCustomField(k,v));
+}
+function collectPartyCustomFields(){
+ const out={};document.querySelectorAll("#partyCustomFieldsEditor .party-custom-row").forEach(row=>{
+  const key=row.querySelector(".pm-custom-label").value.trim(),val=row.querySelector(".pm-custom-value").value.trim();
+  if(key&&val)out[key]=val;
+ });return out;
+}
+
+/* Per-record exports for quotation, order, challan and payment records. */
+function recordRows(kind,rec){
+ if(typeof rec==="string")return [["Field","Value"],["Name",rec]];
+ const common=[["Record Type",kind],["Reference",rec.id||""],["Date",rec.date||""],["Party",rec.customer||rec.party||""],["Phone",rec.phone||""]];
+ if(kind==="quotations")return [...common,["Item",rec.itemName||""],["Quantity",rec.qty||0],["Rate",rec.rate||0],["GST %",rec.gstRate||0],["Total",rec.total||0],["Status",rec.status||""],["Notes",rec.notes||""]];
+ if(kind==="saleOrders")return [...common,["Item",rec.itemName||""],["Quantity",rec.qty||0],["Rate",rec.rate||0],["Total",rec.total||0],["Status",rec.status||""],["Notes",rec.notes||""]];
+ if(kind==="challans")return [...common,["Purpose",rec.purpose||""],["Item",rec.itemName||""],["Quantity",rec.qty||0],["Rate",rec.rate||0],["Total",rec.total||0],["Status",rec.status||""],["Address / Note",rec.address||""]];
+ if(kind==="paymentIns")return [...common,["Invoice",rec.invoiceId||""],["Mode",describeMode(rec.mode)],["Amount",rec.amount||0],["Note",rec.note||""]];
+ if(kind==="paymentOuts")return [...common,["Supplier",rec.supplier||rec.party||""],["Mode",describeMode(rec.mode)],["Amount",rec.amount||0],["Note",rec.note||""]];
+ return [["Field","Value"],...Object.entries(rec).filter(([k,v])=>typeof v!=="object").map(([k,v])=>[k,v])];
+}
+function exportBusinessRecord(kind,id,format){
+ const rec=(state[kind]||[]).find(x=>String(x.id)===String(id));if(!rec)return;
+ const rows=recordRows(kind,rec),safe=String(id).replace(/[^a-z0-9_-]/gi,"_");
+ if(format==="csv"){downloadRowsAsCsv(rows,kind+"_"+safe);return;}
+ if(format==="excel"){
+  const table=rows.map((r,i)=>`<tr>${r.map(c=>i===0?`<th>${escapeHtml(c)}</th>`:`<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("");
+  const html=`<html><head><meta charset="UTF-8"></head><body><h3>${escapeHtml((state.profile||DEFAULT_PROFILE).name||"ResaleDesk")} — ${escapeHtml(kind)} ${escapeHtml(id)}</h3><table border="1">${table}</table></body></html>`;
+  const url=URL.createObjectURL(new Blob(["\uFEFF"+html],{type:"application/vnd.ms-excel;charset=utf-8;"}));const a=document.createElement("a");a.href=url;a.download=`resaledesk-${kind}-${safe}.xls`;a.click();URL.revokeObjectURL(url);return;
+ }
+ const html=`<div style="font-family:Arial,sans-serif;color:#111"><h2>${escapeHtml((state.profile||DEFAULT_PROFILE).name||"ResaleDesk")}</h2><h3>${escapeHtml(kind)} — ${escapeHtml(id)}</h3><table style="width:100%;border-collapse:collapse">${rows.map(r=>`<tr>${r.map(c=>`<td style="border:1px solid #bbb;padding:8px">${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</table></div>`;
+ const pa=document.getElementById("printArea");pa.innerHTML=html;pa.style.display="block";window.print();pa.style.display="none";pa.innerHTML="";
+}
+function addIndividualCsvButtons(){
+ const bodies={quotationsTableBody:"quotations",saleOrdersTableBody:"saleOrders",challansTableBody:"challans",paymentInsTableBody:"paymentIns",paymentOutTableBody:"paymentOuts",purchasesTableBody:"purchases",purchaseReturnsTableBody:"purchaseReturns",poTableBody:"purchaseOrders",expensesTableBody:"expenses",productsTableBody:"items",servicesTableBody:"services",partiesMasterTableBody:"partiesMaster",expCategoriesTableBody:"expenseCategories",expItemsTableBody:"expenseItems",bankAccountsTableBody:"bankAccounts",cashTransfersTableBody:"cashTransfers",chequesTableBody:"cheques",loansTableBody:"loans"};
+ Object.entries(bodies).forEach(([bodyId,key])=>{
+  const body=document.getElementById(bodyId);if(!body)return;
+  [...body.rows].forEach(row=>{
+   if(row.querySelector(".individual-csv-btn"))return;
+   const first=row.cells[0]?.innerText?.trim().split("\n")[0]||"";
+   const match=row.innerHTML.match(/(?:startEdit\w+|openBillModal)\('([^']+)'/);
+   const id=match?.[1]||first;
+   let rec=(state[key]||[]).find(x=>String(x.id)===String(id));
+   if(!rec)rec=(state[key]||[]).find(x=>String(x.name||x.no||"")===first);
+   if(!rec&&key==="items")rec=state.items.find(x=>x.name===first);
+   if(!rec&&key==="services")rec=state.services.find(x=>x.name===first);
+   if(!rec&&key==="partiesMaster")rec=(state.partiesMaster||[]).find(x=>x.name===first);
+   if(!rec)return;
+   const cell=row.cells[row.cells.length-1];if(!cell)return;
+   const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary btn-sm individual-csv-btn";btn.textContent="CSV";
+   btn.title="Download this record as CSV";btn.onclick=()=>downloadRowsAsCsv(recordRows(key,rec),key+"_"+String(rec.id||rec.name||rec.no||"record").replace(/[^a-z0-9_-]/gi,"_"));
+   cell.append(btn);
+  });
+ });
+ // String-based category and unit master lists also get per-row CSV.
+ [["categoriesTableBody","categories"],["unitsTableBody","units"]].forEach(([bodyId,key])=>{
+  const body=document.getElementById(bodyId);if(!body)return;
+  [...body.rows].forEach(row=>{if(row.querySelector(".individual-csv-btn"))return;const value=row.cells[0]?.innerText?.trim();if(!value)return;
+   const rec=key==="categories"?value:(state.units||[]).find(u=>u.code===value);if(!rec)return;
+   const rows=key==="categories"?[["Category",rec]]:[["Unit Code","Full Name"],[rec.code,rec.label]];
+   const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary btn-sm individual-csv-btn";btn.textContent="CSV";btn.onclick=()=>downloadRowsAsCsv(rows,key+"_"+value.replace(/[^a-z0-9_-]/gi,"_"));row.cells[row.cells.length-1].append(btn);
+  });
+ });
+}
+
+/* Dashboard chart type selector: SVG bars/line with point tooltips and hover feedback. */
+function renderDashboardGraph(){
+ const data=getDashboardGraphSeries(),rows=data.rows||[],type=document.getElementById("dashGraphType")?.value||"bar";
+ const w=760,h=260,left=62,right=24,top=24,bottom=48,plotW=w-left-right,plotH=h-top-bottom;
+ const max=Math.max(1,...rows.map(r=>Number(r.value||0))),step=rows.length?plotW/rows.length:plotW;
+ const x=i=>left+step*(i+.5),y=v=>top+plotH-(Number(v||0)/max)*plotH;
+ const grid=[0,.25,.5,.75,1].map(f=>`<line x1="${left}" y1="${top+plotH*(1-f)}" x2="${w-right}" y2="${top+plotH*(1-f)}" stroke="#e2e8f0" stroke-dasharray="3 4"/><text x="${left-9}" y="${top+plotH*(1-f)+4}" text-anchor="end" fill="#64748b" font-size="10">${fmtINR(max*f)}</text>`).join("");
+ let marks="";
+ if(type==="bar"){
+  marks=rows.map((r,i)=>{const bw=Math.min(54,step*.58),yy=y(r.value),hh=top+plotH-yy;return `<rect class="chart-mark" tabindex="0" role="img" aria-label="${escapeAttr(r.label)} ${escapeAttr(r.value)}" x="${x(i)-bw/2}" y="${yy}" width="${bw}" height="${Math.max(1,hh)}" rx="5" fill="${r.color||"#3b82f6"}"><title>${escapeHtml(r.label)}: ${fmtINR(r.value)}</title></rect><text x="${x(i)}" y="${h-20}" text-anchor="middle" fill="#475569" font-size="11">${escapeHtml(String(r.label).slice(0,15))}</text>`}).join("");
+ }else{
+  const pts=rows.map((r,i)=>`${x(i)},${y(r.value)}`).join(" ");
+  marks=`<polyline points="${pts}" fill="none" stroke="#2563eb" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`+rows.map((r,i)=>`<circle class="chart-mark" tabindex="0" role="img" cx="${x(i)}" cy="${y(r.value)}" r="6" fill="${r.color||"#2563eb"}" stroke="#fff" stroke-width="2"><title>${escapeHtml(r.label)}: ${fmtINR(r.value)}</title></circle><text x="${x(i)}" y="${h-20}" text-anchor="middle" fill="#475569" font-size="11">${escapeHtml(String(r.label).slice(0,15))}</text>`).join("");
+ }
+ document.getElementById("dashboardGraphBody").innerHTML=`<div style="font-weight:700;font-size:14px;margin-bottom:8px;">${escapeHtml(data.title)} · ${type==="bar"?"Bar chart":"Line chart"}</div><svg class="dashboard-chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeAttr(data.title)} ${type} chart">${grid}${marks}</svg><div style="font-size:11px;color:var(--muted);margin-top:2px;">Hover or focus a chart mark to inspect its exact value.</div>`;
+}
+
+
+function addVisibleRowCsvButtons(){
+ document.querySelectorAll("table tbody tr").forEach(row=>{
+  if(row.querySelector(".row-csv-btn"))return;
+  if(row.querySelector(".empty-state"))return;
+  const table=row.closest("table");if(!table)return;
+  const headers=[...(table.querySelectorAll("thead tr:last-child th")||[])].map(x=>x.innerText.trim());
+  const cells=[...row.cells];
+  const hasActions=cells.length&&cells[cells.length-1].querySelector("button");
+  const dataCells=hasActions?cells.slice(0,-1):cells;
+  if(!dataCells.length)return;
+  const values=dataCells.map(c=>c.innerText.trim());
+  const header= headers.length?headers.slice(0,dataCells.length):values.map((_,i)=>"Column "+(i+1));
+  const td=row.insertCell(-1);td.style.whiteSpace="nowrap";
+  const btn=document.createElement("button");btn.type="button";btn.className="btn btn-secondary btn-sm row-csv-btn";btn.textContent="CSV";btn.title="Download this row as CSV";
+  btn.onclick=()=>downloadRowsAsCsv([header,values],"resaledesk_row_"+(values[0]||"record").replace(/[^a-z0-9_-]/gi,"_"));
+  td.append(btn);
+ });
+}
+
 function renderAll() {
   updateCompanyHeader(); renderItemDropdowns(); renderProductsTable(); renderServicesTable(); renderCategoriesTable(); renderUnitsTable();
   renderSaleCatalogSelects(); renderQuotationsTable(); renderSaleOrdersTable(); renderChallansTable(); renderSaleInvoicesTable(); renderPaymentInsTable();
   renderPurchaseSelects(); renderPurchasesTable(); renderPaymentOutAndSuppliers(); renderPurchaseReturnsTable(); renderPoTable();
-  renderExpenseSelects(); renderExpenseTables(); renderCashBank(); renderPartiesMasterTable(); renderParties(); renderReportsSection(); renderCompanyAndBrochure(); renderDashboard();
+  renderExpenseSelects(); renderExpenseTables(); renderCashBank(); renderPartiesMasterTable(); renderParties(); renderReportsSection(); renderCompanyAndBrochure(); renderDashboard(); addIndividualCsvButtons(); addVisibleRowCsvButtons();
 }
 
 initMenuWidth();
+renderPartyCustomFieldEditor({});
 initSaleLines();
 renderAll();
 initPinLock();
