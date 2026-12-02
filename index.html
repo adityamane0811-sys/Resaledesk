@@ -84,7 +84,7 @@
     box-shadow: var(--shadow);
   }
 
-  .topbar-left { display: flex; align-items: center; gap: 10px; }
+  .topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .brand-logo { width: 34px; height: 34px; border-radius: 8px; flex-shrink: 0; display: block; }
 
   .menu-btn {
@@ -99,12 +99,13 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
   }
 
   .menu-btn:hover { background: var(--border); }
-  .brand-title { font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-  .brand-sub { font-size: 12px; color: var(--muted); }
-  .topbar-actions { display: flex; align-items: center; gap: 8px; }
+  .brand-title { font-size: 17px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .brand-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 
   .drawer-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 50; display: none; }
   .drawer-backdrop.open { display: block; }
@@ -114,7 +115,7 @@
     top: 0;
     left: 0;
     bottom: 0;
-    width: 285px;
+    width: 290px;
     max-width: 85vw;
     background: var(--surface);
     border-right: 1px solid var(--border);
@@ -157,7 +158,7 @@
   .nav-item.active { background: var(--primary-soft); color: var(--primary); font-weight: 600; }
   .drawer-divider { height: 1px; background: var(--border); margin: 6px 0; }
 
-  .container { max-width: 1180px; margin: 0 auto; padding: 18px 16px 56px; }
+  .container { max-width: 1200px; margin: 0 auto; padding: 18px 16px 56px; }
   .view { display: none; }
   .view.active { display: block; }
 
@@ -206,7 +207,7 @@
   .subpanel { display: none; }
   .subpanel.active { display: block; }
 
-  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
 
   .stat-card {
     background: var(--surface);
@@ -230,8 +231,8 @@
   }
 
   .card-title { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
-  .report-card-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-  .report-card-header .card-title { margin-bottom: 0; }
+  .section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .section-head .card-title { margin-bottom: 0; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
 
   .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-items: end; }
@@ -283,9 +284,9 @@
   .badge-low { background: var(--warning-soft); color: var(--warning); }
   .badge-out { background: var(--danger-soft); color: var(--danger); }
 
-  .invoice-line { display: grid; grid-template-columns: 2fr 0.8fr 1fr 0.8fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .invoice-line { display: grid; grid-template-columns: 2fr 0.7fr 0.9fr 0.7fr 0.7fr 1fr auto; gap: 8px; align-items: center; margin-bottom: 8px; }
 
-  @media (max-width: 720px) {
+  @media (max-width: 780px) {
     .invoice-line { grid-template-columns: 1fr 1fr; }
     .invoice-line select.line-item { grid-column: 1 / -1; }
   }
@@ -293,6 +294,39 @@
   .summary-box { background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-top: 12px; }
   .summary-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 14px; }
   .summary-total { font-weight: 700; font-size: 16px; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 6px; }
+
+  .visiting-card-preview {
+    background: linear-gradient(135deg, #1d4ed8 0%, #0f172a 100%);
+    color: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    max-width: 440px;
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.18);
+  }
+  .vc-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+  .vc-company { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+  .vc-tagline { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+  .vc-gstin { font-size: 11px; background: rgba(255,255,255,0.16); padding: 4px 8px; border-radius: 6px; font-weight: 700; }
+  .vc-meta { font-size: 12px; line-height: 1.6; opacity: 0.95; }
+
+  .brochure-sheet {
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    background: var(--surface);
+  }
+  .brochure-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .brochure-item {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: var(--surface-alt);
+  }
 
   .toast {
     position: fixed;
@@ -327,7 +361,7 @@
   .modal {
     background: var(--surface);
     border-radius: var(--radius);
-    max-width: 540px;
+    max-width: 560px;
     width: 100%;
     max-height: 90vh;
     overflow-y: auto;
@@ -381,12 +415,13 @@
         <path d="M12 29V11h9.5c3.6 0 6 1.9 6 5 0 2.3-1.3 4-3.4 4.7L28 29h-4.4l-3.4-7.6H16V29h-4zm4-10.7h5.2c1.5 0 2.4-.8 2.4-2s-.9-2-2.4-2H16v4.1z" fill="#ffffff"/>
         <path d="M13 24c4-2.5 9.5-2.5 15-.5" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" fill="none"/>
       </svg>
-      <div>
-        <div class="brand-title">ResaleDesk</div>
+      <div style="min-width:0;">
+        <div class="brand-title" id="topbarCompanyTitle">ResaleDesk</div>
         <div class="brand-sub" id="topbarGstinSub">Offline Billing, Stock &amp; Udhaar</div>
       </div>
     </div>
     <div class="topbar-actions">
+      <button class="btn btn-secondary btn-sm" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
       <button class="btn btn-secondary btn-sm" id="lockNowBtn" title="Lock app">Lock</button>
       <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
     </div>
@@ -396,7 +431,7 @@
   <aside class="drawer" id="drawer" aria-label="Navigation Drawer">
     <div class="drawer-header">
       <div>
-        <div style="font-weight:700;font-size:15px;">ResaleDesk</div>
+        <div style="font-weight:700;font-size:15px;" id="drawerCompanyName">ResaleDesk</div>
         <div style="font-size:11px;color:var(--muted);">Synced Local Storage</div>
       </div>
       <button class="btn btn-secondary btn-sm" id="closeDrawerBtn">Close</button>
@@ -410,6 +445,7 @@
       <button class="nav-item" data-view="cashbank">Cash &amp; Bank</button>
       <button class="nav-item" data-view="reports">Reports</button>
       <button class="nav-item" data-view="parties">Parties Ledger</button>
+      <button class="nav-item" data-view="company">Company &amp; Brochure</button>
       <div class="drawer-divider"></div>
       <button class="nav-item" id="setGstinBtn">Set / Edit GSTIN</button>
       <button class="nav-item" id="drawerLockBtn">Lock App Now</button>
@@ -441,22 +477,28 @@
 
       <div class="grid-2">
         <div class="card">
-          <div class="card-title">Low Stock Alerts</div>
+          <div class="section-head">
+            <div class="card-title">Low Stock Alerts</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('low_stock')">Download CSV</button>
+          </div>
           <div id="lowStockList"></div>
         </div>
         <div class="card">
-          <div class="card-title">Recent Bills</div>
+          <div class="section-head">
+            <div class="card-title">Recent Bills</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('sales')">Download CSV</button>
+          </div>
           <div id="recentBillsList"></div>
         </div>
       </div>
     </section>
 
-    <!-- SALE (1. Quotation -> 2. Sale Order -> 3. Delivery Challan -> 4. Sale Invoice) -->
+    <!-- SALE (1. Quotation -> 2. Sale Order -> 3. Delivery Challan -> 4. Sale Invoice -> 5. Payment In) -->
     <section id="view-sale" class="view">
       <div class="page-header">
         <div>
           <h1 class="page-title">Sale</h1>
-          <p class="page-desc">Quotation &rarr; Sale Order &rarr; Delivery Challan &rarr; Sale Invoice.</p>
+          <p class="page-desc">Quotation &rarr; Sale Order &rarr; Delivery Challan &rarr; Sale Invoice &rarr; Payment In.</p>
         </div>
       </div>
 
@@ -465,6 +507,7 @@
         <button type="button" class="subtab-btn" data-saletab="order" onclick="switchSaleSubtab('order')">2. Sale Order</button>
         <button type="button" class="subtab-btn" data-saletab="challan" onclick="switchSaleSubtab('challan')">3. Delivery Challan</button>
         <button type="button" class="subtab-btn" data-saletab="invoice" onclick="switchSaleSubtab('invoice')">4. Sale Invoice</button>
+        <button type="button" class="subtab-btn" data-saletab="paymentin" onclick="switchSaleSubtab('paymentin')">5. Payment In</button>
       </div>
 
       <!-- 1. QUOTATION -->
@@ -518,7 +561,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Quotations List</div>
+          <div class="section-head">
+            <div class="card-title">Quotations List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('quotations')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -583,7 +629,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Sale Orders List</div>
+          <div class="section-head">
+            <div class="card-title">Sale Orders List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('saleOrders')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -645,7 +694,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Delivery Challans List</div>
+          <div class="section-head">
+            <div class="card-title">Delivery Challans List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('challans')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead>
@@ -687,10 +739,14 @@
                 <option value="inclusive">Rate Includes GST</option>
               </select>
             </div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <label for="saleSerials">Serial Numbers / IMEI (Optional, comma separated)</label>
+              <input type="text" id="saleSerials" placeholder="e.g., SN-1001, SN-1002" />
+            </div>
           </div>
 
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <label style="font-size:13px;font-weight:700;">Bill Items (Item &bull; Qty &bull; Rate &bull; GST% &bull; Subtotal)</label>
+            <label style="font-size:13px;font-weight:700;">Bill Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label>
             <button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button>
           </div>
 
@@ -708,6 +764,78 @@
           <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
             <button type="button" class="btn btn-secondary" onclick="resetSaleForm()">Clear / Cancel Edit</button>
             <button type="button" class="btn btn-success" id="saveSaleBtn">Save &amp; Generate Bill</button>
+          </div>
+        </div>
+
+        <!-- Sale Invoices List -->
+        <div class="card">
+          <div class="section-head">
+            <div class="card-title">Sale Invoices List</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="search" id="saleInvoiceSearch" placeholder="Search invoice / party..." style="max-width:220px;" oninput="renderSaleInvoicesTable()" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('sales')">Download CSV</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Mode</th><th>Discount</th><th>Total</th><th>Paid</th><th>Due</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="saleInvoicesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. PAYMENT IN -->
+      <div id="saletab-paymentin" class="subpanel">
+        <div class="card">
+          <div class="card-title" id="payInFormTitle">Record Payment In (Against Party Invoice)</div>
+          <form id="paymentInForm" class="form-grid">
+            <input type="hidden" id="editPayInId" />
+            <div class="form-group">
+              <label for="payInParty">Select Party / Customer *</label>
+              <select id="payInParty" onchange="onPayInPartyChange()" required></select>
+            </div>
+            <div class="form-group">
+              <label for="payInInvoiceSelect">Against Invoice *</label>
+              <select id="payInInvoiceSelect" onchange="onPayInInvoiceChange()" required></select>
+            </div>
+            <div class="form-group">
+              <label for="payInAmount">Amount Received (&#8377;) *</label>
+              <input type="number" id="payInAmount" min="0.01" step="0.01" required />
+            </div>
+            <div class="form-group">
+              <label for="payInMode">Received Into</label>
+              <select id="payInMode"></select>
+            </div>
+            <div class="form-group">
+              <label for="payInDate">Date</label>
+              <input type="date" id="payInDate" />
+            </div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <label for="payInNote">Note / Reference (Optional)</label>
+              <input type="text" id="payInNote" placeholder="UPI ref, cheque no., or settlement note" />
+            </div>
+            <div class="form-group" style="flex-direction:row;gap:8px;">
+              <button type="submit" class="btn btn-success" id="savePayInBtn">Save Payment In</button>
+              <button type="button" class="btn btn-secondary" id="cancelPayInEditBtn" style="display:none;" onclick="resetPayInForm()">Cancel</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div class="card-title">Payment In History</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('paymentIns')">Download CSV</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="paymentInsTableBody"></tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -743,6 +871,7 @@
             <div class="form-group"><label for="prodGstRate">GST %</label><input type="number" id="prodGstRate" min="0" max="28" step="0.1" value="0" /></div>
             <div class="form-group"><label for="prodStock">Stock Qty *</label><input type="number" id="prodStock" min="0" step="1" required /></div>
             <div class="form-group"><label for="prodAlert">Low Stock Alert</label><input type="number" id="prodAlert" min="0" step="1" value="3" /></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="prodSerials">Serial Numbers (Comma separated, optional)</label><input type="text" id="prodSerials" placeholder="e.g., CABLE-01, CABLE-02" /></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveProductBtn">Save Product</button>
               <button type="button" class="btn btn-secondary" id="cancelEditProductBtn" style="display:none;" onclick="resetProductForm()">Cancel</button>
@@ -751,9 +880,12 @@
         </div>
 
         <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-            <div class="card-title" style="margin:0;">Products Stock List</div>
-            <input type="search" id="itemSearch" placeholder="Search products..." style="max-width:240px;" />
+          <div class="section-head">
+            <div class="card-title">Products Stock List</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <input type="search" id="itemSearch" placeholder="Search products..." style="max-width:220px;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('items')">Download CSV</button>
+            </div>
           </div>
           <div class="table-wrap">
             <table>
@@ -784,12 +916,12 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Services List</div>
+          <div class="section-head">
+            <div class="card-title">Services List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('services')">Download CSV</button>
+          </div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>Service</th><th>Category</th><th>Unit</th><th>SAC</th><th>Rate</th><th>GST %</th><th>Actions</th></tr></thead>
-              <tbody id="servicesTableBody"></tbody>
-            </table>
+            <table><thead><tr><th>Service</th><th>Category</th><th>Unit</th><th>SAC</th><th>Rate</th><th>GST %</th><th>Actions</th></tr></thead><tbody id="servicesTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -807,12 +939,12 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Categories</div>
+          <div class="section-head">
+            <div class="card-title">Categories</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('categories')">Download CSV</button>
+          </div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>Category Name</th><th>Actions</th></tr></thead>
-              <tbody id="categoriesTableBody"></tbody>
-            </table>
+            <table><thead><tr><th>Category Name</th><th>Actions</th></tr></thead><tbody id="categoriesTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -831,12 +963,12 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Units</div>
+          <div class="section-head">
+            <div class="card-title">Units</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('units')">Download CSV</button>
+          </div>
           <div class="table-wrap">
-            <table>
-              <thead><tr><th>Code</th><th>Full Name</th><th>Actions</th></tr></thead>
-              <tbody id="unitsTableBody"></tbody>
-            </table>
+            <table><thead><tr><th>Code</th><th>Full Name</th><th>Actions</th></tr></thead><tbody id="unitsTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -878,7 +1010,10 @@
         </div>
 
         <div class="card">
-          <div class="card-title">Purchase Bills History</div>
+          <div class="section-head">
+            <div class="card-title">Purchase Bills History</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('purchases')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table>
               <thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Item &amp; Qty</th><th>Total</th><th>Paid</th><th>Balance</th><th>Actions</th></tr></thead>
@@ -905,7 +1040,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Supplier Balances &amp; Payment Out Log</div>
+          <div class="section-head">
+            <div class="card-title">Supplier Balances &amp; Payment Out Log</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('paymentOuts')">Download CSV</button>
+          </div>
           <div class="table-wrap" style="margin-bottom:14px;">
             <table><thead><tr><th>Supplier</th><th>Purchased</th><th>Paid Out</th><th>Payable Due</th></tr></thead><tbody id="supplierBalancesBody"></tbody></table>
           </div>
@@ -932,7 +1070,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Purchase Returns History</div>
+          <div class="section-head">
+            <div class="card-title">Purchase Returns History</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('purchaseReturns')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Return #</th><th>Date</th><th>Supplier</th><th>Item &amp; Qty</th><th>Value</th><th>Actions</th></tr></thead><tbody id="purchaseReturnsTableBody"></tbody></table>
           </div>
@@ -958,7 +1099,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Purchase Orders List</div>
+          <div class="section-head">
+            <div class="card-title">Purchase Orders List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('purchaseOrders')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>PO #</th><th>Date</th><th>Supplier</th><th>Item &amp; Qty</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="poTableBody"></tbody></table>
           </div>
@@ -999,7 +1143,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Expenses List</div>
+          <div class="section-head">
+            <div class="card-title">Expenses List</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('expenses')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid From</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
           </div>
@@ -1020,7 +1167,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Expense Categories</div>
+          <div class="section-head">
+            <div class="card-title">Expense Categories</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('expenseCategories')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Category</th><th>Type</th><th>Actions</th></tr></thead><tbody id="expCategoriesTableBody"></tbody></table>
           </div>
@@ -1041,7 +1191,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Expense Items</div>
+          <div class="section-head">
+            <div class="card-title">Expense Items</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('expenseItems')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Item</th><th>Default Rate</th><th>Actions</th></tr></thead><tbody id="expItemsTableBody"></tbody></table>
           </div>
@@ -1080,7 +1233,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Bank Accounts</div>
+          <div class="section-head">
+            <div class="card-title">Bank Accounts</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('bankAccounts')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Account</th><th>Account No.</th><th>Live Balance</th><th>Actions</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
           </div>
@@ -1113,7 +1269,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Cash &amp; Bank Transfer Log</div>
+          <div class="section-head">
+            <div class="card-title">Cash &amp; Bank Transfer Log</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('cashTransfers')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Date</th><th>Type</th><th>Bank</th><th>Note</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="cashTransfersTableBody"></tbody></table>
           </div>
@@ -1137,7 +1296,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Cheques Register</div>
+          <div class="section-head">
+            <div class="card-title">Cheques Register</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('cheques')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Cheque #</th><th>Date</th><th>Party</th><th>Type</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="chequesTableBody"></tbody></table>
           </div>
@@ -1159,7 +1321,10 @@
           </form>
         </div>
         <div class="card">
-          <div class="card-title">Loan Accounts</div>
+          <div class="section-head">
+            <div class="card-title">Loan Accounts</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('loans')">Download CSV</button>
+          </div>
           <div class="table-wrap">
             <table><thead><tr><th>Loan Account</th><th>Interest</th><th>Balance Due</th><th>Actions</th></tr></thead><tbody id="loansTableBody"></tbody></table>
           </div>
@@ -1167,12 +1332,12 @@
       </div>
     </section>
 
-    <!-- REPORTS (1. Transaction, 2. Party Reports, 3. GST Reports) -->
+    <!-- REPORTS (1. Transaction, 2. Party Reports, 3. GST Reports, 4. Item/Stock Reports) -->
     <section id="view-reports" class="view">
       <div class="page-header">
         <div>
           <h1 class="page-title">Reports</h1>
-          <p class="page-desc">Transaction, Party Reports, and GST Reports with time-period and date filters.</p>
+          <p class="page-desc">Transaction, Party Reports, GST Reports, and Item/Stock Reports.</p>
         </div>
       </div>
 
@@ -1180,6 +1345,7 @@
         <button type="button" class="subtab-btn active" data-rptsec="transaction" onclick="switchReportSubsection('transaction')">1. Transaction</button>
         <button type="button" class="subtab-btn" data-rptsec="party" onclick="switchReportSubsection('party')">2. Party Reports</button>
         <button type="button" class="subtab-btn" data-rptsec="gst" onclick="switchReportSubsection('gst')">3. GST Reports</button>
+        <button type="button" class="subtab-btn" data-rptsec="itemstock" onclick="switchReportSubsection('itemstock')">4. Item/Stock Reports</button>
       </div>
 
       <!-- Shared Time Period & Date Filter Bar -->
@@ -1228,7 +1394,7 @@
         </div>
 
         <div class="card">
-          <div class="report-card-header">
+          <div class="section-head">
             <div class="card-title" id="txReportTitle">Sale Report</div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportActiveReportCsv('transaction')">Download CSV</button>
           </div>
@@ -1248,7 +1414,7 @@
         </div>
 
         <div class="card">
-          <div class="report-card-header">
+          <div class="section-head">
             <div class="card-title" id="partyReportTitle">Party Statement</div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportActiveReportCsv('party')">Download CSV</button>
           </div>
@@ -1270,12 +1436,30 @@
         </div>
 
         <div class="card">
-          <div class="report-card-header">
+          <div class="section-head">
             <div class="card-title" id="gstReportTitle">GSTR1</div>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportActiveReportCsv('gst')">Download CSV</button>
           </div>
           <div class="stats-grid" id="gstReportStats"></div>
           <div class="table-wrap" id="gstReportContent"></div>
+        </div>
+      </div>
+
+      <!-- 4. ITEM/STOCK REPORTS SUBSECTION -->
+      <div id="rptsec-itemstock" class="subpanel">
+        <div class="pill-bar" id="itemStockReportPills">
+          <button type="button" class="pill-btn active" data-isrpt="item_detail" onclick="selectItemStockReport('item_detail')">Item Detail Report</button>
+          <button type="button" class="pill-btn" data-isrpt="item_serial" onclick="selectItemStockReport('item_serial')">Item Serial Report</button>
+          <button type="button" class="pill-btn" data-isrpt="item_discount" onclick="selectItemStockReport('item_discount')">Item Wise Discount</button>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div class="card-title" id="itemStockReportTitle">Item Detail Report</div>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportActiveReportCsv('itemstock')">Download CSV</button>
+          </div>
+          <div class="stats-grid" id="itemStockReportStats"></div>
+          <div class="table-wrap" id="itemStockReportContent"></div>
         </div>
       </div>
     </section>
@@ -1287,6 +1471,7 @@
           <h1 class="page-title">Parties Ledger (Udhaar)</h1>
           <p class="page-desc">Customer balances and payments received into Cash or Bank.</p>
         </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('parties')">Download CSV</button>
       </div>
       <div class="card">
         <div class="card-title">Customer Balances</div>
@@ -1295,6 +1480,69 @@
             <thead><tr><th>Customer</th><th>Phone</th><th>Total Billed</th><th>Total Paid</th><th>Balance Due</th><th>Action</th></tr></thead>
             <tbody id="partiesTableBody"></tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPANY, PROFILE, VISITING CARD & BROCHURE -->
+    <section id="view-company" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Companies, Business Profile &amp; Brochure</h1>
+          <p class="page-desc">Create or switch companies, edit business details, and generate visiting card &amp; live inventory brochure.</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('companies')">Download CSV</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Manage Companies</div>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label for="activeCompanySelect">Active Company</label>
+            <select id="activeCompanySelect" onchange="switchActiveCompany(this.value)"></select>
+          </div>
+          <div class="form-group">
+            <label for="newCompanyName">New Company Name</label>
+            <input type="text" id="newCompanyName" placeholder="e.g., ResaleDesk Traders Pvt Ltd" />
+          </div>
+          <div class="form-group" style="flex-direction:row;gap:8px;">
+            <button type="button" class="btn btn-primary" onclick="createNewCompany()">+ Create Company</button>
+            <button type="button" class="btn btn-danger btn-sm" id="deleteCompanyBtn" onclick="deleteActiveCompany()">Delete Active</button>
+          </div>
+        </div>
+
+        <form id="companyProfileForm" class="form-grid">
+          <div class="form-group"><label for="compName">Business / Company Name *</label><input type="text" id="compName" required /></div>
+          <div class="form-group"><label for="compTagline">Tagline / Specialty</label><input type="text" id="compTagline" placeholder="Wholesale & Retail Electronics" /></div>
+          <div class="form-group"><label for="compGstin">GSTIN (15 chars)</label><input type="text" id="compGstin" maxlength="15" placeholder="27ABCDE1234F1Z5" /></div>
+          <div class="form-group"><label for="compPhone">Phone</label><input type="tel" id="compPhone" placeholder="+91 98xxxxxxxx" /></div>
+          <div class="form-group"><label for="compEmail">Email</label><input type="email" id="compEmail" placeholder="contact@business.in" /></div>
+          <div class="form-group"><label for="compWebsite">Website</label><input type="text" id="compWebsite" placeholder="www.resaledesk.in" /></div>
+          <div class="form-group" style="grid-column:1 / -1;"><label for="compAddress">Business Address</label><input type="text" id="compAddress" placeholder="Shop / Plot, Street, City, State, PIN" /></div>
+          <div class="form-group" style="flex-direction:row;gap:8px;">
+            <button type="submit" class="btn btn-success">Save Business Profile</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-head">
+            <div class="card-title">Visiting Card Preview</div>
+            <button type="button" class="btn btn-primary btn-sm" onclick="printBlock('visitingCardBox')">Print Visiting Card</button>
+          </div>
+          <div id="visitingCardBox" class="visiting-card-preview"></div>
+        </div>
+
+        <div class="card">
+          <div class="section-head">
+            <div class="card-title">Live Inventory Brochure</div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('brochure')">Download CSV</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="printBlock('brochureBox')">Print Brochure</button>
+            </div>
+          </div>
+          <div id="brochureBox" class="brochure-sheet"></div>
         </div>
       </div>
     </section>
@@ -1316,9 +1564,10 @@
 <div class="toast" id="toast"></div>
 
 <script>
-const STORAGE_KEY = "resaledesk_v3_data";
+const STORAGE_PREFIX = "resaledesk_v4_comp_";
+const COMPANIES_META_KEY = "resaledesk_v4_companies_meta";
+const ACTIVE_COMP_KEY = "resaledesk_v4_active_comp";
 const PIN_HASH_KEY = "resaledesk_pin_hash_v1";
-const GSTIN_KEY = "resaledesk_gstin_v1";
 
 const LOGO_SVG_HTML = `
   <svg class="receipt-logo" viewBox="0 0 40 40" width="40" height="40" aria-label="ResaleDesk logo">
@@ -1330,11 +1579,22 @@ const LOGO_SVG_HTML = `
 
 const TODAY = new Date().toISOString().slice(0, 10);
 
+const DEFAULT_PROFILE = {
+  name: "ResaleDesk",
+  tagline: "Billing, Inventory, Cash/Bank & Reports",
+  gstin: "",
+  phone: "",
+  email: "",
+  website: "",
+  address: ""
+};
+
 const SAMPLE_DATA = {
+  profile: { ...DEFAULT_PROFILE },
   items: [
-    { id: "itm_1", name: "USB-C Fast Cable", category: "Cables", unit: "PCS", hsn: "8544", buyPrice: 85, sellPrice: 160, gstRate: 18, stock: 14, alertQty: 4 },
-    { id: "itm_2", name: "Wireless Earbuds", category: "Accessories", unit: "PCS", hsn: "8518", buyPrice: 540, sellPrice: 899, gstRate: 18, stock: 2, alertQty: 3 },
-    { id: "itm_3", name: "Desk Mousepad XL", category: "Accessories", unit: "PCS", hsn: "3926", buyPrice: 130, sellPrice: 250, gstRate: 18, stock: 9, alertQty: 3 }
+    { id: "itm_1", name: "USB-C Fast Cable", category: "Cables", unit: "PCS", hsn: "8544", buyPrice: 85, sellPrice: 160, gstRate: 18, stock: 14, alertQty: 4, serials: ["CBL-001", "CBL-002"] },
+    { id: "itm_2", name: "Wireless Earbuds", category: "Accessories", unit: "PCS", hsn: "8518", buyPrice: 540, sellPrice: 899, gstRate: 18, stock: 2, alertQty: 3, serials: ["EBD-101"] },
+    { id: "itm_3", name: "Desk Mousepad XL", category: "Accessories", unit: "PCS", hsn: "3926", buyPrice: 130, sellPrice: 250, gstRate: 18, stock: 9, alertQty: 3, serials: [] }
   ],
   services: [
     { id: "svc_1", name: "Device Setup & Support", category: "Services", unit: "HR", sac: "9983", rate: 250, gstRate: 18 }
@@ -1358,11 +1618,12 @@ const SAMPLE_DATA = {
   sales: [
     {
       id: "BILL-1001", date: TODAY, customer: "Rohan Sharma", phone: "9876543210",
-      mode: "Cash", taxMode: "add",
-      lines: [{ kind: "product", itemId: "itm_1", name: "USB-C Fast Cable", hsn: "8544", qty: 2, buyPrice: 85, sellPrice: 160, gstRate: 18, taxAmt: 57.6, lineTotal: 377.6 }],
-      taxableTotal: 320, gstTotal: 57.6, total: 377.6, profit: 150, paid: 377.6, due: 0
+      mode: "Cash", taxMode: "add", serials: ["CBL-001"],
+      lines: [{ kind: "product", itemId: "itm_1", name: "USB-C Fast Cable", hsn: "8544", qty: 2, buyPrice: 85, sellPrice: 160, discPct: 5, discAmt: 16, gstRate: 18, taxAmt: 54.72, lineTotal: 358.72 }],
+      discTotal: 16, taxableTotal: 304, gstTotal: 54.72, total: 358.72, profit: 134, paid: 200, due: 158.72
     }
   ],
+  paymentIns: [],
   purchases: [
     { id: "PUR-101", date: TODAY, itemId: "itm_1", itemName: "USB-C Fast Cable", supplier: "Metro Wholesale", qty: 16, buyPrice: 85, total: 1360, paid: 1360, mode: "Cash" }
   ],
@@ -1396,22 +1657,135 @@ const SAMPLE_DATA = {
   partyPayments: {}
 };
 
-function getSellerGstin() { return (localStorage.getItem(GSTIN_KEY) || "").trim().toUpperCase(); }
-function updateGstinHeader() {
+/* Multi-Company Store */
+function getCompaniesList() {
+  try {
+    const raw = localStorage.getItem(COMPANIES_META_KEY);
+    const list = raw ? JSON.parse(raw) : null;
+    if (Array.isArray(list) && list.length) return list;
+  } catch (_) {}
+  const initial = [{ id: "comp_default", name: "ResaleDesk" }];
+  localStorage.setItem(COMPANIES_META_KEY, JSON.stringify(initial));
+  return initial;
+}
+
+function getActiveCompanyId() {
+  const list = getCompaniesList();
+  const saved = localStorage.getItem(ACTIVE_COMP_KEY);
+  if (saved && list.some(c => c.id === saved)) return saved;
+  localStorage.setItem(ACTIVE_COMP_KEY, list[0].id);
+  return list[0].id;
+}
+
+function companyStorageKey(compId) {
+  return STORAGE_PREFIX + compId;
+}
+
+function loadCompanyState(compId) {
+  try {
+    const raw = localStorage.getItem(companyStorageKey(compId));
+    if (!raw) {
+      const fresh = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      const meta = getCompaniesList().find(c => c.id === compId);
+      if (meta) fresh.profile.name = meta.name;
+      localStorage.setItem(companyStorageKey(compId), JSON.stringify(fresh));
+      return fresh;
+    }
+    const p = JSON.parse(raw);
+    const base = JSON.parse(JSON.stringify(SAMPLE_DATA));
+    return { ...base, ...p, profile: { ...base.profile, ...(p.profile || {}) } };
+  } catch (_) {
+    return JSON.parse(JSON.stringify(SAMPLE_DATA));
+  }
+}
+
+let activeCompanyId = getActiveCompanyId();
+let state = loadCompanyState(activeCompanyId);
+
+function saveState() {
+  localStorage.setItem(companyStorageKey(activeCompanyId), JSON.stringify(state));
+}
+
+function getSellerGstin() {
+  return (state.profile && state.profile.gstin ? state.profile.gstin : "").trim().toUpperCase();
+}
+
+function updateCompanyHeader() {
+  const name = (state.profile && state.profile.name) || "ResaleDesk";
   const g = getSellerGstin();
+  document.getElementById("topbarCompanyTitle").textContent = name;
+  document.getElementById("drawerCompanyName").textContent = name;
   document.getElementById("topbarGstinSub").textContent = g ? `GSTIN: ${g}` : "Offline Billing, Stock & Udhaar";
 }
 
+function createNewCompany() {
+  const inp = document.getElementById("newCompanyName");
+  const name = (inp.value || "").trim();
+  if (!name) { showToast("Enter a company name"); return; }
+  const id = "comp_" + Date.now();
+  const list = getCompaniesList();
+  list.push({ id, name });
+  localStorage.setItem(COMPANIES_META_KEY, JSON.stringify(list));
+  const fresh = JSON.parse(JSON.stringify(SAMPLE_DATA));
+  fresh.profile.name = name;
+  fresh.sales = [];
+  fresh.purchases = [];
+  fresh.expenses = [];
+  fresh.paymentIns = [];
+  fresh.paymentOuts = [];
+  fresh.partyPayments = {};
+  localStorage.setItem(companyStorageKey(id), JSON.stringify(fresh));
+  inp.value = "";
+  switchActiveCompany(id);
+  showToast("Created company: " + name);
+}
+
+function switchActiveCompany(compId) {
+  if (!compId) return;
+  activeCompanyId = compId;
+  localStorage.setItem(ACTIVE_COMP_KEY, compId);
+  state = loadCompanyState(compId);
+  resetSaleForm();
+  resetPayInForm();
+  renderAll();
+  showToast("Switched to " + ((state.profile && state.profile.name) || compId));
+}
+
+function deleteActiveCompany() {
+  const list = getCompaniesList();
+  if (list.length <= 1) { showToast("At least one company is required"); return; }
+  if (!confirm(`Delete company "${state.profile.name}" and its local data?`)) return;
+  localStorage.removeItem(companyStorageKey(activeCompanyId));
+  const remaining = list.filter(c => c.id !== activeCompanyId);
+  localStorage.setItem(COMPANIES_META_KEY, JSON.stringify(remaining));
+  switchActiveCompany(remaining[0].id);
+  showToast("Company deleted");
+}
+
+document.getElementById("companyProfileForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const gstin = document.getElementById("compGstin").value.trim().toUpperCase();
+  if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) { showToast("GSTIN must be 15 alphanumeric chars"); return; }
+  state.profile = {
+    name: document.getElementById("compName").value.trim() || "ResaleDesk",
+    tagline: document.getElementById("compTagline").value.trim(),
+    gstin,
+    phone: document.getElementById("compPhone").value.trim(),
+    email: document.getElementById("compEmail").value.trim(),
+    website: document.getElementById("compWebsite").value.trim(),
+    address: document.getElementById("compAddress").value.trim()
+  };
+  const list = getCompaniesList().map(c => c.id === activeCompanyId ? { ...c, name: state.profile.name } : c);
+  localStorage.setItem(COMPANIES_META_KEY, JSON.stringify(list));
+  saveState();
+  renderAll();
+  showToast("Business profile saved");
+});
+
 document.getElementById("setGstinBtn").addEventListener("click", () => {
   closeDrawer();
-  const cur = getSellerGstin();
-  const entered = prompt("Enter 15-character GSTIN (blank to clear):", cur);
-  if (entered === null) return;
-  const cleaned = entered.trim().toUpperCase();
-  if (cleaned && !/^[0-9A-Z]{15}$/.test(cleaned)) { showToast("GSTIN must be 15 alphanumeric chars"); return; }
-  if (cleaned) localStorage.setItem(GSTIN_KEY, cleaned); else localStorage.removeItem(GSTIN_KEY);
-  updateGstinHeader();
-  showToast(cleaned ? "GSTIN saved" : "GSTIN cleared");
+  switchView("company");
+  document.getElementById("compGstin").focus();
 });
 
 /* PIN Lock */
@@ -1486,24 +1860,6 @@ document.getElementById("disablePinBtn").addEventListener("click", () => {
 });
 function initPinLock() { setLockedState(Boolean(getSavedPinHash()), "unlock"); }
 
-/* State & Sync */
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      const fresh = JSON.parse(JSON.stringify(SAMPLE_DATA));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
-      return fresh;
-    }
-    const p = JSON.parse(raw);
-    return { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...p };
-  } catch (_) {
-    return JSON.parse(JSON.stringify(SAMPLE_DATA));
-  }
-}
-let state = loadState();
-function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-
 function fmtINR(n) { return "&#8377;" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function formatPlainINR(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function showToast(msg) {
@@ -1520,6 +1876,7 @@ function getBankBalance(bankId) {
   if (!b) return 0;
   let bal = Number(b.opening || 0);
   state.sales.forEach(s => { if (s.mode === "bank:" + bankId) bal += Number(s.paid || 0); });
+  (state.paymentIns || []).forEach(pi => { if (pi.mode === "bank:" + bankId) bal += Number(pi.amount || 0); });
   Object.values(state.partyPayments || {}).forEach(v => { if (v && typeof v === "object" && v.mode === "bank:" + bankId) bal += Number(v.amount || 0); });
   state.purchases.forEach(p => { if (p.mode === "bank:" + bankId) bal -= Number(p.paid || 0); });
   state.paymentOuts.forEach(po => { if (po.mode === "bank:" + bankId) bal -= Number(po.amount || 0); });
@@ -1542,6 +1899,7 @@ function getBankBalance(bankId) {
 function getCashInHand() {
   let cash = Number(state.cashOpening || 0);
   state.sales.forEach(s => { if (!s.mode || s.mode === "Cash") cash += Number(s.paid || 0); });
+  (state.paymentIns || []).forEach(pi => { if (!pi.mode || pi.mode === "Cash") cash += Number(pi.amount || 0); });
   Object.values(state.partyPayments || {}).forEach(v => {
     if (typeof v === "number") cash += Number(v || 0);
     else if (v && typeof v === "object" && (!v.mode || v.mode === "Cash")) cash += Number(v.amount || 0);
@@ -1670,6 +2028,7 @@ function renderItemDropdowns() {
 document.getElementById("productForm").addEventListener("submit", e => {
   e.preventDefault();
   const editId = document.getElementById("editProductId").value;
+  const serials = document.getElementById("prodSerials").value.split(",").map(s => s.trim()).filter(Boolean);
   const item = {
     id: editId || ("itm_" + Date.now()),
     name: document.getElementById("prodName").value.trim(),
@@ -1680,7 +2039,8 @@ document.getElementById("productForm").addEventListener("submit", e => {
     sellPrice: parseFloat(document.getElementById("prodSellPrice").value) || 0,
     gstRate: Math.max(0, parseFloat(document.getElementById("prodGstRate").value) || 0),
     stock: parseInt(document.getElementById("prodStock").value, 10) || 0,
-    alertQty: parseInt(document.getElementById("prodAlert").value, 10) || 0
+    alertQty: parseInt(document.getElementById("prodAlert").value, 10) || 0,
+    serials
   };
   if (!item.name) return;
   if (editId) { const idx = state.items.findIndex(i => i.id === editId); if (idx !== -1) state.items[idx] = item; showToast("Product updated"); }
@@ -1709,6 +2069,7 @@ function startEditProduct(id) {
   document.getElementById("prodGstRate").value = it.gstRate || 0;
   document.getElementById("prodStock").value = it.stock;
   document.getElementById("prodAlert").value = it.alertQty || 0;
+  document.getElementById("prodSerials").value = (it.serials || []).join(", ");
   document.getElementById("productFormTitle").textContent = "Edit Product";
   document.getElementById("saveProductBtn").textContent = "Update Product";
   document.getElementById("cancelEditProductBtn").style.display = "inline-flex";
@@ -1871,7 +2232,7 @@ function renderUnitsTable() {
     : `<tr><td colspan="3" class="empty-state">No units yet.</td></tr>`;
 }
 
-/* Sale Sequence: 1. Quotation -> 2. Sale Order -> 3. Delivery Challan -> 4. Sale Invoice */
+/* Sale Sequence: 1. Quotation -> 2. Sale Order -> 3. Delivery Challan -> 4. Sale Invoice -> 5. Payment In */
 function getBillableCatalogOptions() {
   const prodOpts = state.items.map(it => `<option value="prod:${it.id}" data-price="${it.sellPrice}" data-gst="${it.gstRate || 0}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`);
   const svcOpts = state.services.map(sv => `<option value="svc:${sv.id}" data-price="${sv.rate}" data-gst="${sv.gstRate || 0}">${escapeHtml(sv.name)} (Service)</option>`);
@@ -1900,7 +2261,7 @@ function renderSaleCatalogSelects() {
     if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
   });
 
-  ["quoteDate", "soDate", "challanDate", "saleDate", "purchaseDate", "payOutDate", "prDate", "poDate", "expDate", "cashAdjDate", "chequeDate"].forEach(id => {
+  ["quoteDate", "soDate", "challanDate", "saleDate", "payInDate", "purchaseDate", "payOutDate", "prDate", "poDate", "expDate", "cashAdjDate", "chequeDate"].forEach(id => {
     const el = document.getElementById(id);
     if (el && !el.value) el.value = TODAY;
   });
@@ -1909,6 +2270,11 @@ function renderSaleCatalogSelects() {
   const prevPayMode = payModeSel.value;
   payModeSel.innerHTML = getPaymentAccountOptions(true);
   if (prevPayMode) payModeSel.value = prevPayMode;
+
+  const payInModeSel = document.getElementById("payInMode");
+  const prevPayInMode = payInModeSel.value;
+  payInModeSel.innerHTML = getPaymentAccountOptions(false);
+  if (prevPayInMode) payInModeSel.value = prevPayInMode;
 
   ["purchaseMode", "payOutMode", "expMode"].forEach(id => {
     const el = document.getElementById(id);
@@ -1920,6 +2286,7 @@ function renderSaleCatalogSelects() {
   const bankSel = document.getElementById("cashAdjBank");
   bankSel.innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join("") : `<option value="">Add Bank Account first</option>`;
   updateCustomerAndSupplierDatalists();
+  renderPayInPartySelect();
 }
 
 function updateCustomerAndSupplierDatalists() {
@@ -2169,7 +2536,8 @@ function addSaleRow(preset) {
     <select class="line-item" onchange="onSaleLineItemChange(this)">${getBillableCatalogOptions()}</select>
     <input type="number" class="line-qty" min="1" step="1" value="${preset ? preset.qty : 1}" oninput="recalcSaleSummary()" />
     <input type="number" class="line-rate" min="0" step="0.01" value="${preset ? preset.sellPrice : 0}" oninput="recalcSaleSummary()" />
-    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" oninput="recalcSaleSummary()" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" title="Discount %" oninput="recalcSaleSummary()" />
+    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" title="GST %" oninput="recalcSaleSummary()" />
     <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
   `;
@@ -2207,30 +2575,42 @@ function onSalePaymentModeChange() {
 
 function getSaleComputation() {
   const taxMode = document.getElementById("saleTaxMode").value;
-  let taxableTotal = 0, gstTotal = 0, total = 0, profit = 0;
+  let discTotal = 0, taxableTotal = 0, gstTotal = 0, total = 0, profit = 0;
   const lines = [];
   saleLinesContainer.querySelectorAll(".invoice-line").forEach(row => {
     const entry = resolveCatalogEntry(row.querySelector(".line-item").value);
     const qty = Math.max(0, parseInt(row.querySelector(".line-qty").value, 10) || 0);
     const rate = Math.max(0, parseFloat(row.querySelector(".line-rate").value) || 0);
+    const discPct = Math.min(100, Math.max(0, parseFloat(row.querySelector(".line-disc").value) || 0));
     const gstRate = taxMode === "none" ? 0 : Math.max(0, parseFloat(row.querySelector(".line-gst").value) || 0);
-    let lineTaxable = qty * rate, lineTax = 0, lineTotal = lineTaxable;
+
+    const grossLine = qty * rate;
+    const discAmt = grossLine * (discPct / 100);
+    const afterDisc = grossLine - discAmt;
+
+    let lineTaxable = afterDisc, lineTax = 0, lineTotal = afterDisc;
     if (taxMode === "add" && gstRate > 0) { lineTax = lineTaxable * (gstRate / 100); lineTotal = lineTaxable + lineTax; }
-    else if (taxMode === "inclusive" && gstRate > 0) { lineTaxable = lineTotal / (1 + gstRate / 100); lineTax = lineTotal - lineTaxable; }
+    else if (taxMode === "inclusive" && gstRate > 0) { lineTaxable = afterDisc / (1 + gstRate / 100); lineTax = afterDisc - lineTaxable; lineTotal = afterDisc; }
+
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
-      taxableTotal += lineTaxable; gstTotal += lineTax; total += lineTotal; profit += (lineTaxable / qty - entry.buyPrice) * qty;
-      lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, hsn: entry.hsn, qty, buyPrice: entry.buyPrice, sellPrice: rate, gstRate, taxAmt: lineTax, lineTotal });
+      discTotal += discAmt;
+      taxableTotal += lineTaxable;
+      gstTotal += lineTax;
+      total += lineTotal;
+      profit += (lineTaxable - entry.buyPrice * qty);
+      lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, hsn: entry.hsn, qty, buyPrice: entry.buyPrice, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
     }
   });
   const paid = Math.max(0, parseFloat(document.getElementById("salePaidAmount").value) || 0);
   const due = Math.max(0, total - paid);
-  return { taxMode, taxableTotal, gstTotal, total, profit, paid, due, lines };
+  return { taxMode, discTotal, taxableTotal, gstTotal, total, profit, paid, due, lines };
 }
 
 function recalcSaleSummary() {
-  const { taxableTotal, gstTotal, total, profit, due } = getSaleComputation();
+  const { discTotal, taxableTotal, gstTotal, total, profit, due } = getSaleComputation();
   document.getElementById("saleSummary").innerHTML = `
+    <div class="summary-row"><span>Item Discount</span><span style="color:var(--warning);font-weight:600;">&minus; ${fmtINR(discTotal)}</span></div>
     <div class="summary-row"><span>Taxable Amount</span><strong>${fmtINR(taxableTotal)}</strong></div>
     <div class="summary-row"><span>GST Amount</span><strong>${fmtINR(gstTotal)}</strong></div>
     <div class="summary-row"><span>Bill Total</span><strong>${fmtINR(total)}</strong></div>
@@ -2247,16 +2627,16 @@ function createSaleFromEntry({ customer, phone, catalogKey, qty, rate, gstRate, 
   const taxable = qty * rate, tax = taxable * (gstRate / 100), total = taxable + tax, profit = (rate - entry.buyPrice) * qty;
   const bill = {
     id: "BILL-" + Math.floor(1000 + Math.random() * 9000), date: TODAY, customer, phone: phone || "", mode: mode || "Cash",
-    taxMode: gstRate > 0 ? "add" : "none",
-    lines: [{ kind: entry.kind, itemId: entry.id, name: entry.name, hsn: entry.hsn, qty, buyPrice: entry.buyPrice, sellPrice: rate, gstRate, taxAmt: tax, lineTotal: total }],
-    taxableTotal: taxable, gstTotal: tax, total, profit, paid: total, due: 0
+    taxMode: gstRate > 0 ? "add" : "none", serials: [],
+    lines: [{ kind: entry.kind, itemId: entry.id, name: entry.name, hsn: entry.hsn, qty, buyPrice: entry.buyPrice, sellPrice: rate, discPct: 0, discAmt: 0, gstRate, taxAmt: tax, lineTotal: total }],
+    discTotal: 0, taxableTotal: taxable, gstTotal: tax, total, profit, paid: total, due: 0
   };
   state.sales.push(bill);
   return bill;
 }
 
 document.getElementById("saveSaleBtn").addEventListener("click", () => {
-  const { taxMode, taxableTotal, gstTotal, total, profit, paid, due, lines } = getSaleComputation();
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, profit, paid, due, lines } = getSaleComputation();
   if (!lines.length || total <= 0) { showToast("Select at least one item"); return; }
   const editId = document.getElementById("editSaleId").value;
 
@@ -2287,13 +2667,15 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
     if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - ln.qty; }
   });
 
+  const serials = document.getElementById("saleSerials").value.split(",").map(s => s.trim()).filter(Boolean);
+
   const bill = {
     id: editId || ("BILL-" + Math.floor(1000 + Math.random() * 9000)),
     date: document.getElementById("saleDate").value || TODAY,
     customer: document.getElementById("saleCustomer").value.trim() || "Walk-in Customer",
     phone: document.getElementById("salePhone").value.trim(),
     mode: document.getElementById("salePaymentMode").value,
-    taxMode, lines, taxableTotal, gstTotal, total, profit, paid, due
+    taxMode, serials, lines, discTotal, taxableTotal, gstTotal, total, profit, paid, due
   };
 
   if (editId) { const idx = state.sales.findIndex(b => b.id === editId); if (idx !== -1) state.sales[idx] = bill; showToast("Sale invoice updated: " + bill.id); }
@@ -2309,6 +2691,7 @@ function startEditSale(billId) {
   document.getElementById("saleDate").value = b.date;
   document.getElementById("salePaymentMode").value = b.mode || "Cash";
   document.getElementById("saleTaxMode").value = b.taxMode || "none";
+  document.getElementById("saleSerials").value = (b.serials || []).join(", ");
   document.getElementById("salePaidAmount").value = b.paid || 0;
   saleLinesContainer.innerHTML = "";
   (b.lines || []).forEach(ln => addSaleRow(ln));
@@ -2322,6 +2705,7 @@ function resetSaleForm() {
   document.getElementById("editSaleId").value = "";
   document.getElementById("saleCustomer").value = "";
   document.getElementById("salePhone").value = "";
+  document.getElementById("saleSerials").value = "";
   document.getElementById("salePaidAmount").value = 0;
   document.getElementById("saleInvoiceFormTitle").textContent = "Create Sale Invoice";
   document.getElementById("saveSaleBtn").textContent = "Save & Generate Bill";
@@ -2336,6 +2720,188 @@ function deleteSale(billId) {
   (bill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock || 0) + Number(ln.qty || 0); } });
   state.sales = state.sales.filter(b => b.id !== billId);
   saveState(); renderAll(); showToast("Deleted " + bill.id);
+}
+
+function renderSaleInvoicesTable() {
+  const q = (document.getElementById("saleInvoiceSearch").value || "").toLowerCase().trim();
+  const list = [...state.sales].reverse().filter(s =>
+    !q || String(s.id).toLowerCase().includes(q) || String(s.customer || "").toLowerCase().includes(q)
+  );
+  const tbody = document.getElementById("saleInvoicesTableBody");
+  if (!list.length) { tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No sale invoices found.</td></tr>`; return; }
+  tbody.innerHTML = list.map(s => `
+    <tr>
+      <td><strong>${escapeHtml(s.id)}</strong></td>
+      <td>${escapeHtml(s.date)}</td>
+      <td>${escapeHtml(s.customer)}</td>
+      <td>${escapeHtml(describeMode(s.mode))}</td>
+      <td>${fmtINR(s.discTotal || 0)}</td>
+      <td><strong>${fmtINR(s.total)}</strong></td>
+      <td>${fmtINR(s.paid || 0)}</td>
+      <td style="color:${Number(s.due || 0) > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due || 0)}</td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="openBillModal('${s.id}')">Bill</button>
+        <button class="btn btn-secondary btn-sm" onclick="startEditSale('${s.id}')">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteSale('${s.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+/* 5. Payment In (Against Particular Party Invoice) */
+function renderPayInPartySelect() {
+  const parties = [...new Set(state.sales.map(s => (s.customer || "Walk-in Customer").trim()).filter(Boolean))];
+  const sel = document.getElementById("payInParty");
+  const prev = sel.value;
+  sel.innerHTML = parties.length
+    ? [`<option value="">-- Select Party --</option>`].concat(parties.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`)).join("")
+    : `<option value="">No party invoices yet</option>`;
+  if (prev && parties.includes(prev)) sel.value = prev;
+  onPayInPartyChange();
+}
+
+function onPayInPartyChange() {
+  const party = document.getElementById("payInParty").value;
+  const invSel = document.getElementById("payInInvoiceSelect");
+  const editId = document.getElementById("editPayInId").value;
+  const editingRec = editId ? (state.paymentIns || []).find(x => x.id === editId) : null;
+
+  const partyBills = state.sales.filter(s => (s.customer || "Walk-in Customer").trim() === party && (Number(s.due || 0) > 0 || (editingRec && editingRec.invoiceId === s.id)));
+  invSel.innerHTML = partyBills.length
+    ? partyBills.map(b => `<option value="${escapeAttr(b.id)}" data-due="${Number(b.due || 0)}">${escapeHtml(b.id)} (${escapeHtml(b.date)}) — Due: ${formatPlainINR(b.due || 0)} / Total: ${formatPlainINR(b.total)}</option>`).join("")
+    : `<option value="">No pending invoices for this party</option>`;
+  onPayInInvoiceChange();
+}
+
+function onPayInInvoiceChange() {
+  const editId = document.getElementById("editPayInId").value;
+  if (editId) return;
+  const opt = document.getElementById("payInInvoiceSelect").selectedOptions[0];
+  if (opt && opt.dataset.due !== undefined) {
+    document.getElementById("payInAmount").value = Number(opt.dataset.due || 0);
+  }
+}
+
+document.getElementById("paymentInForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const editId = document.getElementById("editPayInId").value;
+  const party = document.getElementById("payInParty").value;
+  const invoiceId = document.getElementById("payInInvoiceSelect").value;
+  const amount = parseFloat(document.getElementById("payInAmount").value) || 0;
+  const mode = document.getElementById("payInMode").value || "Cash";
+  const date = document.getElementById("payInDate").value || TODAY;
+  const note = document.getElementById("payInNote").value.trim();
+
+  if (!party || !invoiceId || amount <= 0) { showToast("Select party, invoice, and valid amount"); return; }
+  const bill = state.sales.find(b => b.id === invoiceId);
+  if (!bill) { showToast("Invoice not found"); return; }
+
+  if (!Array.isArray(state.paymentIns)) state.paymentIns = [];
+
+  if (editId) {
+    const oldPi = state.paymentIns.find(x => x.id === editId);
+    if (oldPi) {
+      const oldBill = state.sales.find(b => b.id === oldPi.invoiceId);
+      if (oldBill) {
+        oldBill.paid = Math.max(0, Number(oldBill.paid || 0) - Number(oldPi.amount || 0));
+        oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0));
+      }
+    }
+  }
+
+  const maxAllowed = Number(bill.due || 0) + 0.01;
+  if (amount > maxAllowed) {
+    if (editId) {
+      const oldPi = state.paymentIns.find(x => x.id === editId);
+      if (oldPi) {
+        const oldBill = state.sales.find(b => b.id === oldPi.invoiceId);
+        if (oldBill) { oldBill.paid = Number(oldBill.paid || 0) + Number(oldPi.amount || 0); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); }
+      }
+    }
+    showToast("Amount exceeds invoice due (" + formatPlainINR(bill.due) + ")");
+    return;
+  }
+
+  bill.paid = Number(bill.paid || 0) + amount;
+  bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+
+  const rec = {
+    id: editId || ("PIN-" + Math.floor(1000 + Math.random() * 9000)),
+    date, party, invoiceId, amount, mode, note
+  };
+
+  if (editId) {
+    const idx = state.paymentIns.findIndex(x => x.id === editId);
+    if (idx !== -1) state.paymentIns[idx] = rec;
+    showToast("Payment In updated");
+  } else {
+    state.paymentIns.push(rec);
+    showToast(`Received ${formatPlainINR(amount)} against ${invoiceId}`);
+  }
+
+  saveState();
+  resetPayInForm();
+  renderAll();
+});
+
+function resetPayInForm() {
+  document.getElementById("editPayInId").value = "";
+  document.getElementById("paymentInForm").reset();
+  document.getElementById("payInDate").value = TODAY;
+  document.getElementById("payInFormTitle").textContent = "Record Payment In (Against Party Invoice)";
+  document.getElementById("savePayInBtn").textContent = "Save Payment In";
+  document.getElementById("cancelPayInEditBtn").style.display = "none";
+  renderPayInPartySelect();
+}
+
+function startEditPayIn(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
+  document.getElementById("editPayInId").value = pi.id;
+  document.getElementById("payInParty").value = pi.party;
+  onPayInPartyChange();
+  document.getElementById("payInInvoiceSelect").value = pi.invoiceId;
+  document.getElementById("payInAmount").value = pi.amount;
+  document.getElementById("payInMode").value = pi.mode || "Cash";
+  document.getElementById("payInDate").value = pi.date;
+  document.getElementById("payInNote").value = pi.note || "";
+  document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id;
+  document.getElementById("savePayInBtn").textContent = "Update Payment In";
+  document.getElementById("cancelPayInEditBtn").style.display = "inline-flex";
+  openSaleSubtab("paymentin");
+}
+
+function deletePayIn(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id);
+  if (!pi || !confirm("Delete payment receipt " + pi.id + "?")) return;
+  const bill = state.sales.find(b => b.id === pi.invoiceId);
+  if (bill) {
+    bill.paid = Math.max(0, Number(bill.paid || 0) - Number(pi.amount || 0));
+    bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+  }
+  state.paymentIns = state.paymentIns.filter(x => x.id !== id);
+  saveState(); renderAll(); showToast("Payment In deleted");
+}
+
+function renderPaymentInsTable() {
+  const tbody = document.getElementById("paymentInsTableBody");
+  const list = state.paymentIns || [];
+  tbody.innerHTML = list.length
+    ? [...list].reverse().map(pi => `
+        <tr>
+          <td><strong>${escapeHtml(pi.id)}</strong></td>
+          <td>${escapeHtml(pi.date)}</td>
+          <td><strong>${escapeHtml(pi.party)}</strong></td>
+          <td><span class="badge badge-ok">${escapeHtml(pi.invoiceId)}</span></td>
+          <td>${escapeHtml(describeMode(pi.mode))}</td>
+          <td>${escapeHtml(pi.note || "-")}</td>
+          <td style="color:var(--success);font-weight:700;">${fmtINR(pi.amount)}</td>
+          <td style="display:flex;gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${pi.id}')">Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="deletePayIn('${pi.id}')">Delete</button>
+          </td>
+        </tr>
+      `).join("")
+    : `<tr><td colspan="8" class="empty-state">No Payment In entries recorded yet.</td></tr>`;
 }
 
 /* Purchase: Purchase Bills, Payment Out, Purchase Return, Purchase Order */
@@ -2722,11 +3288,12 @@ function renderCashBankSection() {
     : `<tr><td colspan="4" class="empty-state">No loan accounts yet.</td></tr>`;
 }
 
-/* REPORTS: 1. Transaction, 2. Party Reports, 3. GST Reports */
+/* REPORTS: 1. Transaction, 2. Party Reports, 3. GST Reports, 4. Item/Stock Reports */
 let activeReportSec = "transaction";
 let activeTxReport = "sale_report";
 let activePartyReport = "party_statement";
 let activeGstReport = "gstr1";
+let activeItemStockReport = "item_detail";
 
 function switchReportSubsection(sec) {
   activeReportSec = sec;
@@ -2787,43 +3354,26 @@ function selectGstReport(key) {
   renderReportsSection();
 }
 
+function selectItemStockReport(key) {
+  activeItemStockReport = key;
+  document.querySelectorAll("#itemStockReportPills .pill-btn").forEach(b => b.classList.toggle("active", b.dataset.isrpt === key));
+  renderReportsSection();
+}
+
 function sanitizeCsvCell(val) {
   let s = String(val ?? "").replace(/\r?\n/g, " ").trim();
   if (/^[=+\-@]/.test(s)) s = "'" + s;
   return '"' + s.replace(/"/g, '""') + '"';
 }
 
-function exportActiveReportCsv(section) {
-  const containerMap = {
-    transaction: { contentId: "txReportContent", titleId: "txReportTitle" },
-    party: { contentId: "partyReportContent", titleId: "partyReportTitle" },
-    gst: { contentId: "gstReportContent", titleId: "gstReportTitle" }
-  };
-  const cfg = containerMap[section];
-  if (!cfg) return;
-  const table = document.querySelector(`#${cfg.contentId} table`);
-  if (!table) { showToast("No report table to export"); return; }
-
-  const rows = [];
-  table.querySelectorAll("tr").forEach(tr => {
-    const cells = [...tr.querySelectorAll("th, td")];
-    if (!cells.length) return;
-    if (cells.length === 1 && cells[0].classList.contains("empty-state")) return;
-    rows.push(cells.map(c => sanitizeCsvCell(c.textContent)).join(","));
-  });
-
-  if (!rows.length) { showToast("No report rows in selected period"); return; }
-
+function downloadRowsAsCsv(rows, baseName) {
+  if (!rows || !rows.length) { showToast("No rows to export"); return; }
   const period = document.getElementById("rptPeriod").value || "all";
   const from = document.getElementById("rptFromDate").value || "start";
   const to = document.getElementById("rptToDate").value || "end";
-  const reportName = (document.getElementById(cfg.titleId).textContent || section)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_|_$/g, "");
-  const fileName = `resaledesk-${reportName}-${period}-${from}-to-${to}.csv`;
-
-  const csvContent = "\uFEFF" + rows.join("\r\n");
+  const safeName = String(baseName || "report").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  const fileName = `resaledesk-${safeName}-${period}-${from}-to-${to}.csv`;
+  const csvContent = "\uFEFF" + rows.map(r => r.map(c => sanitizeCsvCell(c)).join(",")).join("\r\n");
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -2832,6 +3382,62 @@ function exportActiveReportCsv(section) {
   a.click();
   URL.revokeObjectURL(url);
   showToast("CSV downloaded");
+}
+
+function exportActiveReportCsv(section) {
+  const containerMap = {
+    transaction: { contentId: "txReportContent", titleId: "txReportTitle" },
+    party: { contentId: "partyReportContent", titleId: "partyReportTitle" },
+    gst: { contentId: "gstReportContent", titleId: "gstReportTitle" },
+    itemstock: { contentId: "itemStockReportContent", titleId: "itemStockReportTitle" }
+  };
+  const cfg = containerMap[section];
+  if (!cfg) return;
+  const table = document.querySelector(`#${cfg.contentId} table`);
+  if (!table) { showToast("No report table to export"); return; }
+  const rows = [];
+  table.querySelectorAll("tr").forEach(tr => {
+    const cells = [...tr.querySelectorAll("th, td")];
+    if (!cells.length) return;
+    if (cells.length === 1 && cells[0].classList.contains("empty-state")) return;
+    rows.push(cells.map(c => c.textContent));
+  });
+  downloadRowsAsCsv(rows, document.getElementById(cfg.titleId).textContent || section);
+}
+
+function exportRawDataCsv(kind) {
+  if (kind === "sales" || kind === "low_stock") {
+    const src = kind === "low_stock" ? state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0)) : state.sales;
+    if (kind === "low_stock") {
+      downloadRowsAsCsv([["Product", "Category", "Unit", "Stock", "Alert Qty"], ...src.map(i => [i.name, i.category, i.unit, i.stock, i.alertQty])], "low_stock");
+    } else {
+      downloadRowsAsCsv([["Invoice #", "Date", "Customer", "Mode", "Discount", "Total", "Paid", "Due"], ...state.sales.map(s => [s.id, s.date, s.customer, describeMode(s.mode), s.discTotal || 0, s.total, s.paid || 0, s.due || 0])], "sale_invoices");
+    }
+    return;
+  }
+  if (kind === "paymentIns") {
+    downloadRowsAsCsv([["Receipt #", "Date", "Party", "Invoice #", "Mode", "Note", "Amount"], ...(state.paymentIns || []).map(p => [p.id, p.date, p.party, p.invoiceId, describeMode(p.mode), p.note || "", p.amount])], "payment_in");
+    return;
+  }
+  if (kind === "parties") {
+    downloadRowsAsCsv([["Customer", "Phone", "Billed", "Paid", "Due"], ...computePartyBalances().map(p => [p.name, p.phone, p.billed, p.totalPaid, p.due])], "parties_ledger");
+    return;
+  }
+  if (kind === "companies") {
+    downloadRowsAsCsv([["ID", "Company Name", "GSTIN", "Phone", "Email"], ...getCompaniesList().map(c => {
+      const st = c.id === activeCompanyId ? state : loadCompanyState(c.id);
+      return [c.id, st.profile.name, st.profile.gstin || "", st.profile.phone || "", st.profile.email || ""];
+    })], "companies");
+    return;
+  }
+  if (kind === "brochure") {
+    downloadRowsAsCsv([["Item", "Category", "Unit", "Stock", "Sell Price", "GST %"], ...state.items.map(i => [i.name, i.category, i.unit, i.stock, i.sellPrice, i.gstRate || 0])], "inventory_brochure");
+    return;
+  }
+  const arr = state[kind];
+  if (!Array.isArray(arr) || !arr.length) { showToast("No rows to export"); return; }
+  const keys = Object.keys(arr[0]);
+  downloadRowsAsCsv([keys, ...arr.map(obj => keys.map(k => typeof obj[k] === "object" ? JSON.stringify(obj[k]) : obj[k]))], kind);
 }
 
 function renderReportsSection() {
@@ -2843,7 +3449,8 @@ function renderReportsSection() {
 
   if (activeReportSec === "transaction") renderTxReport();
   else if (activeReportSec === "party") renderPartyReports();
-  else renderGstReports();
+  else if (activeReportSec === "gst") renderGstReports();
+  else renderItemStockReports();
 }
 
 function renderTxReport() {
@@ -2851,6 +3458,7 @@ function renderTxReport() {
   const purchases = state.purchases.filter(p => inDateRange(p.date));
   const expenses = state.expenses.filter(e => inDateRange(e.date));
   const payOuts = state.paymentOuts.filter(o => inDateRange(o.date));
+  const payIns = (state.paymentIns || []).filter(pi => inDateRange(pi.date));
   const titleEl = document.getElementById("txReportTitle");
   const statsEl = document.getElementById("txReportStats");
   const contentEl = document.getElementById("txReportContent");
@@ -2871,6 +3479,7 @@ function renderTxReport() {
     const dayDate = document.getElementById("rptFromDate").value || TODAY;
     const rows = [
       ...state.sales.filter(s => s.date === dayDate).map(s => ({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer, inAmt: Number(s.paid || 0), outAmt: 0 })),
+      ...(state.paymentIns || []).filter(pi => pi.date === dayDate).map(pi => ({ date: pi.date, type: "Payment In", ref: pi.id, party: `${pi.party} (${pi.invoiceId})`, inAmt: Number(pi.amount || 0), outAmt: 0 })),
       ...state.purchases.filter(p => p.date === dayDate).map(p => ({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier, inAmt: 0, outAmt: Number(p.paid || 0) })),
       ...state.expenses.filter(e => e.date === dayDate).map(e => ({ date: e.date, type: "Expense", ref: e.id, party: e.category, inAmt: 0, outAmt: Number(e.amount || 0) })),
       ...state.paymentOuts.filter(o => o.date === dayDate).map(o => ({ date: o.date, type: "Payment Out", ref: o.id, party: o.supplier, inAmt: 0, outAmt: Number(o.amount || 0) }))
@@ -2881,6 +3490,7 @@ function renderTxReport() {
     titleEl.textContent = "All Transactions";
     const rows = [
       ...sales.map(s => ({ date: s.date, type: "Sale", ref: s.id, party: s.customer, amount: Number(s.total || 0) })),
+      ...payIns.map(pi => ({ date: pi.date, type: "Payment In", ref: pi.id, party: `${pi.party} (${pi.invoiceId})`, amount: Number(pi.amount || 0) })),
       ...purchases.map(p => ({ date: p.date, type: "Purchase", ref: p.id, party: p.supplier, amount: Number(p.total || 0) })),
       ...expenses.map(e => ({ date: e.date, type: "Expense", ref: e.id, party: e.title, amount: Number(e.amount || 0) })),
       ...payOuts.map(o => ({ date: o.date, type: "Payment Out", ref: o.id, party: o.supplier, amount: Number(o.amount || 0) }))
@@ -2904,277 +3514,496 @@ function renderTxReport() {
     titleEl.textContent = "Sale Aging Report";
     const dueBills = sales.filter(s => Number(s.due || 0) > 0);
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Open Bills</div><div class="stat-value">${dueBills.length}</div></div><div class="stat-card"><div class="stat-label">Receivable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(dueBills.reduce((a, b) => a + Number(b.due || 0), 0))}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Customer</th><th>Total</th><th>Due</th><th>Age (Days)</th></tr></thead><tbody>${dueBills.map(s => { const days = Math.max(0, Math.floor((Date.now() - new Date(s.date).getTime()) / 86400000)); return `<tr><td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(s.date)}</td><td>${escapeHtml(s.customer)}</td><td>${fmtINR(s.total)}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(s.due)}</td><td>${days}d</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty-state">No unpaid sale bills.</td></tr>`}</tbody></table>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Customer</th><th>Total</th><th>Due</th><th>Age (Days)</th></tr></thead><tbody>${dueBills.map(s => { const days = Math.max(0, Math.floor((Date.now() - new Date(s.date).getTime()) / 86400000)); return `<tr><td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(s.date)}</td><td>${escapeHtml(s.customer)}</td><td>${fmtINR(s.total)}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(s.due)}</td><td>${days}d</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty-state">No unpaid sale invoices.</td></tr>`}</tbody></table>`;
   } else if (activeTxReport === "purchase_aging") {
     titleEl.textContent = "Purchase Aging Report";
-    const duePur = purchases.filter(p => Number(p.total || 0) - Number(p.paid || 0) > 0);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Open Bills</div><div class="stat-value">${duePur.length}</div></div><div class="stat-card"><div class="stat-label">Payable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(duePur.reduce((a, p) => a + Math.max(0, Number(p.total || 0) - Number(p.paid || 0)), 0))}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Total</th><th>Due</th></tr></thead><tbody>${duePur.map(p => `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.supplier)}</td><td>${fmtINR(p.total)}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(Number(p.total || 0) - Number(p.paid || 0))}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No unpaid purchase bills.</td></tr>`}</tbody></table>`;
+    const duePur = purchases.filter(p => (Number(p.total || 0) - Number(p.paid || 0)) > 0);
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Open Purchase Bills</div><div class="stat-value">${duePur.length}</div></div><div class="stat-card"><div class="stat-label">Payable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(duePur.reduce((a, b) => a + Math.max(0, Number(b.total || 0) - Number(b.paid || 0)), 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Total</th><th>Due</th><th>Age (Days)</th></tr></thead><tbody>${duePur.map(p => { const due = Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const days = Math.max(0, Math.floor((Date.now() - new Date(p.date).getTime()) / 86400000)); return `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.supplier)}</td><td>${fmtINR(p.total)}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(due)}</td><td>${days}d</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty-state">No unpaid purchase bills.</td></tr>`}</tbody></table>`;
   } else if (activeTxReport === "cash_flow") {
     titleEl.textContent = "Cash Flow";
-    const inflows = sales.reduce((a, s) => a + Number(s.paid || 0), 0);
-    const outflows = purchases.reduce((a, p) => a + Number(p.paid || 0), 0) + expenses.reduce((a, e) => a + Number(e.amount || 0), 0) + payOuts.reduce((a, o) => a + Number(o.amount || 0), 0);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Cash / Bank Inflow</div><div class="stat-value" style="color:var(--success);">${fmtINR(inflows)}</div></div><div class="stat-card"><div class="stat-label">Cash / Bank Outflow</div><div class="stat-value" style="color:var(--danger);">${fmtINR(outflows)}</div></div><div class="stat-card"><div class="stat-label">Net Cash Flow</div><div class="stat-value">${fmtINR(inflows - outflows)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Flow</th><th>Amount</th></tr></thead><tbody><tr><td>Receipts from Sales</td><td style="color:var(--success);">${fmtINR(inflows)}</td></tr><tr><td>Payments for Purchases, Expenses &amp; Suppliers</td><td style="color:var(--danger);">${fmtINR(outflows)}</td></tr><tr><td><strong>Net Flow</strong></td><td><strong>${fmtINR(inflows - outflows)}</strong></td></tr></tbody></table>`;
+    const inflow = sales.reduce((a, b) => a + Number(b.paid || 0), 0) + payIns.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const outflow = purchases.reduce((a, b) => a + Number(b.paid || 0), 0) + expenses.reduce((a, b) => a + Number(b.amount || 0), 0) + payOuts.reduce((a, b) => a + Number(b.amount || 0), 0);
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Cash/Bank Inflow</div><div class="stat-value" style="color:var(--success);">${fmtINR(inflow)}</div></div><div class="stat-card"><div class="stat-label">Cash/Bank Outflow</div><div class="stat-value" style="color:var(--danger);">${fmtINR(outflow)}</div></div><div class="stat-card"><div class="stat-label">Net Cash Flow</div><div class="stat-value">${fmtINR(inflow - outflow)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Flow Head</th><th>Amount</th></tr></thead><tbody><tr><td>Sale Receipts + Payment In</td><td style="color:var(--success);font-weight:700;">${fmtINR(inflow)}</td></tr><tr><td>Purchase Payments + Expenses + Payment Out</td><td style="color:var(--danger);font-weight:700;">${fmtINR(outflow)}</td></tr><tr><td><strong>Net Cash Flow</strong></td><td><strong>${fmtINR(inflow - outflow)}</strong></td></tr></tbody></table>`;
   } else if (activeTxReport === "balance_sheet") {
     titleEl.textContent = "Balance Sheet";
-    const cash = getCashInHand(), bank = getTotalBankBalance();
-    const stockVal = state.items.reduce((a, i) => a + Number(i.buyPrice || 0) * Number(i.stock || 0), 0);
-    const recDue = computePartyBalances().reduce((a, p) => a + Math.max(0, p.due), 0);
-    const payDue = computeSupplierBalances().reduce((a, s) => a + Math.max(0, s.due), 0);
-    const loanDue = state.loans.reduce((a, l) => a + Number(l.balance || 0), 0);
-    const assets = cash + bank + stockVal + recDue;
-    const liabilities = payDue + loanDue;
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Total Assets</div><div class="stat-value" style="color:var(--success);">${fmtINR(assets)}</div></div><div class="stat-card"><div class="stat-label">Total Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(liabilities)}</div></div><div class="stat-card"><div class="stat-label">Net Equity</div><div class="stat-value">${fmtINR(assets - liabilities)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Assets</th><th>Amount</th><th>Liabilities</th><th>Amount</th></tr></thead><tbody><tr><td>Cash &amp; Bank</td><td>${fmtINR(cash + bank)}</td><td>Supplier Payable</td><td>${fmtINR(payDue)}</td></tr><tr><td>Inventory (Cost)</td><td>${fmtINR(stockVal)}</td><td>Loan Accounts</td><td>${fmtINR(loanDue)}</td></tr><tr><td>Customer Receivables</td><td>${fmtINR(recDue)}</td><td><strong>Total Liabilities</strong></td><td><strong>${fmtINR(liabilities)}</strong></td></tr><tr><td><strong>Total Assets</strong></td><td><strong>${fmtINR(assets)}</strong></td><td></td><td></td></tr></tbody></table>`;
+    const cash = getCashInHand(), bank = getTotalBankBalance(), recv = computePartyBalances().reduce((a, p) => a + Math.max(0, p.due), 0);
+    const stockVal = state.items.reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0);
+    const paySup = computeSupplierBalances().reduce((a, s) => a + Math.max(0, s.due), 0), loans = state.loans.reduce((a, l) => a + Number(l.balance || 0), 0);
+    const assets = cash + bank + recv + stockVal, liab = paySup + loans;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Total Assets</div><div class="stat-value" style="color:var(--success);">${fmtINR(assets)}</div></div><div class="stat-card"><div class="stat-label">Total Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(liab)}</div></div><div class="stat-card"><div class="stat-label">Net Equity</div><div class="stat-value">${fmtINR(assets - liab)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Assets</th><th>Amount</th><th>Liabilities</th><th>Amount</th></tr></thead><tbody><tr><td>Cash in Hand</td><td>${fmtINR(cash)}</td><td>Supplier Payables</td><td>${fmtINR(paySup)}</td></tr><tr><td>Bank Accounts</td><td>${fmtINR(bank)}</td><td>Loan Accounts</td><td>${fmtINR(loans)}</td></tr><tr><td>Receivables (Udhaar)</td><td>${fmtINR(recv)}</td><td></td><td></td></tr><tr><td>Stock Valuation</td><td>${fmtINR(stockVal)}</td><td></td><td></td></tr><tr><td><strong>Total Assets</strong></td><td><strong>${fmtINR(assets)}</strong></td><td><strong>Total Liabilities</strong></td><td><strong>${fmtINR(liab)}</strong></td></tr></tbody></table>`;
   }
 }
 
+/* 2. Party Reports */
 function renderPartyReports() {
   const selectedParty = document.getElementById("rptPartySelect").value;
-  const sales = state.sales.filter(s => inDateRange(s.date) && (!selectedParty || s.customer === selectedParty));
-  const purchases = state.purchases.filter(p => inDateRange(p.date) && (!selectedParty || p.supplier === selectedParty));
   const titleEl = document.getElementById("partyReportTitle");
   const statsEl = document.getElementById("partyReportStats");
   const contentEl = document.getElementById("partyReportContent");
 
   if (activePartyReport === "party_statement") {
-    titleEl.textContent = "Party Statement";
-    const rows = [
-      ...sales.map(s => ({ date: s.date, party: s.customer, type: "Sale", ref: s.id, amount: Number(s.total || 0) })),
-      ...purchases.map(p => ({ date: p.date, party: p.supplier, type: "Purchase", ref: p.id, amount: Number(p.total || 0) }))
-    ].sort((a, b) => b.date.localeCompare(a.date));
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Entries</div><div class="stat-value">${rows.length}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Ref #</th><th>Amount</th></tr></thead><tbody>${rows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td><strong>${escapeHtml(r.party)}</strong></td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.ref)}</td><td>${fmtINR(r.amount)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No party statement entries.</td></tr>`}</tbody></table>`;
+    titleEl.textContent = selectedParty ? `Party Statement — ${selectedParty}` : "Party Statement (All Parties)";
+    const rows = [];
+    state.sales.filter(s => inDateRange(s.date) && (!selectedParty || s.customer === selectedParty)).forEach(s => rows.push({ date: s.date, party: s.customer, type: "Sale Invoice", ref: s.id, debit: Number(s.total || 0), credit: Number(s.paid || 0) }));
+    (state.paymentIns || []).filter(pi => inDateRange(pi.date) && (!selectedParty || pi.party === selectedParty)).forEach(pi => rows.push({ date: pi.date, party: pi.party, type: `Payment In (${pi.invoiceId})`, ref: pi.id, debit: 0, credit: Number(pi.amount || 0) }));
+    state.purchases.filter(p => inDateRange(p.date) && (!selectedParty || p.supplier === selectedParty)).forEach(p => rows.push({ date: p.date, party: p.supplier, type: "Purchase Bill", ref: p.id, debit: 0, credit: Number(p.total || 0) }));
+    state.paymentOuts.filter(o => inDateRange(o.date) && (!selectedParty || o.supplier === selectedParty)).forEach(o => rows.push({ date: o.date, party: o.supplier, type: "Payment Out", ref: o.id, debit: Number(o.amount || 0), credit: 0 }));
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    let bal = 0;
+    const withBal = rows.map(r => { bal += (r.debit - r.credit); return { ...r, bal }; });
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Statement Rows</div><div class="stat-value">${withBal.length}</div></div><div class="stat-card"><div class="stat-label">Net Balance</div><div class="stat-value">${fmtINR(bal)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Date</th><th>Party</th><th>Type</th><th>Ref #</th><th>Debit</th><th>Credit</th><th>Balance</th></tr></thead><tbody>${withBal.map(r => `<tr><td>${escapeHtml(r.date)}</td><td><strong>${escapeHtml(r.party)}</strong></td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.ref)}</td><td>${fmtINR(r.debit)}</td><td>${fmtINR(r.credit)}</td><td><strong>${fmtINR(r.bal)}</strong></td></tr>`).join("") || `<tr><td colspan="7" class="empty-state">No party statement rows.</td></tr>`}</tbody></table>`;
   } else if (activePartyReport === "party_pnl") {
     titleEl.textContent = "Party Wise Profit & Loss";
     const map = {};
-    sales.forEach(s => { const k = s.customer || "Walk-in"; if (!map[k]) map[k] = { party: k, rev: 0, profit: 0 }; map[k].rev += Number(s.total || 0); map[k].profit += Number(s.profit || 0); });
+    state.sales.filter(s => inDateRange(s.date) && (!selectedParty || s.customer === selectedParty)).forEach(s => {
+      const k = s.customer || "Walk-in Customer";
+      if (!map[k]) map[k] = { party: k, sales: 0, profit: 0 };
+      map[k].sales += Number(s.total || 0); map[k].profit += Number(s.profit || 0);
+    });
     const list = Object.values(map);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value">${list.length}</div></div><div class="stat-card"><div class="stat-label">Total Profit</div><div class="stat-value" style="color:var(--success);">${fmtINR(list.reduce((a, x) => a + x.profit, 0))}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Customer</th><th>Sale Revenue</th><th>Profit</th></tr></thead><tbody>${list.map(x => `<tr><td><strong>${escapeHtml(x.party)}</strong></td><td>${fmtINR(x.rev)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(x.profit)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No party profit data.</td></tr>`}</tbody></table>`;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value">${list.length}</div></div><div class="stat-card"><div class="stat-label">Total Profit</div><div class="stat-value" style="color:var(--success);">${fmtINR(list.reduce((a, b) => a + b.profit, 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Total Sales</th><th>Gross Profit</th></tr></thead><tbody>${list.map(r => `<tr><td><strong>${escapeHtml(r.party)}</strong></td><td>${fmtINR(r.sales)}</td><td style="color:var(--success);font-weight:700;">${fmtINR(r.profit)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No party profit data.</td></tr>`}</tbody></table>`;
   } else if (activePartyReport === "all_parties") {
     titleEl.textContent = "All Parties Report";
-    const parties = computePartyBalances().filter(p => !selectedParty || p.name === selectedParty);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Customers</div><div class="stat-value">${parties.length}</div></div><div class="stat-card"><div class="stat-label">Total Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(parties.reduce((a, p) => a + p.due, 0))}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Phone</th><th>Billed</th><th>Paid</th><th>Due</th></tr></thead><tbody>${parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone)}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.totalPaid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No parties found.</td></tr>`}</tbody></table>`;
+    const custs = computePartyBalances().filter(c => !selectedParty || c.name === selectedParty);
+    const supps = computeSupplierBalances().filter(s => !selectedParty || s.supplier === selectedParty);
+    const combined = [
+      ...custs.map(c => ({ name: c.name, role: "Customer", volume: c.billed, paid: c.totalPaid, due: c.due })),
+      ...supps.map(s => ({ name: s.supplier, role: "Supplier", volume: s.purchased, paid: s.paid, due: -s.due }))
+    ];
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Total Parties</div><div class="stat-value">${combined.length}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Party Name</th><th>Role</th><th>Billed / Purchased</th><th>Paid</th><th>Net Due (+Rec / -Pay)</th></tr></thead><tbody>${combined.map(r => `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td>${r.role}</td><td>${fmtINR(r.volume)}</td><td>${fmtINR(r.paid)}</td><td style="color:${r.due >= 0 ? "var(--danger)" : "var(--warning)"};font-weight:700;">${fmtINR(r.due)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No parties found.</td></tr>`}</tbody></table>`;
   } else if (activePartyReport === "party_items") {
     titleEl.textContent = "Party Report by Items";
     const rows = [];
-    sales.forEach(s => (s.lines || []).forEach(l => rows.push({ party: s.customer, item: l.name, qty: l.qty, amount: l.lineTotal || (l.qty * l.sellPrice) })));
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Line Entries</div><div class="stat-value">${rows.length}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Customer</th><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.party)}</strong></td><td>${escapeHtml(r.item)}</td><td>${r.qty}</td><td>${fmtINR(r.amount)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty-state">No item rows in range.</td></tr>`}</tbody></table>`;
+    state.sales.filter(s => inDateRange(s.date) && (!selectedParty || s.customer === selectedParty)).forEach(s => {
+      (s.lines || []).forEach(ln => rows.push({ party: s.customer, date: s.date, item: ln.name, qty: ln.qty, amount: ln.lineTotal }));
+    });
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Line Items</div><div class="stat-value">${rows.length}</div></div><div class="stat-card"><div class="stat-label">Amount</div><div class="stat-value">${fmtINR(rows.reduce((a, b) => a + Number(b.amount || 0), 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Date</th><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.party)}</strong></td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.item)}</td><td>${r.qty}</td><td>${fmtINR(r.amount)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No party item sales.</td></tr>`}</tbody></table>`;
   } else if (activePartyReport === "sale_purchase_party") {
     titleEl.textContent = "Sale Purchase by Party";
-    const map = {};
-    sales.forEach(s => { const k = s.customer || "Walk-in"; if (!map[k]) map[k] = { party: k, sale: 0, purchase: 0 }; map[k].sale += Number(s.total || 0); });
-    purchases.forEach(p => { const k = p.supplier || "Supplier"; if (!map[k]) map[k] = { party: k, sale: 0, purchase: 0 }; map[k].purchase += Number(p.total || 0); });
-    const list = Object.values(map);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value">${list.length}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Total Sale</th><th>Total Purchase</th></tr></thead><tbody>${list.map(x => `<tr><td><strong>${escapeHtml(x.party)}</strong></td><td>${fmtINR(x.sale)}</td><td>${fmtINR(x.purchase)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No data in range.</td></tr>`}</tbody></table>`;
+    const names = [...new Set([...state.sales.map(s => s.customer), ...state.purchases.map(p => p.supplier)].filter(n => !selectedParty || n === selectedParty))];
+    const rows = names.map(name => ({
+      name,
+      saleAmt: state.sales.filter(s => inDateRange(s.date) && s.customer === name).reduce((a, b) => a + Number(b.total || 0), 0),
+      purAmt: state.purchases.filter(p => inDateRange(p.date) && p.supplier === name).reduce((a, b) => a + Number(b.total || 0), 0)
+    }));
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value">${rows.length}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Total Sale</th><th>Total Purchase</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.name)}</strong></td><td style="color:var(--success);font-weight:600;">${fmtINR(r.saleAmt)}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(r.purAmt)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No party sale/purchase records.</td></tr>`}</tbody></table>`;
   }
+}
+
+/* 3. GST Reports */
+function getSaleLineTaxBreakdown(s) {
+  const lines = s.lines || [];
+  let taxable = 0, gst = 0;
+  lines.forEach(ln => {
+    const t = Number(ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.sellPrice || 0)));
+    const rate = Number(ln.gstRate || 0);
+    if (s.taxMode === "inclusive" && rate > 0) { const base = t / (1 + rate / 100); taxable += base; gst += (t - base); }
+    else if (s.taxMode === "add" && rate > 0) { taxable += t; gst += t * (rate / 100); }
+    else { taxable += t; }
+  });
+  return { taxable, gst, total: taxable + gst };
 }
 
 function renderGstReports() {
   const sales = state.sales.filter(s => inDateRange(s.date));
   const purchases = state.purchases.filter(p => inDateRange(p.date));
-  const outGst = sales.reduce((a, s) => a + Number(s.gstTotal || 0), 0);
-  const outTaxable = sales.reduce((a, s) => a + Number(s.taxableTotal ?? s.total ?? 0), 0);
-  const purSum = purchases.reduce((a, p) => a + Number(p.total || 0), 0);
+  const gstin = getSellerGstin();
   const titleEl = document.getElementById("gstReportTitle");
   const statsEl = document.getElementById("gstReportStats");
   const contentEl = document.getElementById("gstReportContent");
 
   if (activeGstReport === "gstr1") {
     titleEl.textContent = "GSTR1 (Outward Supplies)";
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Taxable Value</div><div class="stat-value">${fmtINR(outTaxable)}</div></div><div class="stat-card"><div class="stat-label">Output GST</div><div class="stat-value">${fmtINR(outGst)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>${sales.map(s => `<tr><td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(s.date)}</td><td>${escapeHtml(s.customer)}</td><td>${fmtINR(s.taxableTotal ?? s.total)}</td><td>${fmtINR(s.gstTotal || 0)}</td><td>${fmtINR(s.total)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty-state">No outward supplies.</td></tr>`}</tbody></table>`;
+    const rows = sales.map(s => { const b = getSaleLineTaxBreakdown(s); return { id: s.id, date: s.date, customer: s.customer, taxable: b.taxable, cgst: b.gst / 2, sgst: b.gst / 2, igst: 0, total: b.total }; });
+    const outTax = rows.reduce((a, r) => a + r.cgst + r.sgst + r.igst, 0);
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Seller GSTIN</div><div class="stat-value" style="font-size:15px;">${escapeHtml(gstin || "Not Set")}</div></div><div class="stat-card"><div class="stat-label">Taxable Value</div><div class="stat-value">${fmtINR(rows.reduce((a, r) => a + r.taxable, 0))}</div></div><div class="stat-card"><div class="stat-label">Output GST</div><div class="stat-value" style="color:var(--primary);">${fmtINR(outTax)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Taxable</th><th>CGST</th><th>SGST</th><th>IGST</th><th>Invoice Total</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.id)}</strong></td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.customer)}</td><td>${fmtINR(r.taxable)}</td><td>${fmtINR(r.cgst)}</td><td>${fmtINR(r.sgst)}</td><td>${fmtINR(r.igst)}</td><td><strong>${fmtINR(r.total)}</strong></td></tr>`).join("") || `<tr><td colspan="8" class="empty-state">No outward supplies in range.</td></tr>`}</tbody></table>`;
   } else if (activeGstReport === "gstr2") {
-    titleEl.textContent = "GSTR2 (Inward Supplies)";
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Inward Bills</div><div class="stat-value">${purchases.length}</div></div><div class="stat-card"><div class="stat-label">Inward Value</div><div class="stat-value">${fmtINR(purSum)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${purchases.map(p => `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)}</td><td>${p.qty}</td><td>${fmtINR(p.total)}</td></tr>`).join("") || `<tr><td colspan="6" class="empty-state">No inward supplies.</td></tr>`}</tbody></table>`;
+    titleEl.textContent = "GSTR2 (Inward Supplies / ITC)";
+    const rows = purchases.map(p => { const itm = state.items.find(i => i.id === p.itemId); const rate = Number(itm ? itm.gstRate || 0 : 0); const taxable = Number(p.total || 0); const tax = taxable * (rate / 100); return { id: p.id, date: p.date, supplier: p.supplier, rate, taxable, itc: tax, total: taxable + tax }; });
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Purchase Bills</div><div class="stat-value">${rows.length}</div></div><div class="stat-card"><div class="stat-label">Estimated ITC</div><div class="stat-value" style="color:var(--success);">${fmtINR(rows.reduce((a, r) => a + r.itc, 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Rate %</th><th>Taxable</th><th>Est. ITC</th><th>Total</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.id)}</strong></td><td>${escapeHtml(r.date)}</td><td>${escapeHtml(r.supplier)}</td><td>${r.rate}%</td><td>${fmtINR(r.taxable)}</td><td style="color:var(--success);font-weight:600;">${fmtINR(r.itc)}</td><td>${fmtINR(r.total)}</td></tr>`).join("") || `<tr><td colspan="7" class="empty-state">No inward supplies in range.</td></tr>`}</tbody></table>`;
   } else if (activeGstReport === "gstr3b") {
-    titleEl.textContent = "GSTR3B (Summary)";
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Outward Taxable</div><div class="stat-value">${fmtINR(outTaxable)}</div></div><div class="stat-card"><div class="stat-label">Output Tax</div><div class="stat-value">${fmtINR(outGst)}</div></div><div class="stat-card"><div class="stat-label">Inward Purchases</div><div class="stat-value">${fmtINR(purSum)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Summary Head</th><th>Amount</th></tr></thead><tbody><tr><td>Outward Taxable Supplies</td><td>${fmtINR(outTaxable)}</td></tr><tr><td>Output GST Collected</td><td>${fmtINR(outGst)}</td></tr><tr><td>Inward Purchase Value</td><td>${fmtINR(purSum)}</td></tr></tbody></table>`;
+    titleEl.textContent = "GSTR3B (Monthly Summary)";
+    const outTax = sales.reduce((a, s) => a + getSaleLineTaxBreakdown(s).gst, 0);
+    const itc = purchases.reduce((a, p) => { const itm = state.items.find(i => i.id === p.itemId); return a + Number(p.total || 0) * (Number(itm ? itm.gstRate || 0 : 0) / 100); }, 0);
+    const netPay = Math.max(0, outTax - itc);
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Output GST</div><div class="stat-value">${fmtINR(outTax)}</div></div><div class="stat-card"><div class="stat-label">Eligible ITC</div><div class="stat-value" style="color:var(--success);">${fmtINR(itc)}</div></div><div class="stat-card"><div class="stat-label">Net GST Payable</div><div class="stat-value" style="color:var(--danger);">${fmtINR(netPay)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Summary Head</th><th>Amount</th></tr></thead><tbody><tr><td>Outward Tax Liability</td><td>${fmtINR(outTax)}</td></tr><tr><td>Less: Input Tax Credit (ITC)</td><td>${fmtINR(itc)}</td></tr><tr><td><strong>Net Tax Payable in Cash</strong></td><td><strong>${fmtINR(netPay)}</strong></td></tr></tbody></table>`;
   } else if (activeGstReport === "gst_tx") {
     titleEl.textContent = "GST Transaction Report";
-    const gstBills = sales.filter(s => Number(s.gstTotal || 0) > 0);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">GST Bills</div><div class="stat-value">${gstBills.length}</div></div><div class="stat-card"><div class="stat-label">GST Collected</div><div class="stat-value">${fmtINR(outGst)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Customer</th><th>GST Amt</th><th>Total</th></tr></thead><tbody>${gstBills.map(s => `<tr><td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(s.date)}</td><td>${escapeHtml(s.customer)}</td><td>${fmtINR(s.gstTotal)}</td><td>${fmtINR(s.total)}</td></tr>`).join("") || `<tr><td colspan="5" class="empty-state">No GST transactions.</td></tr>`}</tbody></table>`;
+    const rows = sales.map(s => { const b = getSaleLineTaxBreakdown(s); return { date: s.date, type: "Sale", ref: s.id, party: s.customer, taxable: b.taxable, gst: b.gst, total: b.total }; });
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Transactions</div><div class="stat-value">${rows.length}</div></div><div class="stat-card"><div class="stat-label">Total GST</div><div class="stat-value">${fmtINR(rows.reduce((a, r) => a + r.gst, 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Date</th><th>Type</th><th>Ref #</th><th>Party</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>${rows.map(r => `<tr><td>${escapeHtml(r.date)}</td><td>${r.type}</td><td>${escapeHtml(r.ref)}</td><td>${escapeHtml(r.party)}</td><td>${fmtINR(r.taxable)}</td><td>${fmtINR(r.gst)}</td><td><strong>${fmtINR(r.total)}</strong></td></tr>`).join("") || `<tr><td colspan="7" class="empty-state">No GST transactions.</td></tr>`}</tbody></table>`;
   } else if (activeGstReport === "gstr9") {
     titleEl.textContent = "GSTR9 (Annual Summary)";
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Annual Outward Taxable</div><div class="stat-value">${fmtINR(outTaxable)}</div></div><div class="stat-card"><div class="stat-label">Annual Output GST</div><div class="stat-value">${fmtINR(outGst)}</div></div><div class="stat-card"><div class="stat-label">Annual Purchases</div><div class="stat-value">${fmtINR(purSum)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Annual Item</th><th>Value</th></tr></thead><tbody><tr><td>Total Outward Taxable Turnover</td><td>${fmtINR(outTaxable)}</td></tr><tr><td>Total Output GST</td><td>${fmtINR(outGst)}</td></tr><tr><td>Total Inward Purchases</td><td>${fmtINR(purSum)}</td></tr></tbody></table>`;
+    const taxable = sales.reduce((a, s) => a + getSaleLineTaxBreakdown(s).taxable, 0);
+    const gst = sales.reduce((a, s) => a + getSaleLineTaxBreakdown(s).gst, 0);
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Annual Taxable Turnover</div><div class="stat-value">${fmtINR(taxable)}</div></div><div class="stat-card"><div class="stat-label">Annual Output GST</div><div class="stat-value">${fmtINR(gst)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Annual Return Field</th><th>Value</th></tr></thead><tbody><tr><td>Outward Taxable Supplies</td><td>${fmtINR(taxable)}</td></tr><tr><td>Total Tax Paid on Outward Supplies</td><td>${fmtINR(gst)}</td></tr></tbody></table>`;
   } else if (activeGstReport === "hsn_summary") {
     titleEl.textContent = "Sale Summary by HSN";
     const map = {};
-    sales.forEach(s => (s.lines || []).filter(l => l.kind !== "service").forEach(l => {
-      const h = l.hsn || "UNSPECIFIED";
-      if (!map[h]) map[h] = { hsn: h, qty: 0, amount: 0, gst: 0 };
-      map[h].qty += Number(l.qty || 0);
-      map[h].amount += Number(l.lineTotal || (l.qty * l.sellPrice));
-      map[h].gst += Number(l.taxAmt || 0);
+    sales.forEach(s => (s.lines || []).filter(l => l.kind !== "service").forEach(ln => {
+      const code = ln.hsn || "UNSPECIFIED";
+      if (!map[code]) map[code] = { hsn: code, name: ln.name, qty: 0, taxable: 0, tax: 0 };
+      const t = Number(ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.sellPrice || 0)));
+      const rate = Number(ln.gstRate || 0);
+      map[code].qty += Number(ln.qty || 0);
+      if (s.taxMode === "inclusive" && rate > 0) { const base = t / (1 + rate / 100); map[code].taxable += base; map[code].tax += (t - base); }
+      else if (s.taxMode === "add" && rate > 0) { map[code].taxable += t; map[code].tax += t * (rate / 100); }
+      else { map[code].taxable += t; }
     }));
     const list = Object.values(map);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">HSN Codes</div><div class="stat-value">${list.length}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>HSN</th><th>Qty</th><th>GST</th><th>Total</th></tr></thead><tbody>${list.map(x => `<tr><td><strong>${escapeHtml(x.hsn)}</strong></td><td>${x.qty}</td><td>${fmtINR(x.gst)}</td><td>${fmtINR(x.amount)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty-state">No HSN product sales.</td></tr>`}</tbody></table>`;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">HSN Codes</div><div class="stat-value">${list.length}</div></div><div class="stat-card"><div class="stat-label">Total HSN Tax</div><div class="stat-value">${fmtINR(list.reduce((a, b) => a + b.tax, 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>HSN Code</th><th>Item</th><th>Qty</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>${list.map(r => `<tr><td><strong>${escapeHtml(r.hsn)}</strong></td><td>${escapeHtml(r.name)}</td><td>${r.qty}</td><td>${fmtINR(r.taxable)}</td><td>${fmtINR(r.tax)}</td><td><strong>${fmtINR(r.taxable + r.tax)}</strong></td></tr>`).join("") || `<tr><td colspan="6" class="empty-state">No HSN product sales.</td></tr>`}</tbody></table>`;
   } else if (activeGstReport === "sac_report") {
     titleEl.textContent = "SAC Report (Services)";
     const map = {};
-    sales.forEach(s => (s.lines || []).filter(l => l.kind === "service").forEach(l => {
-      const code = l.hsn || "9983";
-      if (!map[code]) map[code] = { sac: code, name: l.name, qty: 0, amount: 0 };
-      map[code].qty += Number(l.qty || 0);
-      map[code].amount += Number(l.lineTotal || (l.qty * l.sellPrice));
+    sales.forEach(s => (s.lines || []).filter(l => l.kind === "service").forEach(ln => {
+      const code = ln.hsn || "9999";
+      if (!map[code]) map[code] = { sac: code, name: ln.name, qty: 0, taxable: 0, tax: 0 };
+      const t = Number(ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.sellPrice || 0)));
+      const rate = Number(ln.gstRate || 0);
+      map[code].qty += Number(ln.qty || 0);
+      if (s.taxMode === "inclusive" && rate > 0) { const base = t / (1 + rate / 100); map[code].taxable += base; map[code].tax += (t - base); }
+      else if (s.taxMode === "add" && rate > 0) { map[code].taxable += t; map[code].tax += t * (rate / 100); }
+      else { map[code].taxable += t; }
     }));
     const list = Object.values(map);
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Service Entries</div><div class="stat-value">${list.length}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>SAC</th><th>Service</th><th>Qty</th><th>Amount</th></tr></thead><tbody>${list.map(x => `<tr><td><strong>${escapeHtml(x.sac)}</strong></td><td>${escapeHtml(x.name)}</td><td>${x.qty}</td><td>${fmtINR(x.amount)}</td></tr>`).join("") || `<tr><td colspan="4" class="empty-state">No service sales in range.</td></tr>`}</tbody></table>`;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">SAC Codes</div><div class="stat-value">${list.length}</div></div><div class="stat-card"><div class="stat-label">Service Tax</div><div class="stat-value">${fmtINR(list.reduce((a, b) => a + b.tax, 0))}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>SAC Code</th><th>Service</th><th>Qty</th><th>Taxable</th><th>GST</th><th>Total</th></tr></thead><tbody>${list.map(r => `<tr><td><strong>${escapeHtml(r.sac)}</strong></td><td>${escapeHtml(r.name)}</td><td>${r.qty}</td><td>${fmtINR(r.taxable)}</td><td>${fmtINR(r.tax)}</td><td><strong>${fmtINR(r.taxable + r.tax)}</strong></td></tr>`).join("") || `<tr><td colspan="6" class="empty-state">No service sales.</td></tr>`}</tbody></table>`;
   }
 }
 
-/* Parties Ledger */
+/* 4. Item/Stock Reports (Item Detail Report, Item Serial Report, Item Wise Discount) */
+function renderItemStockReports() {
+  const sales = state.sales.filter(s => inDateRange(s.date));
+  const purchases = state.purchases.filter(p => inDateRange(p.date));
+  const titleEl = document.getElementById("itemStockReportTitle");
+  const statsEl = document.getElementById("itemStockReportStats");
+  const contentEl = document.getElementById("itemStockReportContent");
+
+  if (activeItemStockReport === "item_detail") {
+    titleEl.textContent = "Item Detail Report";
+    const rows = state.items.map(it => {
+      const soldQty = sales.reduce((sum, s) => sum + (s.lines || []).filter(l => l.itemId === it.id).reduce((a, l) => a + Number(l.qty || 0), 0), 0);
+      const purQty = purchases.filter(p => p.itemId === it.id).reduce((a, p) => a + Number(p.qty || 0), 0);
+      const stockVal = Number(it.stock || 0) * Number(it.buyPrice || 0);
+      return { name: it.name, cat: it.category || "General", unit: it.unit || "PCS", purQty, soldQty, stock: Number(it.stock || 0), buyPrice: Number(it.buyPrice || 0), sellPrice: Number(it.sellPrice || 0), stockVal };
+    });
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Total Items</div><div class="stat-value">${rows.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Total Stock Units</div><div class="stat-value">${rows.reduce((a, r) => a + r.stock, 0)}</div></div>
+      <div class="stat-card"><div class="stat-label">Stock Value (Cost)</div><div class="stat-value" style="color:var(--primary);">${fmtINR(rows.reduce((a, r) => a + r.stockVal, 0))}</div></div>
+    `;
+    contentEl.innerHTML = `
+      <table>
+        <thead><tr><th>Item Name</th><th>Category</th><th>Unit</th><th>Purchased</th><th>Sold</th><th>Closing Stock</th><th>Buy Rate</th><th>Sell Rate</th><th>Stock Value</th></tr></thead>
+        <tbody>${rows.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${escapeHtml(r.cat)}</td>
+            <td>${escapeHtml(r.unit)}</td>
+            <td>${r.purQty}</td>
+            <td>${r.soldQty}</td>
+            <td><strong>${r.stock}</strong></td>
+            <td>${fmtINR(r.buyPrice)}</td>
+            <td>${fmtINR(r.sellPrice)}</td>
+            <td><strong>${fmtINR(r.stockVal)}</strong></td>
+          </tr>
+        `).join("") || `<tr><td colspan="9" class="empty-state">No items found.</td></tr>`}</tbody>
+      </table>
+    `;
+  } else if (activeItemStockReport === "item_serial") {
+    titleEl.textContent = "Item Serial Report";
+    const rows = [];
+    state.items.forEach(it => {
+      (it.serials || []).forEach(sn => rows.push({ serial: sn, item: it.name, status: "In Stock", ref: "Inventory", party: "-", date: "-" }));
+    });
+    sales.forEach(s => {
+      (s.serials || []).forEach(sn => rows.push({ serial: sn, item: (s.lines[0] && s.lines[0].name) || "Sold Item", status: "Sold", ref: s.id, party: s.customer, date: s.date }));
+    });
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Tracked Serials</div><div class="stat-value">${rows.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Available Serials</div><div class="stat-value" style="color:var(--success);">${rows.filter(r => r.status === "In Stock").length}</div></div>
+      <div class="stat-card"><div class="stat-label">Sold Serials</div><div class="stat-value" style="color:var(--primary);">${rows.filter(r => r.status === "Sold").length}</div></div>
+    `;
+    contentEl.innerHTML = `
+      <table>
+        <thead><tr><th>Serial No.</th><th>Item</th><th>Status</th><th>Ref / Bill #</th><th>Party</th><th>Date</th></tr></thead>
+        <tbody>${rows.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.serial)}</strong></td>
+            <td>${escapeHtml(r.item)}</td>
+            <td><span class="badge ${r.status === "In Stock" ? "badge-ok" : "badge-low"}">${escapeHtml(r.status)}</span></td>
+            <td>${escapeHtml(r.ref)}</td>
+            <td>${escapeHtml(r.party)}</td>
+            <td>${escapeHtml(r.date)}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="6" class="empty-state">No serial numbers recorded on items or invoices.</td></tr>`}</tbody>
+      </table>
+    `;
+  } else if (activeItemStockReport === "item_discount") {
+    titleEl.textContent = "Item Wise Discount";
+    const map = {};
+    sales.forEach(s => {
+      (s.lines || []).forEach(ln => {
+        const key = ln.itemId || ln.name;
+        if (!map[key]) map[key] = { name: ln.name, qty: 0, gross: 0, disc: 0, net: 0 };
+        const gross = Number(ln.qty || 0) * Number(ln.sellPrice || 0);
+        const disc = Number(ln.discAmt || (gross * (Number(ln.discPct || 0) / 100)));
+        map[key].qty += Number(ln.qty || 0);
+        map[key].gross += gross;
+        map[key].disc += disc;
+        map[key].net += Number(ln.lineTotal || (gross - disc));
+      });
+    });
+    const list = Object.values(map);
+    const totDisc = list.reduce((a, b) => a + b.disc, 0);
+    statsEl.innerHTML = `
+      <div class="stat-card"><div class="stat-label">Items Sold</div><div class="stat-value">${list.length}</div></div>
+      <div class="stat-card"><div class="stat-label">Gross Sale</div><div class="stat-value">${fmtINR(list.reduce((a, b) => a + b.gross, 0))}</div></div>
+      <div class="stat-card"><div class="stat-label">Total Item Discount</div><div class="stat-value" style="color:var(--warning);">${fmtINR(totDisc)}</div></div>
+    `;
+    contentEl.innerHTML = `
+      <table>
+        <thead><tr><th>Item</th><th>Qty Sold</th><th>Gross Amount</th><th>Discount Given</th><th>Net Line Amount</th></tr></thead>
+        <tbody>${list.map(r => `
+          <tr>
+            <td><strong>${escapeHtml(r.name)}</strong></td>
+            <td>${r.qty}</td>
+            <td>${fmtINR(r.gross)}</td>
+            <td style="color:var(--warning);font-weight:700;">${fmtINR(r.disc)}</td>
+            <td><strong>${fmtINR(r.net)}</strong></td>
+          </tr>
+        `).join("") || `<tr><td colspan="5" class="empty-state">No item discounts in selected period.</td></tr>`}</tbody>
+      </table>
+    `;
+  }
+}
+
+/* Parties Ledger (Udhaar) */
 function computePartyBalances() {
   const map = {};
-  state.sales.forEach(s => {
-    const key = (s.customer || "Walk-in Customer").trim();
-    if (!map[key]) map[key] = { name: key, phone: s.phone || "-", billed: 0, paid: 0, extraPaid: 0 };
-    if (s.phone) map[key].phone = s.phone;
-    map[key].billed += Number(s.total || 0); map[key].paid += Number(s.paid || 0);
+  state.sales.forEach(b => {
+    const key = (b.customer || "Walk-in Customer").trim();
+    if (!map[key]) map[key] = { name: key, phone: b.phone || "", billed: 0, paidOnBills: 0, extraPaid: 0 };
+    map[key].billed += Number(b.total || 0);
+    map[key].paidOnBills += Number(b.paid || 0);
+    if (b.phone) map[key].phone = b.phone;
   });
-  Object.entries(state.partyPayments || {}).forEach(([name, val]) => {
-    if (!map[name]) map[name] = { name, phone: "-", billed: 0, paid: 0, extraPaid: 0 };
-    map[name].extraPaid += typeof val === "number" ? Number(val || 0) : Number(val && val.amount || 0);
+  Object.entries(state.partyPayments || {}).forEach(([k, v]) => {
+    if (!map[k]) map[k] = { name: k, phone: "", billed: 0, paidOnBills: 0, extraPaid: 0 };
+    map[k].extraPaid += typeof v === "number" ? Number(v || 0) : Number((v && v.amount) || 0);
   });
-  return Object.values(map).map(p => ({ ...p, totalPaid: p.paid + p.extraPaid, due: Math.max(0, p.billed - (p.paid + p.extraPaid)) }));
+  return Object.values(map).map(p => {
+    const totalPaid = p.paidOnBills + p.extraPaid;
+    return { ...p, totalPaid, due: Math.max(0, p.billed - totalPaid) };
+  });
 }
 
 function renderPartiesTable() {
   const parties = computePartyBalances();
   const tbody = document.getElementById("partiesTableBody");
-  tbody.innerHTML = parties.length
-    ? parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone)}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.totalPaid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td>${p.due > 0 ? `<button class="btn btn-primary btn-sm" onclick="openSettleModal('${escapeAttr(p.name)}', ${p.due})">Record Payment</button>` : `<span class="badge badge-ok">Cleared</span>`}</td></tr>`).join("")
-    : `<tr><td colspan="6" class="empty-state">No customer records yet.</td></tr>`;
+  if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer ledger entries yet.</td></tr>`; return; }
+  tbody.innerHTML = parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.totalPaid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td>${p.due > 0 ? `<button class="btn btn-success btn-sm" onclick="recordPartyPayment('${escapeAttr(p.name)}', ${p.due})">Receive Payment</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`).join("");
 }
 
-/* Modals */
+function recordPartyPayment(customerName, maxDue) {
+  const raw = prompt(`Amount received from ${customerName} (Due: ${formatPlainINR(maxDue)}):`, String(maxDue));
+  if (raw === null) return;
+  const amt = parseFloat(raw);
+  if (isNaN(amt) || amt <= 0) { showToast("Enter a valid amount"); return; }
+  const mode = state.bankAccounts[0] ? ("bank:" + state.bankAccounts[0].id) : "Cash";
+  const prev = state.partyPayments[customerName];
+  const prevAmt = typeof prev === "number" ? prev : Number((prev && prev.amount) || 0);
+  state.partyPayments[customerName] = { amount: prevAmt + amt, mode };
+  saveState(); renderAll(); showToast(`Recorded ${formatPlainINR(amt)} from ${customerName}`);
+}
+
+/* Company Profile, Visiting Card & Inventory Brochure */
+function renderCompanySection() {
+  const list = getCompaniesList();
+  const sel = document.getElementById("activeCompanySelect");
+  sel.innerHTML = list.map(c => `<option value="${escapeAttr(c.id)}" ${c.id === activeCompanyId ? "selected" : ""}>${escapeHtml(c.name)}</option>`).join("");
+  document.getElementById("deleteCompanyBtn").style.display = list.length > 1 ? "inline-flex" : "none";
+
+  const p = state.profile || DEFAULT_PROFILE;
+  document.getElementById("compName").value = p.name || "";
+  document.getElementById("compTagline").value = p.tagline || "";
+  document.getElementById("compGstin").value = p.gstin || "";
+  document.getElementById("compPhone").value = p.phone || "";
+  document.getElementById("compEmail").value = p.email || "";
+  document.getElementById("compWebsite").value = p.website || "";
+  document.getElementById("compAddress").value = p.address || "";
+
+  document.getElementById("visitingCardBox").innerHTML = `
+    <div class="vc-top">
+      <div>
+        <div class="vc-company">${escapeHtml(p.name || "ResaleDesk")}</div>
+        <div class="vc-tagline">${escapeHtml(p.tagline || "Billing & Inventory")}</div>
+      </div>
+      ${p.gstin ? `<div class="vc-gstin">GSTIN: ${escapeHtml(p.gstin)}</div>` : ""}
+    </div>
+    <div class="vc-meta">
+      ${p.phone ? `<div><strong>Phone:</strong> ${escapeHtml(p.phone)}</div>` : ""}
+      ${p.email ? `<div><strong>Email:</strong> ${escapeHtml(p.email)}</div>` : ""}
+      ${p.website ? `<div><strong>Web:</strong> ${escapeHtml(p.website)}</div>` : ""}
+      ${p.address ? `<div><strong>Address:</strong> ${escapeHtml(p.address)}</div>` : ""}
+      <div style="margin-top:8px;opacity:0.8;"><strong>Active Catalog Items:</strong> ${state.items.length} Products &bull; ${state.services.length} Services</div>
+    </div>
+  `;
+
+  const brochureItems = state.items.filter(it => Number(it.stock || 0) > 0);
+  const displayItems = brochureItems.length ? brochureItems : state.items;
+  document.getElementById("brochureBox").innerHTML = `
+    <div style="border-bottom:1px solid var(--border);padding-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+      <div>
+        <div style="font-size:18px;font-weight:800;">${escapeHtml(p.name || "ResaleDesk")} — Product Brochure</div>
+        <div style="font-size:12px;color:var(--muted);">${escapeHtml(p.tagline || "Live Inventory Catalog")} ${p.gstin ? `&bull; GSTIN: ${escapeHtml(p.gstin)}` : ""}</div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);text-align:right;">${escapeHtml(p.phone || "")}<br/>${escapeHtml(p.email || "")}</div>
+    </div>
+    <div class="brochure-grid">
+      ${displayItems.length ? displayItems.map(it => `
+        <div class="brochure-item">
+          <div style="font-weight:700;font-size:14px;">${escapeHtml(it.name)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${escapeHtml(it.category || "General")} &bull; ${escapeHtml(it.unit || "PCS")} ${it.hsn ? `&bull; HSN ${escapeHtml(it.hsn)}` : ""}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-weight:800;color:var(--primary);font-size:15px;">${fmtINR(it.sellPrice)}</span>
+            <span class="badge ${Number(it.stock) > 0 ? "badge-ok" : "badge-out"}">${Number(it.stock) > 0 ? `${it.stock} in stock` : "Out of stock"}</span>
+          </div>
+        </div>
+      `).join("") : `<div class="empty-state">Add products in Items to build your brochure.</div>`}
+    </div>
+  `;
+}
+
+function printBlock(elementId) {
+  const el = document.getElementById(elementId);
+  if (!el) return;
+  const pa = document.getElementById("printArea");
+  pa.innerHTML = el.outerHTML;
+  pa.style.display = "block";
+  window.print();
+  setTimeout(() => { pa.style.display = "none"; pa.innerHTML = ""; }, 250);
+}
+
+/* Bill Modal & Print */
 const modalBackdrop = document.getElementById("modalBackdrop");
 document.getElementById("closeModalBtn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
 modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) modalBackdrop.classList.remove("open"); });
 
 function openBillModal(billId) {
   const bill = state.sales.find(b => b.id === billId); if (!bill) return;
-  const gstin = getSellerGstin();
-  const rowsHtml = bill.lines.map(l => {
-    const amt = l.lineTotal !== undefined ? Number(l.lineTotal) : Number(l.qty) * Number(l.sellPrice);
-    return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;"><span>${escapeHtml(l.name)} &times; ${l.qty} @ ${fmtINR(l.sellPrice)}</span><strong>${fmtINR(amt)}</strong></div>`;
-  }).join("");
+  const p = state.profile || DEFAULT_PROFILE;
+  const sellerGstin = getSellerGstin();
+  const rowsHtml = (bill.lines || []).map(ln => `<tr><td>${escapeHtml(ln.name)} ${ln.hsn ? `<small>(${escapeHtml(ln.hsn)})</small>` : ""}</td><td>${ln.qty}</td><td>${fmtINR(ln.sellPrice)}</td><td>${Number(ln.discPct || 0) > 0 ? `${ln.discPct}%` : "-"}</td><td>${Number(ln.gstRate || 0) > 0 ? `${ln.gstRate}%` : "-"}</td><td>${fmtINR(ln.lineTotal)}</td></tr>`).join("");
   document.getElementById("modalTitle").textContent = "Invoice " + bill.id;
   document.getElementById("modalBody").innerHTML = `
-    <div class="receipt-box" id="receiptContent">
+    <div class="receipt-box" id="printableReceipt">
       ${LOGO_SVG_HTML}
-      <div style="text-align:center;font-weight:700;font-size:16px;">ResaleDesk Invoice</div>
-      ${gstin ? `<div style="text-align:center;font-size:12px;font-weight:600;">GSTIN: ${escapeHtml(gstin)}</div>` : ""}
-      <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">${escapeHtml(bill.id)} &bull; ${escapeHtml(bill.date)}</div>
-      <div style="margin-bottom:8px;"><div><strong>Customer:</strong> ${escapeHtml(bill.customer)}</div><div><strong>Mode:</strong> ${escapeHtml(describeMode(bill.mode))}</div></div>
-      <div style="margin:10px 0;">${rowsHtml}</div>
-      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px;"><span>Total</span><span>${fmtINR(bill.total)}</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:13px;"><span>Paid</span><span>${fmtINR(bill.paid)}</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:13px;color:${Number(bill.due) > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;"><span>Balance Due</span><span>${fmtINR(bill.due)}</span></div>
+      <div style="text-align:center;font-weight:700;font-size:16px;">${escapeHtml(p.name || "ResaleDesk")}</div>
+      ${sellerGstin ? `<div style="text-align:center;font-size:12px;font-weight:600;margin-top:2px;">GSTIN: ${escapeHtml(sellerGstin)}</div>` : ""}
+      ${p.address ? `<div style="text-align:center;font-size:11px;color:var(--muted);">${escapeHtml(p.address)}</div>` : ""}
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin-top:4px;">Bill: ${escapeHtml(bill.id)} | Date: ${escapeHtml(bill.date)}</div>
+      <div style="margin-top:8px;"><strong>Customer:</strong> ${escapeHtml(bill.customer)} ${bill.phone ? `(${escapeHtml(bill.phone)})` : ""}</div>
+      <div><strong>Mode:</strong> ${escapeHtml(describeMode(bill.mode))}</div>
+      ${(bill.serials && bill.serials.length) ? `<div><strong>Serials:</strong> ${escapeHtml(bill.serials.join(", "))}</div>` : ""}
+      <table style="margin-top:10px;"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Disc</th><th>GST</th><th>Total</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <div class="summary-box">
+        <div class="summary-row"><span>Discount</span><span>${fmtINR(bill.discTotal || 0)}</span></div>
+        <div class="summary-row"><span>Taxable</span><span>${fmtINR(bill.taxableTotal ?? bill.total)}</span></div>
+        <div class="summary-row"><span>GST</span><span>${fmtINR(bill.gstTotal || 0)}</span></div>
+        <div class="summary-row summary-total"><span>Total</span><span>${fmtINR(bill.total)}</span></div>
+        <div class="summary-row"><span>Paid</span><span>${fmtINR(bill.paid)}</span></div>
+        <div class="summary-row"><span>Balance Due</span><span>${fmtINR(bill.due)}</span></div>
+      </div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-secondary btn-sm" onclick="startEditSale('${bill.id}'); document.getElementById('modalBackdrop').classList.remove('open');">Edit</button>
+      <button class="btn btn-danger btn-sm" onclick="deleteSale('${bill.id}'); document.getElementById('modalBackdrop').classList.remove('open');">Delete</button>
+      <button class="btn btn-primary" onclick="printReceipt()">Print Bill</button>
+    </div>
   `;
   modalBackdrop.classList.add("open");
 }
 
 function printReceipt() {
-  const el = document.getElementById("receiptContent"); if (!el) return;
-  const area = document.getElementById("printArea");
-  area.innerHTML = el.innerHTML; area.style.display = "block"; window.print(); area.style.display = "none";
+  const el = document.getElementById("printableReceipt"); if (!el) return;
+  const pa = document.getElementById("printArea"); pa.innerHTML = el.outerHTML; pa.style.display = "block";
+  window.print(); setTimeout(() => { pa.style.display = "none"; pa.innerHTML = ""; }, 250);
 }
 
-function openSettleModal(customerName, currentDue) {
-  document.getElementById("modalTitle").textContent = "Receive Payment — " + customerName;
-  document.getElementById("modalBody").innerHTML = `
-    <p style="font-size:13px;color:var(--muted);margin:10px 0;">Balance Due: <strong style="color:var(--danger);">${fmtINR(currentDue)}</strong></p>
-    <div class="form-group" style="margin-bottom:10px;"><label for="settleAmtInput">Amount Received (&#8377;)</label><input type="number" id="settleAmtInput" min="0.01" max="${currentDue}" step="0.01" value="${currentDue}" /></div>
-    <div class="form-group" style="margin-bottom:12px;"><label for="settleModeInput">Received In</label><select id="settleModeInput">${getPaymentAccountOptions(false)}</select></div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;"><button class="btn btn-success" onclick="applyPartyPayment('${escapeAttr(customerName)}', ${currentDue})">Confirm Payment</button></div>
-  `;
-  modalBackdrop.classList.add("open");
-}
-
-function applyPartyPayment(customerName, maxDue) {
-  const amt = parseFloat(document.getElementById("settleAmtInput").value) || 0;
-  const mode = document.getElementById("settleModeInput").value || "Cash";
-  if (amt <= 0 || amt > maxDue + 0.01) { showToast("Enter valid amount"); return; }
-  const prev = state.partyPayments[customerName];
-  const prevAmt = typeof prev === "number" ? Number(prev || 0) : Number(prev && prev.amount || 0);
-  state.partyPayments[customerName] = { amount: prevAmt + amt, mode };
-  saveState(); modalBackdrop.classList.remove("open"); renderAll(); showToast(`Recorded ${fmtINR(amt)} from ${customerName}`);
-}
-
-/* Backup, Restore & Reset */
+/* Backup / Restore / Reset */
 document.getElementById("backupBtn").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob); const a = document.createElement("a");
-  a.href = url; a.download = `resaledesk-backup-${TODAY}.json`; a.click(); URL.revokeObjectURL(url);
-  closeDrawer(); showToast("Backup downloaded");
+  a.href = url; a.download = `resaledesk-${activeCompanyId}-${TODAY}.json`; a.click();
+  URL.revokeObjectURL(url); showToast("Backup downloaded");
 });
-
-const restoreInput = document.getElementById("restoreFileInput");
-document.getElementById("restoreBtn").addEventListener("click", () => { restoreInput.click(); closeDrawer(); });
-restoreInput.addEventListener("change", e => {
-  const file = e.target.files && e.target.files[0]; if (!file) return;
+document.getElementById("restoreBtn").addEventListener("click", () => document.getElementById("restoreFileInput").click());
+document.getElementById("restoreFileInput").addEventListener("change", e => {
+  const file = e.target.files[0]; if (!file) return;
   const reader = new FileReader();
-  reader.onload = ev => {
+  reader.onload = () => {
     try {
-      const p = JSON.parse(ev.target.result);
-      if (!p || !Array.isArray(p.items) || !Array.isArray(p.sales)) { showToast("Invalid backup file"); return; }
-      state = { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...p };
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || !Array.isArray(parsed.items)) throw new Error("Invalid file");
+      state = { ...JSON.parse(JSON.stringify(SAMPLE_DATA)), ...parsed };
       saveState(); renderAll(); showToast("Backup restored");
-    } catch (_) { showToast("Could not read backup file"); }
+    } catch (_) { showToast("Invalid backup JSON file"); }
   };
-  reader.readAsText(file); restoreInput.value = "";
+  reader.readAsText(file); e.target.value = "";
 });
-
 document.getElementById("resetDemoBtn").addEventListener("click", () => {
-  if (!confirm("Reset to sample data?")) return;
+  if (!confirm("Reset current company data to sample items and bills?")) return;
   state = JSON.parse(JSON.stringify(SAMPLE_DATA));
-  saveState(); renderAll(); closeDrawer(); showToast("Sample data restored");
+  saveState(); resetSaleForm(); resetPayInForm(); renderAll(); showToast("Sample data restored");
 });
 
-function escapeHtml(s) { return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
-function escapeAttr(s) { return String(s || "").replace(/'/g, "\\'"); }
+function escapeHtml(str) { return String(str ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m])); }
+function escapeAttr(str) { return String(str ?? "").replace(/"/g, "&quot;"); }
 
 function renderAll() {
-  updateGstinHeader();
-  renderItemDropdowns();
-  renderSaleCatalogSelects();
-  renderPurchaseSelects();
-  renderExpenseSelects();
+  updateCompanyHeader();
   renderDashboard();
+  renderItemDropdowns();
   renderProductsTable();
   renderServicesTable();
   renderCategoriesTable();
   renderUnitsTable();
+  renderSaleCatalogSelects();
   renderQuotationsTable();
   renderSaleOrdersTable();
   renderChallansTable();
-  initSaleLines();
+  renderSaleInvoicesTable();
+  renderPaymentInsTable();
+  renderPurchaseSelects();
   renderPurchasesTable();
   renderPaymentOutAndSuppliers();
   renderPurchaseReturnsTable();
   renderPoTable();
+  renderExpenseSelects();
   renderExpensesSection();
   renderCashBankSection();
   renderPartiesTable();
+  renderCompanySection();
   renderReportsSection();
+  initSaleLines();
 }
 
-renderAll();
 initPinLock();
+renderAll();
 </script>
 </body>
 </html>
