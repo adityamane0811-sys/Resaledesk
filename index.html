@@ -1278,6 +1278,10 @@ function fmtINR(num) {
   return "&#8377;" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 }
 
+function formatPlainINR(num) {
+  return "₹" + Number(num || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -1570,7 +1574,7 @@ function addSaleRow() {
     <input type="number" class="line-qty" min="1" step="1" value="1" placeholder="Qty" oninput="recalcSaleSummary()" />
     <input type="number" class="line-rate" min="0" step="0.01" value="0" placeholder="Rate" oninput="recalcSaleSummary()" />
     <input type="number" class="line-gst" min="0" max="28" step="0.1" value="0" placeholder="GST %" oninput="recalcSaleSummary()" />
-    <input type="text" class="line-subtotal" readonly value="&#8377;0" style="background:var(--surface-alt);" />
+    <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
   `;
   saleLinesContainer.appendChild(row);
@@ -1641,7 +1645,7 @@ function getSaleComputation() {
       lineTotal = gross;
     }
 
-    row.querySelector(".line-subtotal").value = "₹" + lineTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
 
     if (itemId && qty > 0) {
       taxableTotal += lineTaxable;
@@ -1921,6 +1925,243 @@ function renderReports() {
   `).join("");
 }
 
+/* Receipt Text & PNG Sharing */
+function buildReceiptText(bill) {
+  const gstin = getSellerGstin();
+  const linesText = bill.lines.map(l => {
+    const lineAmt = l.lineTotal !== undefined ? Number(l.lineTotal) : Number(l.qty) * Number(l.sellPrice);
+    const gstPart = l.gstRate ? ` (${l.gstRate}% GST)` : "";
+    return `- ${l.name} x${l.qty}${gstPart}: ${formatPlainINR(lineAmt)}`;
+  }).join("\n");
+
+  return [
+    "ResaleDesk Receipt",
+    gstin ? `GSTIN: ${gstin}` : "",
+    `Bill: ${bill.id} | Date: ${bill.date}`,
+    `Customer: ${bill.customer}${bill.phone ? ` (${bill.phone})` : ""}`,
+    `Payment: ${bill.mode}`,
+    "---",
+    linesText,
+    "---",
+    Number(bill.gstTotal || 0) > 0 ? `GST: ${formatPlainINR(bill.gstTotal)}` : "",
+    `Total: ${formatPlainINR(bill.total)}`,
+    `Paid: ${formatPlainINR(bill.paid)}`,
+    `Balance Due: ${formatPlainINR(bill.due)}`
+  ].filter(Boolean).join("\n");
+}
+
+async function shareReceipt(billId) {
+  const bill = state.sales.find(b => b.id === billId);
+  if (!bill) return;
+
+  const text = buildReceiptText(bill);
+  const title = `Receipt ${bill.id} - ResaleDesk`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      showToast("Receipt shared");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch (_) {}
+  }
+
+  const cleanPhone = String(bill.phone || "").replace(/\D/g, "");
+  const waNumber = cleanPhone.length === 10 ? "91" + cleanPhone : cleanPhone;
+  const waUrl = waNumber
+    ? `https://wa.me/${waNumber}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+  window.open(waUrl, "_blank", "noopener,noreferrer");
+  showToast("Receipt copied & WhatsApp opened");
+}
+
+function drawLogoOnCanvas(ctx, x, y, size) {
+  const r = size * 0.225;
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, size, size, r);
+  ctx.fillStyle = "#1d4ed8";
+  ctx.fill();
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = `bold ${Math.round(size * 0.52)}px system-ui, -apple-system, sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("R", x + size * 0.5, y + size * 0.52);
+
+  ctx.strokeStyle = "#f97316";
+  ctx.lineWidth = Math.max(2, size * 0.065);
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(x + size * 0.2, y + size * 0.68);
+  ctx.quadraticCurveTo(x + size * 0.5, y + size * 0.52, x + size * 0.8, y + size * 0.66);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderReceiptCanvas(bill) {
+  const gstin = getSellerGstin();
+  const lines = Array.isArray(bill.lines) ? bill.lines : [];
+  const width = 720;
+  const height = 430 + lines.length * 44 + (gstin ? 24 : 0) + (Number(bill.gstTotal || 0) > 0 ? 52 : 0);
+
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.strokeStyle = "#cbd5e1";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(20, 20, width - 40, height - 40);
+
+  drawLogoOnCanvas(ctx, width / 2 - 28, 42, 56);
+
+  let y = 122;
+  ctx.fillStyle = "#0f172a";
+  ctx.textAlign = "center";
+  ctx.font = "bold 24px system-ui, -apple-system, sans-serif";
+  ctx.fillText("ResaleDesk Receipt", width / 2, y);
+  y += 28;
+
+  if (gstin) {
+    ctx.font = "600 15px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.fillText("GSTIN: " + gstin, width / 2, y);
+    y += 24;
+  }
+
+  ctx.font = "15px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "#64748b";
+  ctx.fillText(`Bill: ${bill.id}  •  Date: ${bill.date}`, width / 2, y);
+  y += 34;
+
+  ctx.textAlign = "left";
+  ctx.fillStyle = "#0f172a";
+  ctx.font = "16px system-ui, -apple-system, sans-serif";
+  ctx.fillText(`Customer: ${bill.customer || "Walk-in Customer"}`, 52, y);
+  y += 26;
+  if (bill.phone) {
+    ctx.fillText(`Phone: ${bill.phone}`, 52, y);
+    y += 26;
+  }
+  ctx.fillText(`Payment Mode: ${bill.mode}`, 52, y);
+  y += 22;
+
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.moveTo(52, y);
+  ctx.lineTo(width - 52, y);
+  ctx.stroke();
+  y += 28;
+
+  lines.forEach(l => {
+    const lineAmt = l.lineTotal !== undefined ? Number(l.lineTotal) : Number(l.qty) * Number(l.sellPrice);
+    const gstPart = l.gstRate ? ` (${l.gstRate}% GST)` : "";
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "16px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "left";
+    ctx.fillText(`${l.name} x${l.qty}${gstPart}`, 52, y);
+
+    ctx.font = "bold 16px system-ui, -apple-system, sans-serif";
+    ctx.textAlign = "right";
+    ctx.fillText(formatPlainINR(lineAmt), width - 52, y);
+    y += 44;
+  });
+
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.beginPath();
+  ctx.moveTo(52, y - 14);
+  ctx.lineTo(width - 52, y - 14);
+  ctx.stroke();
+
+  if (Number(bill.gstTotal || 0) > 0) {
+    ctx.font = "16px system-ui, -apple-system, sans-serif";
+    ctx.fillStyle = "#334155";
+    ctx.textAlign = "left";
+    ctx.fillText("Taxable Amount", 52, y + 10);
+    ctx.textAlign = "right";
+    ctx.fillText(formatPlainINR(bill.taxableTotal ?? bill.total), width - 52, y + 10);
+    y += 26;
+
+    ctx.textAlign = "left";
+    ctx.fillText("GST Amount", 52, y + 10);
+    ctx.textAlign = "right";
+    ctx.fillText(formatPlainINR(bill.gstTotal), width - 52, y + 10);
+    y += 32;
+  }
+
+  ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = "#0f172a";
+  ctx.textAlign = "left";
+  ctx.fillText("Total Amount", 52, y + 14);
+  ctx.textAlign = "right";
+  ctx.fillText(formatPlainINR(bill.total), width - 52, y + 14);
+  y += 34;
+
+  ctx.font = "16px system-ui, -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  ctx.fillText("Paid", 52, y + 12);
+  ctx.textAlign = "right";
+  ctx.fillText(formatPlainINR(bill.paid), width - 52, y + 12);
+  y += 28;
+
+  const hasDue = Number(bill.due) > 0;
+  ctx.font = "bold 17px system-ui, -apple-system, sans-serif";
+  ctx.fillStyle = hasDue ? "#b91c1c" : "#15803d";
+  ctx.textAlign = "left";
+  ctx.fillText("Balance Due", 52, y + 12);
+  ctx.textAlign = "right";
+  ctx.fillText(formatPlainINR(bill.due), width - 52, y + 12);
+
+  return canvas;
+}
+
+async function shareReceiptPng(billId) {
+  const bill = state.sales.find(b => b.id === billId);
+  if (!bill) return;
+
+  const canvas = renderReceiptCanvas(bill);
+  const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
+  if (!blob) {
+    showToast("Could not create PNG image");
+    return;
+  }
+
+  const file = new File([blob], `${bill.id}-receipt.png`, { type: "image/png" });
+
+  if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+    try {
+      await navigator.share({
+        title: `Receipt ${bill.id} - ResaleDesk`,
+        files: [file]
+      });
+      showToast("Receipt PNG shared");
+      return;
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+  }
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${bill.id}-receipt.png`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Receipt PNG downloaded");
+}
+
 /* Modals */
 const modalBackdrop = document.getElementById("modalBackdrop");
 document.getElementById("closeModalBtn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
@@ -1983,7 +2224,9 @@ function openBillModal(billId) {
         <span>${fmtINR(bill.due)}</span>
       </div>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-secondary" onclick="shareReceipt('${bill.id}')">Share Text</button>
+      <button class="btn btn-secondary" onclick="shareReceiptPng('${bill.id}')">Share PNG</button>
       <button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button>
     </div>
   `;
