@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ResaleDesk — Billing, Inventory &amp; Udhaar</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --surface: #ffffff;
+    --surface-alt: #f8fafc;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --primary-soft: #eff6ff;
+    --success: #15803d;
+    --success-soft: #f0fdf4;
+    --danger: #b91c1c;
+    --danger-soft: #fef2f2;
+    --warning: #b45309;
+    --warning-soft: #fffbeb;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+    --radius: 10px;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    min-height: 100vh;
+  }
+
+  /* Top Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow);
+  }
+
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .menu-btn {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    font-size: 20px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .menu-btn:hover {
+    background: var(--border);
+  }
+
+  .brand-title {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .topbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 50;
+    display: none;
+  }
+
+  .drawer-backdrop.open {
+    display: block;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 270px;
+    max-width: 85vw;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    z-index: 60;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .drawer.open {
+    transform: translateX(0);
+  }
+
+  .drawer-header {
+    padding: 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .drawer-nav {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .nav-item {
+    width: 100%;
+    text-align: left;
+    background: transparent;
+    border: none;
+    padding: 11px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .nav-item:hover {
+    background: var(--surface-alt);
+  }
+
+  .nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .drawer-divider {
+    height: 1px;
+    background: var(--border);
+    margin: 6px 0;
+  }
+
+  /* Main Container */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 18px 16px 48px;
+  }
+
+  .view {
+    display: none;
+  }
+
+  .view.active {
+    display: block;
+  }
+
+  .page-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .page-title {
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .page-desc {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Cards & Grid */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+  }
+
+  .stat-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+
+  .stat-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  /* Forms */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 12px;
+    align-items: end;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--surface);
+    color: var(--text);
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: 2px solid rgba(29, 78, 216, 0.25);
+    border-color: var(--primary);
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .btn-primary:hover {
+    background: var(--primary-dark);
+  }
+
+  .btn-secondary {
+    background: var(--surface-alt);
+    color: var(--text);
+    border-color: var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border);
+  }
+
+  .btn-success {
+    background: var(--success);
+    color: #fff;
+  }
+
+  .btn-danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+    border-color: #fecaca;
+  }
+
+  .btn-sm {
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+
+  /* Tables */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  th, td {
+    padding: 10px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  th {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    background: var(--surface-alt);
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .badge-ok {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  .badge-low {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+
+  .badge-out {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .invoice-line {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .invoice-line {
+      grid-template-columns: 1fr 1fr;
+    }
+    .invoice-line select {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .summary-box {
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 4px 0;
+    font-size: 14px;
+  }
+
+  .summary-total {
+    font-weight: 700;
+    font-size: 16px;
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+    margin-top: 6px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    right: 18px;
+    background: var(--text);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+    z-index: 100;
+    display: none;
+  }
+
+  .toast.show {
+    display: block;
+  }
+
+  /* Modal for Receipt & Settlement */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.5);
+    z-index: 80;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius);
+    max-width: 520px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+  }
+
+  .receipt-box {
+    border: 1px dashed #94a3b8;
+    border-radius: 8px;
+    padding: 14px;
+    margin: 12px 0;
+    font-size: 13px;
+  }
+
+  @media print {
+    body * {
+      visibility: hidden;
+    }
+    #printArea, #printArea * {
+      visibility: visible;
+    }
+    #printArea {
+      position: fixed;
+      inset: 0;
+      background: #fff;
+      padding: 20px;
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 24px 12px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-left">
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu">&#9776;</button>
+    <div>
+      <div class="brand-title">ResaleDesk</div>
+      <div class="brand-sub">Offline Billing, Stock &amp; Udhaar</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
+  </div>
+</header>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-label="Navigation Drawer">
+  <div class="drawer-header">
+    <div>
+      <div style="font-weight:700;font-size:15px;">ResaleDesk</div>
+      <div style="font-size:11px;color:var(--muted);">Local Browser Storage</div>
+    </div>
+    <button class="btn btn-secondary btn-sm" id="closeDrawerBtn">Close</button>
+  </div>
+  <nav class="drawer-nav">
+    <button class="nav-item active" data-view="dashboard">Dashboard</button>
+    <button class="nav-item" data-view="sale">+ Sale Invoice</button>
+    <button class="nav-item" data-view="items">Items &amp; Inventory</button>
+    <button class="nav-item" data-view="purchase">Purchase &amp; Restock</button>
+    <button class="nav-item" data-view="parties">Parties Ledger</button>
+    <button class="nav-item" data-view="reports">Profit &amp; Reports</button>
+    <div class="drawer-divider"></div>
+    <button class="nav-item" id="backupBtn">Backup (.json)</button>
+    <button class="nav-item" id="restoreBtn">Restore (.json)</button>
+    <button class="nav-item" id="resetDemoBtn" style="color:var(--danger);">Reset Sample Data</button>
+  </nav>
+  <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" />
+</aside>
+
+<main class="container">
+  <!-- DASHBOARD -->
+  <section id="view-dashboard" class="view active">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-desc">Overview of sales, stock value, profit, and customer udhaar.</p>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-primary" onclick="switchView('sale')">+ New Sale Bill</button>
+        <button class="btn btn-secondary" onclick="switchView('items')">Manage Items</button>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="dashboardStats"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Low Stock Alerts</div>
+        <div id="lowStockList"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Recent Bills</div>
+        <div id="recentBillsList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SALE INVOICE -->
+  <section id="view-sale" class="view">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">+ Sale Invoice</h1>
+        <p class="page-desc">Create a bill, deduct stock automatically, and track udhaar if unpaid.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="form-group">
+          <label for="saleCustomer">Customer Name</label>
+          <input type="text" id="saleCustomer" placeholder="Walk-in Customer" list="customerSuggestions" />
+          <datalist id="customerSuggestions"></datalist>
+        </div>
+        <div class="form-group">
+          <label for="salePhone">Phone (Optional)</label>
+          <input type="tel" id="salePhone" placeholder="98xxxxxxxx" />
+        </div>
+        <div class="form-group">
+          <label for="saleDate">Date</label>
+          <input type="date" id="saleDate" />
+        </div>
+        <div class="form-group">
+          <label for="salePaymentMode">Payment Mode</label>
+          <select id="salePaymentMode">
+            <option value="Cash">Cash</option>
+            <option value="UPI">UPI</option>
+            <option value="Udhaar (Credit)">Udhaar (Credit)</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <label style="font-size:13px;font-weight:700;">Bill Items</label>
+        <button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button>
+      </div>
+
+      <div id="saleLines"></div>
+
+      <div class="grid-2" style="margin-top:14px;">
+        <div class="form-group">
+          <label for="salePaidAmount">Amount Received Now (&#8377;)</label>
+          <input type="number" id="salePaidAmount" min="0" step="0.01" value="0" />
+          <small style="color:var(--muted);font-size:11px;">Leave less than total if customer is keeping remaining amount on udhaar.</small>
+        </div>
+        <div class="summary-box" id="saleSummary"></div>
+      </div>
+
+      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary" onclick="resetSaleForm()">Clear</button>
+        <button type="button" class="btn btn-success" id="saveSaleBtn">Save &amp; Generate Bill</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ITEMS & INVENTORY -->
+  <section id="view-items" class="view">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Items &amp; Inventory</h1>
+        <p class="page-desc">Add products, set buy/sell prices, and monitor stock levels.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title" id="itemFormTitle">Add Item</div>
+      <form id="itemForm" class="form-grid">
+        <input type="hidden" id="editItemId" />
+        <div class="form-group">
+          <label for="itemName">Item Name *</label>
+          <input type="text" id="itemName" placeholder="e.g., Wireless Mouse" required />
+        </div>
+        <div class="form-group">
+          <label for="itemBuyPrice">Buy Price (&#8377;) *</label>
+          <input type="number" id="itemBuyPrice" min="0" step="0.01" placeholder="0" required />
+        </div>
+        <div class="form-group">
+          <label for="itemSellPrice">Sell Price (&#8377;) *</label>
+          <input type="number" id="itemSellPrice" min="0" step="0.01" placeholder="0" required />
+        </div>
+        <div class="form-group">
+          <label for="itemStock">Stock Qty *</label>
+          <input type="number" id="itemStock" min="0" step="1" placeholder="0" required />
+        </div>
+        <div class="form-group">
+          <label for="itemAlert">Low Stock Alert</label>
+          <input type="number" id="itemAlert" min="0" step="1" value="3" />
+        </div>
+        <div class="form-group" style="flex-direction:row;gap:8px;">
+          <button type="submit" class="btn btn-primary" id="saveItemBtn">Save Item</button>
+          <button type="button" class="btn btn-secondary" id="cancelEditItemBtn" style="display:none;">Cancel</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div class="card-title" style="margin:0;">Stock List</div>
+        <input type="search" id="itemSearch" placeholder="Search items..." style="max-width:240px;" />
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Buy (&#8377;)</th>
+              <th>Sell (&#8377;)</th>
+              <th>Margin</th>
+              <th>Stock</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="itemsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PURCHASE & RESTOCK -->
+  <section id="view-purchase" class="view">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Purchase &amp; Restock</h1>
+        <p class="page-desc">Add incoming stock from suppliers and update latest buy price.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Record Stock Purchase</div>
+      <form id="purchaseForm" class="form-grid">
+        <div class="form-group">
+          <label for="purchaseItemSelect">Select Item *</label>
+          <select id="purchaseItemSelect" required></select>
+        </div>
+        <div class="form-group">
+          <label for="purchaseQty">Added Qty *</label>
+          <input type="number" id="purchaseQty" min="1" step="1" value="1" required />
+        </div>
+        <div class="form-group">
+          <label for="purchaseBuyPrice">New Buy Price (&#8377;) *</label>
+          <input type="number" id="purchaseBuyPrice" min="0" step="0.01" required />
+        </div>
+        <div class="form-group">
+          <label for="purchaseSupplier">Supplier Name</label>
+          <input type="text" id="purchaseSupplier" placeholder="Supplier / Wholesaler" />
+        </div>
+        <div class="form-group">
+          <label for="purchaseDate">Date</label>
+          <input type="date" id="purchaseDate" />
+        </div>
+        <div class="form-group">
+          <button type="submit" class="btn btn-primary">Add Stock</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Purchase History</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Item</th>
+              <th>Supplier</th>
+              <th>Qty</th>
+              <th>Buy Rate</th>
+              <th>Total Cost</th>
+            </tr>
+          </thead>
+          <tbody id="purchasesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PARTIES LEDGER -->
+  <section id="view-parties" class="view">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Parties Ledger (Udhaar)</h1>
+        <p class="page-desc">Track amounts customers owe you and record payments received.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Customer Balances</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Phone</th>
+              <th>Total Billed</th>
+              <th>Total Paid</th>
+              <th>Balance Due</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="partiesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFIT & REPORTS -->
+  <section id="view-reports" class="view">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Profit &amp; Reports</h1>
+        <p class="page-desc">Review sales history, gross profit, and reopen any bill receipt.</p>
+      </div>
+    </div>
+
+    <div class="stats-grid" id="reportStats"></div>
+
+    <div class="card">
+      <div class="card-title">All Sale Bills</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Bill #</th>
+              <th>Date</th>
+              <th>Customer</th>
+              <th>Mode</th>
+              <th>Total</th>
+              <th>Profit</th>
+              <th>Due</th>
+              <th>Receipt</th>
+            </tr>
+          </thead>
+          <tbody id="billsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Receipt / Settlement Modal -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="font-weight:700;font-size:16px;" id="modalTitle">Bill Receipt</div>
+      <button class="btn btn-secondary btn-sm" id="closeModalBtn">Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- Print Area -->
+<div id="printArea" style="display:none;"></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = "resaledesk_v1_data";
+
+const SAMPLE_DATA = {
+  items: [
+    { id: "itm_1", name: "USB-C Fast Cable", buyPrice: 85, sellPrice: 160, stock: 14, alertQty: 4 },
+    { id: "itm_2", name: "Wireless Earbuds", buyPrice: 540, sellPrice: 899, stock: 2, alertQty: 3 },
+    { id: "itm_3", name: "Desk Mousepad XL", buyPrice: 130, sellPrice: 250, stock: 9, alertQty: 3 }
+  ],
+  sales: [
+    {
+      id: "BILL-1001",
+      date: new Date().toISOString().slice(0, 10),
+      customer: "Rohan Sharma",
+      phone: "9876543210",
+      mode: "Cash",
+      lines: [
+        { itemId: "itm_1", name: "USB-C Fast Cable", qty: 2, buyPrice: 85, sellPrice: 160 }
+      ],
+      total: 320,
+      profit: 150,
+      paid: 320,
+      due: 0
+    }
+  ],
+  purchases: [
+    {
+      id: "PUR-101",
+      date: new Date().toISOString().slice(0, 10),
+      itemId: "itm_1",
+      itemName: "USB-C Fast Cable",
+      supplier: "Metro Wholesale",
+      qty: 16,
+      buyPrice: 85,
+      total: 1360
+    }
+  ],
+  partyPayments: {}
+};
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const fresh = JSON.parse(JSON.stringify(SAMPLE_DATA));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(fresh));
+      return fresh;
+    }
+    const parsed = JSON.parse(raw);
+    return {
+      items: Array.isArray(parsed.items) ? parsed.items : [],
+      sales: Array.isArray(parsed.sales) ? parsed.sales : [],
+      purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+      partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
+    };
+  } catch (e) {
+    return JSON.parse(JSON.stringify(SAMPLE_DATA));
+  }
+}
+
+let state = loadState();
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+function fmtINR(num) {
+  const n = Number(num || 0);
+  return "&#8377;" + n.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+/* Drawer & Navigation */
+const drawer = document.getElementById("drawer");
+const drawerBackdrop = document.getElementById("drawerBackdrop");
+
+function openDrawer() {
+  drawer.classList.add("open");
+  drawerBackdrop.classList.add("open");
+}
+
+function closeDrawer() {
+  drawer.classList.remove("open");
+  drawerBackdrop.classList.remove("open");
+}
+
+document.getElementById("menuBtn").addEventListener("click", openDrawer);
+document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+drawerBackdrop.addEventListener("click", closeDrawer);
+
+document.querySelectorAll(".nav-item[data-view]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    switchView(btn.dataset.view);
+    closeDrawer();
+  });
+});
+
+document.getElementById("quickSaleBtn").addEventListener("click", () => {
+  switchView("sale");
+  closeDrawer();
+});
+
+function switchView(viewName) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+  document.querySelectorAll(".nav-item[data-view]").forEach(b => b.classList.remove("active"));
+
+  const target = document.getElementById("view-" + viewName);
+  if (target) target.classList.add("active");
+
+  const navBtn = document.querySelector(`.nav-item[data-view="${viewName}"]`);
+  if (navBtn) navBtn.classList.add("active");
+
+  renderAll();
+}
+
+/* Dashboard */
+function renderDashboard() {
+  const today = new Date().toISOString().slice(0, 10);
+  const todaysSales = state.sales
+    .filter(s => s.date === today)
+    .reduce((sum, s) => sum + Number(s.total || 0), 0);
+
+  const totalProfit = state.sales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+  const stockValue = state.items.reduce((sum, it) => sum + Number(it.buyPrice || 0) * Number(it.stock || 0), 0);
+
+  const partyBalances = computePartyBalances();
+  const totalUdhaar = partyBalances.reduce((sum, p) => sum + Math.max(0, p.due), 0);
+
+  document.getElementById("dashboardStats").innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Today's Sales</div>
+      <div class="stat-value">${fmtINR(todaysSales)}</div>
+      <div class="stat-note">${state.sales.filter(s => s.date === today).length} bill(s) today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Net Profit</div>
+      <div class="stat-value" style="color:var(--success);">${fmtINR(totalProfit)}</div>
+      <div class="stat-note">From ${state.sales.length} total sale(s)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">To Receive (Udhaar)</div>
+      <div class="stat-value" style="color:var(--danger);">${fmtINR(totalUdhaar)}</div>
+      <div class="stat-note">Across ${partyBalances.filter(p => p.due > 0).length} customer(s)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Stock Value (Cost)</div>
+      <div class="stat-value">${fmtINR(stockValue)}</div>
+      <div class="stat-note">${state.items.length} item(s) in inventory</div>
+    </div>
+  `;
+
+  const lowItems = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0));
+  document.getElementById("lowStockList").innerHTML = lowItems.length
+    ? lowItems.map(it => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-weight:600;">${escapeHtml(it.name)}</div>
+            <div style="font-size:12px;color:var(--muted);">Alert at &le; ${it.alertQty}</div>
+          </div>
+          <span class="badge ${Number(it.stock) === 0 ? "badge-out" : "badge-low"}">${it.stock} left</span>
+        </div>
+      `).join("")
+    : `<div class="empty-state">All items have healthy stock levels.</div>`;
+
+  const recent = [...state.sales].reverse().slice(0, 5);
+  document.getElementById("recentBillsList").innerHTML = recent.length
+    ? recent.map(b => `
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+          <div>
+            <div style="font-weight:600;">${escapeHtml(b.id)} &bull; ${escapeHtml(b.customer || "Walk-in")}</div>
+            <div style="font-size:12px;color:var(--muted);">${escapeHtml(b.date)} &bull; ${escapeHtml(b.mode)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:700;">${fmtINR(b.total)}</div>
+            <button class="btn btn-secondary btn-sm" onclick="openBillModal('${b.id}')">Bill</button>
+          </div>
+        </div>
+      `).join("")
+    : `<div class="empty-state">No sale bills yet. Create your first bill under + Sale Invoice.</div>`;
+}
+
+/* Items & Inventory */
+const itemForm = document.getElementById("itemForm");
+const editItemIdInput = document.getElementById("editItemId");
+const cancelEditItemBtn = document.getElementById("cancelEditItemBtn");
+
+itemForm.addEventListener("submit", e => {
+  e.preventDefault();
+  const name = document.getElementById("itemName").value.trim();
+  const buyPrice = parseFloat(document.getElementById("itemBuyPrice").value) || 0;
+  const sellPrice = parseFloat(document.getElementById("itemSellPrice").value) || 0;
+  const stock = parseInt(document.getElementById("itemStock").value, 10) || 0;
+  const alertQty = parseInt(document.getElementById("itemAlert").value, 10) || 0;
+
+  if (!name) return;
+
+  const existingId = editItemIdInput.value;
+  if (existingId) {
+    const idx = state.items.findIndex(i => i.id === existingId);
+    if (idx !== -1) {
+      state.items[idx] = { ...state.items[idx], name, buyPrice, sellPrice, stock, alertQty };
+      showToast("Item updated");
+    }
+  } else {
+    state.items.push({
+      id: "itm_" + Date.now(),
+      name,
+      buyPrice,
+      sellPrice,
+      stock,
+      alertQty
+    });
+    showToast("Item saved");
+  }
+
+  saveState();
+  resetItemForm();
+  renderAll();
+});
+
+cancelEditItemBtn.addEventListener("click", resetItemForm);
+
+function resetItemForm() {
+  editItemIdInput.value = "";
+  itemForm.reset();
+  document.getElementById("itemAlert").value = 3;
+  document.getElementById("itemFormTitle").textContent = "Add Item";
+  document.getElementById("saveItemBtn").textContent = "Save Item";
+  cancelEditItemBtn.style.display = "none";
+}
+
+function startEditItem(id) {
+  const item = state.items.find(i => i.id === id);
+  if (!item) return;
+  editItemIdInput.value = item.id;
+  document.getElementById("itemName").value = item.name;
+  document.getElementById("itemBuyPrice").value = item.buyPrice;
+  document.getElementById("itemSellPrice").value = item.sellPrice;
+  document.getElementById("itemStock").value = item.stock;
+  document.getElementById("itemAlert").value = item.alertQty;
+  document.getElementById("itemFormTitle").textContent = "Edit Item";
+  document.getElementById("saveItemBtn").textContent = "Update Item";
+  cancelEditItemBtn.style.display = "inline-flex";
+  switchView("items");
+}
+
+function deleteItem(id) {
+  if (!confirm("Delete this item from inventory?")) return;
+  state.items = state.items.filter(i => i.id !== id);
+  saveState();
+  showToast("Item deleted");
+  renderAll();
+}
+
+document.getElementById("itemSearch").addEventListener("input", renderItemsTable);
+
+function renderItemsTable() {
+  const q = (document.getElementById("itemSearch").value || "").toLowerCase().trim();
+  const filtered = state.items.filter(it => it.name.toLowerCase().includes(q));
+  const tbody = document.getElementById("itemsTableBody");
+
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No items found. Add an item above.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(it => {
+    const margin = Number(it.sellPrice) - Number(it.buyPrice);
+    let statusBadge = `<span class="badge badge-ok">In Stock</span>`;
+    if (Number(it.stock) === 0) statusBadge = `<span class="badge badge-out">Out of Stock</span>`;
+    else if (Number(it.stock) <= Number(it.alertQty || 0)) statusBadge = `<span class="badge badge-low">Low Stock</span>`;
+
+    return `
+      <tr>
+        <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td>${fmtINR(it.buyPrice)}</td>
+        <td>${fmtINR(it.sellPrice)}</td>
+        <td style="color:${margin >= 0 ? "var(--success)" : "var(--danger)"};font-weight:600;">${fmtINR(margin)}</td>
+        <td>${it.stock}</td>
+        <td>${statusBadge}</td>
+        <td style="display:flex;gap:6px;">
+          <button class="btn btn-secondary btn-sm" onclick="startEditItem('${it.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteItem('${it.id}')">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+/* Sale Invoice */
+const saleLinesContainer = document.getElementById("saleLines");
+
+function initSaleFormDefaults() {
+  const dateEl = document.getElementById("saleDate");
+  if (!dateEl.value) dateEl.value = new Date().toISOString().slice(0, 10);
+  if (!saleLinesContainer.children.length) {
+    addSaleRow();
+  }
+  updateCustomerDatalist();
+  recalcSaleSummary();
+}
+
+function updateCustomerDatalist() {
+  const names = [...new Set(state.sales.map(s => (s.customer || "").trim()).filter(Boolean))];
+  document.getElementById("customerSuggestions").innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join("");
+}
+
+function addSaleRow() {
+  const row = document.createElement("div");
+  row.className = "invoice-line";
+
+  const options = [`<option value="">-- Select Item --</option>`].concat(
+    state.items.map(it => `<option value="${it.id}" data-price="${it.sellPrice}" data-stock="${it.stock}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`)
+  ).join("");
+
+  row.innerHTML = `
+    <select class="line-item" onchange="onSaleItemChange(this)">${options}</select>
+    <input type="number" class="line-qty" min="1" step="1" value="1" placeholder="Qty" oninput="recalcSaleSummary()" />
+    <input type="number" class="line-rate" min="0" step="0.01" value="0" placeholder="Rate" oninput="recalcSaleSummary()" />
+    <input type="text" class="line-subtotal" readonly value="&#8377;0" style="background:var(--surface-alt);" />
+    <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
+  `;
+  saleLinesContainer.appendChild(row);
+}
+
+function onSaleItemChange(selectEl) {
+  const opt = selectEl.selectedOptions[0];
+  const row = selectEl.closest(".invoice-line");
+  const rateInput = row.querySelector(".line-rate");
+  if (opt && opt.dataset.price !== undefined) {
+    rateInput.value = opt.dataset.price;
+  }
+  recalcSaleSummary();
+}
+
+function removeSaleRow(btn) {
+  if (saleLinesContainer.children.length <= 1) {
+    showToast("At least one item row is required");
+    return;
+  }
+  btn.closest(".invoice-line").remove();
+  recalcSaleSummary();
+}
+
+document.getElementById("addSaleRowBtn").addEventListener("click", addSaleRow);
+document.getElementById("salePaidAmount").addEventListener("input", recalcSaleSummary);
+document.getElementById("salePaymentMode").addEventListener("change", () => {
+  const mode = document.getElementById("salePaymentMode").value;
+  const total = getSaleComputation().total;
+  const paidEl = document.getElementById("salePaidAmount");
+  if (mode === "Udhaar (Credit)") {
+    paidEl.value = 0;
+  } else {
+    paidEl.value = total;
+  }
+  recalcSaleSummary();
+});
+
+function getSaleComputation() {
+  let total = 0;
+  let profit = 0;
+  const lines = [];
+
+  saleLinesContainer.querySelectorAll(".invoice-line").forEach(row => {
+    const itemId = row.querySelector(".line-item").value;
+    const qty = Math.max(0, parseInt(row.querySelector(".line-qty").value, 10) || 0);
+    const rate = Math.max(0, parseFloat(row.querySelector(".line-rate").value) || 0);
+    const item = state.items.find(i => i.id === itemId);
+    const buyPrice = item ? Number(item.buyPrice || 0) : 0;
+    const sub = qty * rate;
+
+    row.querySelector(".line-subtotal").value = "₹" + sub.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+
+    if (itemId && qty > 0) {
+      total += sub;
+      profit += (rate - buyPrice) * qty;
+      lines.push({
+        itemId,
+        name: item ? item.name : "Item",
+        qty,
+        buyPrice,
+        sellPrice: rate
+      });
+    }
+  });
+
+  const paid = Math.max(0, parseFloat(document.getElementById("salePaidAmount").value) || 0);
+  const due = Math.max(0, total - paid);
+  return { total, profit, paid, due, lines };
+}
+
+function recalcSaleSummary() {
+  const { total, profit, due } = getSaleComputation();
+  document.getElementById("saleSummary").innerHTML = `
+    <div class="summary-row"><span>Bill Total</span><strong>${fmtINR(total)}</strong></div>
+    <div class="summary-row"><span>Estimated Profit</span><span style="color:var(--success);font-weight:600;">${fmtINR(profit)}</span></div>
+    <div class="summary-row summary-total"><span>Balance Due (Udhaar)</span><span style="color:${due > 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(due)}</span></div>
+  `;
+}
+
+document.getElementById("saveSaleBtn").addEventListener("click", () => {
+  const { total, profit, paid, due, lines } = getSaleComputation();
+  if (!lines.length || total <= 0) {
+    showToast("Select at least one item with valid quantity and price");
+    return;
+  }
+
+  for (const ln of lines) {
+    const invItem = state.items.find(i => i.id === ln.itemId);
+    if (!invItem || Number(invItem.stock) < ln.qty) {
+      showToast(`Insufficient stock for ${ln.name} (Available: ${invItem ? invItem.stock : 0})`);
+      return;
+    }
+  }
+
+  for (const ln of lines) {
+    const invItem = state.items.find(i => i.id === ln.itemId);
+    invItem.stock = Number(invItem.stock) - ln.qty;
+  }
+
+  const customer = document.getElementById("saleCustomer").value.trim() || "Walk-in Customer";
+  const phone = document.getElementById("salePhone").value.trim();
+  const date = document.getElementById("saleDate").value || new Date().toISOString().slice(0, 10);
+  const mode = document.getElementById("salePaymentMode").value;
+
+  const bill = {
+    id: "BILL-" + Math.floor(1000 + Math.random() * 9000),
+    date,
+    customer,
+    phone,
+    mode,
+    lines,
+    total,
+    profit,
+    paid,
+    due
+  };
+
+  state.sales.push(bill);
+  saveState();
+  showToast("Bill saved: " + bill.id);
+  resetSaleForm();
+  renderAll();
+  openBillModal(bill.id);
+});
+
+function resetSaleForm() {
+  document.getElementById("saleCustomer").value = "";
+  document.getElementById("salePhone").value = "";
+  document.getElementById("saleDate").value = new Date().toISOString().slice(0, 10);
+  document.getElementById("salePaymentMode").value = "Cash";
+  document.getElementById("salePaidAmount").value = 0;
+  saleLinesContainer.innerHTML = "";
+  addSaleRow();
+  recalcSaleSummary();
+}
+
+/* Purchase & Restock */
+function renderPurchaseFormOptions() {
+  const sel = document.getElementById("purchaseItemSelect");
+  const prev = sel.value;
+  if (!state.items.length) {
+    sel.innerHTML = `<option value="">Add items first in Items &amp; Inventory</option>`;
+    return;
+  }
+  sel.innerHTML = state.items.map(it => `<option value="${it.id}" data-buy="${it.buyPrice}">${escapeHtml(it.name)} (Current: ${it.stock})</option>`).join("");
+  if (prev && state.items.some(i => i.id === prev)) sel.value = prev;
+  syncPurchaseBuyPrice();
+  const pDate = document.getElementById("purchaseDate");
+  if (!pDate.value) pDate.value = new Date().toISOString().slice(0, 10);
+}
+
+document.getElementById("purchaseItemSelect").addEventListener("change", syncPurchaseBuyPrice);
+
+function syncPurchaseBuyPrice() {
+  const opt = document.getElementById("purchaseItemSelect").selectedOptions[0];
+  if (opt && opt.dataset.buy !== undefined) {
+    document.getElementById("purchaseBuyPrice").value = opt.dataset.buy;
+  }
+}
+
+document.getElementById("purchaseForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const itemId = document.getElementById("purchaseItemSelect").value;
+  const qty = parseInt(document.getElementById("purchaseQty").value, 10) || 0;
+  const buyPrice = parseFloat(document.getElementById("purchaseBuyPrice").value) || 0;
+  const supplier = document.getElementById("purchaseSupplier").value.trim() || "General Supplier";
+  const date = document.getElementById("purchaseDate").value || new Date().toISOString().slice(0, 10);
+
+  const item = state.items.find(i => i.id === itemId);
+  if (!item || qty <= 0) return;
+
+  item.stock = Number(item.stock) + qty;
+  item.buyPrice = buyPrice;
+
+  state.purchases.push({
+    id: "PUR-" + Math.floor(1000 + Math.random() * 9000),
+    date,
+    itemId: item.id,
+    itemName: item.name,
+    supplier,
+    qty,
+    buyPrice,
+    total: qty * buyPrice
+  });
+
+  saveState();
+  showToast(`Added ${qty} x ${item.name}`);
+  document.getElementById("purchaseQty").value = 1;
+  document.getElementById("purchaseSupplier").value = "";
+  renderAll();
+});
+
+function renderPurchasesTable() {
+  const tbody = document.getElementById("purchasesTableBody");
+  if (!state.purchases.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No purchases recorded yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = [...state.purchases].reverse().map(p => `
+    <tr>
+      <td>${escapeHtml(p.date)}</td>
+      <td><strong>${escapeHtml(p.itemName)}</strong></td>
+      <td>${escapeHtml(p.supplier)}</td>
+      <td>+${p.qty}</td>
+      <td>${fmtINR(p.buyPrice)}</td>
+      <td>${fmtINR(p.total)}</td>
+    </tr>
+  `).join("");
+}
+
+/* Parties Ledger */
+function computePartyBalances() {
+  const map = {};
+  state.sales.forEach(s => {
+    const key = (s.customer || "Walk-in Customer").trim();
+    if (!map[key]) {
+      map[key] = { name: key, phone: s.phone || "-", billed: 0, paid: 0, extraPaid: 0 };
+    }
+    if (s.phone) map[key].phone = s.phone;
+    map[key].billed += Number(s.total || 0);
+    map[key].paid += Number(s.paid || 0);
+  });
+
+  Object.entries(state.partyPayments || {}).forEach(([name, amt]) => {
+    if (!map[name]) {
+      map[name] = { name, phone: "-", billed: 0, paid: 0, extraPaid: 0 };
+    }
+    map[name].extraPaid += Number(amt || 0);
+  });
+
+  return Object.values(map).map(p => {
+    const totalPaid = p.paid + p.extraPaid;
+    return {
+      ...p,
+      totalPaid,
+      due: Math.max(0, p.billed - totalPaid)
+    };
+  });
+}
+
+function renderPartiesTable() {
+  const parties = computePartyBalances();
+  const tbody = document.getElementById("partiesTableBody");
+  if (!parties.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = parties.map(p => `
+    <tr>
+      <td><strong>${escapeHtml(p.name)}</strong></td>
+      <td>${escapeHtml(p.phone)}</td>
+      <td>${fmtINR(p.billed)}</td>
+      <td>${fmtINR(p.totalPaid)}</td>
+      <td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td>
+      <td>
+        ${p.due > 0
+          ? `<button class="btn btn-primary btn-sm" onclick="openSettleModal('${escapeAttr(p.name)}', ${p.due})">Record Payment</button>`
+          : `<span class="badge badge-ok">Cleared</span>`}
+      </td>
+    </tr>
+  `).join("");
+}
+
+/* Reports */
+function renderReports() {
+  const totalRevenue = state.sales.reduce((s, b) => s + Number(b.total || 0), 0);
+  const totalProfit = state.sales.reduce((s, b) => s + Number(b.profit || 0), 0);
+  const totalPurchase = state.purchases.reduce((s, p) => s + Number(p.total || 0), 0);
+
+  document.getElementById("reportStats").innerHTML = `
+    <div class="stat-card">
+      <div class="stat-label">Total Sales Revenue</div>
+      <div class="stat-value">${fmtINR(totalRevenue)}</div>
+      <div class="stat-note">${state.sales.length} invoice(s)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Gross Profit Earned</div>
+      <div class="stat-value" style="color:var(--success);">${fmtINR(totalProfit)}</div>
+      <div class="stat-note">Sell price minus buy cost</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Total Stock Purchases</div>
+      <div class="stat-value">${fmtINR(totalPurchase)}</div>
+      <div class="stat-note">${state.purchases.length} purchase(s)</div>
+    </div>
+  `;
+
+  const tbody = document.getElementById("billsTableBody");
+  if (!state.sales.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No bills recorded yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = [...state.sales].reverse().map(b => `
+    <tr>
+      <td><strong>${escapeHtml(b.id)}</strong></td>
+      <td>${escapeHtml(b.date)}</td>
+      <td>${escapeHtml(b.customer)}</td>
+      <td>${escapeHtml(b.mode)}</td>
+      <td>${fmtINR(b.total)}</td>
+      <td style="color:var(--success);font-weight:600;">${fmtINR(b.profit)}</td>
+      <td style="color:${Number(b.due) > 0 ? "var(--danger)" : "var(--muted)"};">${fmtINR(b.due)}</td>
+      <td><button class="btn btn-secondary btn-sm" onclick="openBillModal('${b.id}')">Bill</button></td>
+    </tr>
+  `).join("");
+}
+
+/* Modals */
+const modalBackdrop = document.getElementById("modalBackdrop");
+document.getElementById("closeModalBtn").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+modalBackdrop.addEventListener("click", e => {
+  if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+});
+
+function openBillModal(billId) {
+  const bill = state.sales.find(b => b.id === billId);
+  if (!bill) return;
+
+  const rowsHtml = bill.lines.map(l => `
+    <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;">
+      <span>${escapeHtml(l.name)} &times; ${l.qty} @ ${fmtINR(l.sellPrice)}</span>
+      <strong>${fmtINR(Number(l.qty) * Number(l.sellPrice))}</strong>
+    </div>
+  `).join("");
+
+  const html = `
+    <div class="receipt-box" id="receiptContent">
+      <div style="text-align:center;font-weight:700;font-size:16px;">ResaleDesk Receipt</div>
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">
+        Bill: ${escapeHtml(bill.id)} &bull; Date: ${escapeHtml(bill.date)}
+      </div>
+      <div style="margin-bottom:8px;">
+        <div><strong>Customer:</strong> ${escapeHtml(bill.customer)}</div>
+        ${bill.phone ? `<div><strong>Phone:</strong> ${escapeHtml(bill.phone)}</div>` : ""}
+        <div><strong>Payment Mode:</strong> ${escapeHtml(bill.mode)}</div>
+      </div>
+      <div style="margin:10px 0;">${rowsHtml}</div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px;">
+        <span>Total Amount</span>
+        <span>${fmtINR(bill.total)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:4px;">
+        <span>Paid</span>
+        <span>${fmtINR(bill.paid)}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:${Number(bill.due) > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">
+        <span>Balance Due</span>
+        <span>${fmtINR(bill.due)}</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button>
+    </div>
+  `;
+
+  document.getElementById("modalTitle").textContent = "Invoice " + bill.id;
+  document.getElementById("modalBody").innerHTML = html;
+  modalBackdrop.classList.add("open");
+}
+
+function printReceipt() {
+  const el = document.getElementById("receiptContent");
+  if (!el) return;
+  const printArea = document.getElementById("printArea");
+  printArea.innerHTML = el.innerHTML;
+  printArea.style.display = "block";
+  window.print();
+  printArea.style.display = "none";
+}
+
+function openSettleModal(customerName, currentDue) {
+  document.getElementById("modalTitle").textContent = "Receive Payment — " + customerName;
+  document.getElementById("modalBody").innerHTML = `
+    <p style="font-size:13px;color:var(--muted);margin:10px 0;">Current Balance Due: <strong style="color:var(--danger);">${fmtINR(currentDue)}</strong></p>
+    <div class="form-group" style="margin-bottom:12px;">
+      <label for="settleAmtInput">Amount Received (&#8377;)</label>
+      <input type="number" id="settleAmtInput" min="1" max="${currentDue}" step="0.01" value="${currentDue}" />
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <button class="btn btn-success" onclick="applyPartyPayment('${escapeAttr(customerName)}', ${currentDue})">Confirm Payment</button>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
+function applyPartyPayment(customerName, maxDue) {
+  const amt = parseFloat(document.getElementById("settleAmtInput").value) || 0;
+  if (amt <= 0 || amt > maxDue + 0.01) {
+    showToast("Enter a valid payment amount up to " + fmtINR(maxDue));
+    return;
+  }
+  state.partyPayments[customerName] = (Number(state.partyPayments[customerName] || 0) + amt);
+  saveState();
+  modalBackdrop.classList.remove("open");
+  showToast(`Recorded ${fmtINR(amt)} from ${customerName}`);
+  renderAll();
+}
+
+/* Backup, Restore & Reset */
+document.getElementById("backupBtn").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `resaledesk-backup-${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast("Backup downloaded (.json)");
+  closeDrawer();
+});
+
+const restoreInput = document.getElementById("restoreFileInput");
+document.getElementById("restoreBtn").addEventListener("click", () => {
+  restoreInput.click();
+  closeDrawer();
+});
+
+restoreInput.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const parsed = JSON.parse(ev.target.result);
+      if (!parsed || !Array.isArray(parsed.items) || !Array.isArray(parsed.sales)) {
+        showToast("Invalid backup file format");
+        return;
+      }
+      state = {
+        items: parsed.items,
+        sales: parsed.sales,
+        purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
+        partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
+      };
+      saveState();
+      renderAll();
+      showToast("Data restored from backup");
+    } catch (err) {
+      showToast("Could not read JSON file");
+    }
+  };
+  reader.readAsText(file);
+  restoreInput.value = "";
+});
+
+document.getElementById("resetDemoBtn").addEventListener("click", () => {
+  if (!confirm("Replace current data with sample demo items and bills?")) return;
+  state = JSON.parse(JSON.stringify(SAMPLE_DATA));
+  saveState();
+  renderAll();
+  closeDrawer();
+  showToast("Sample data restored");
+});
+
+/* Helpers */
+function escapeHtml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function escapeAttr(str) {
+  return String(str || "").replace(/'/g, "\'");
+}
+
+function renderAll() {
+  renderDashboard();
+  renderItemsTable();
+  initSaleFormDefaults();
+  renderPurchaseFormOptions();
+  renderPurchasesTable();
+  renderPartiesTable();
+  renderReports();
+}
+
+renderAll();
+</script>
+</body>
+</html>
