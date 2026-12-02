@@ -702,6 +702,8 @@
       <button class="nav-item" data-view="items">Items &amp; Inventory</button>
       <button class="nav-item" data-view="purchase">Purchase &amp; Restock</button>
       <button class="nav-item" data-view="po">Purchase Orders</button>
+      <button class="nav-item" data-view="quotations">Quotations</button>
+      <button class="nav-item" data-view="challans">Delivery Challans</button>
       <button class="nav-item" data-view="parties">Parties Ledger</button>
       <button class="nav-item" data-view="reports">Profit &amp; Reports</button>
       <div class="drawer-divider"></div>
@@ -1013,6 +1015,157 @@
       </div>
     </section>
 
+    <!-- QUOTATIONS -->
+    <section id="view-quotations" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Quotations</h1>
+          <p class="page-desc">Prepare price estimates for customers without deducting stock, and convert to a sale bill when approved.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Create Quotation</div>
+        <form id="quoteForm" class="form-grid">
+          <div class="form-group">
+            <label for="quoteCustomer">Customer Name *</label>
+            <input type="text" id="quoteCustomer" placeholder="e.g., Priya Verma" list="customerSuggestions" required />
+          </div>
+          <div class="form-group">
+            <label for="quotePhone">Phone (Optional)</label>
+            <input type="tel" id="quotePhone" placeholder="98xxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label for="quoteDate">Date</label>
+            <input type="date" id="quoteDate" />
+          </div>
+          <div class="form-group">
+            <label for="quoteValidTill">Valid Till (Optional)</label>
+            <input type="date" id="quoteValidTill" />
+          </div>
+          <div class="form-group">
+            <label for="quoteItemSelect">Select Item *</label>
+            <select id="quoteItemSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="quoteQty">Qty *</label>
+            <input type="number" id="quoteQty" min="1" step="1" value="1" required />
+          </div>
+          <div class="form-group">
+            <label for="quoteRate">Quoted Rate (&#8377;) *</label>
+            <input type="number" id="quoteRate" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="quoteGstRate">GST %</label>
+            <input type="number" id="quoteGstRate" min="0" max="28" step="0.1" value="0" />
+          </div>
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label for="quoteNotes">Notes / Terms (Optional)</label>
+            <input type="text" id="quoteNotes" placeholder="Delivery timeline, warranty, or validity note" />
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">Save Quotation</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Saved Quotations</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Quote #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Item &amp; Qty</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="quotationsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- DELIVERY CHALLANS -->
+    <section id="view-challans" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Delivery Challans</h1>
+          <p class="page-desc">Track goods dispatched or sent on approval, print challans, and convert to a sale bill when billed.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Create Delivery Challan</div>
+        <form id="challanForm" class="form-grid">
+          <div class="form-group">
+            <label for="challanCustomer">Customer / Recipient *</label>
+            <input type="text" id="challanCustomer" placeholder="e.g., Apex Traders" list="customerSuggestions" required />
+          </div>
+          <div class="form-group">
+            <label for="challanPhone">Phone (Optional)</label>
+            <input type="tel" id="challanPhone" placeholder="98xxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label for="challanDate">Date</label>
+            <input type="date" id="challanDate" />
+          </div>
+          <div class="form-group">
+            <label for="challanPurpose">Purpose</label>
+            <select id="challanPurpose">
+              <option value="Delivery">Delivery</option>
+              <option value="For Approval">For Approval</option>
+              <option value="Sample / Dispatch">Sample / Dispatch</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="challanItemSelect">Select Item *</label>
+            <select id="challanItemSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="challanQty">Qty *</label>
+            <input type="number" id="challanQty" min="1" step="1" value="1" required />
+          </div>
+          <div class="form-group">
+            <label for="challanRate">Rate (&#8377;) *</label>
+            <input type="number" id="challanRate" min="0" step="0.01" required />
+          </div>
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label for="challanAddress">Delivery Address / Vehicle Note (Optional)</label>
+            <input type="text" id="challanAddress" placeholder="Shop/site address or dispatch note" />
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">Save Challan</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Saved Delivery Challans</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Challan #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Purpose</th>
+                <th>Item &amp; Qty</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="challansTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- PARTIES LEDGER -->
     <section id="view-parties" class="view">
       <div class="page-header">
@@ -1156,6 +1309,41 @@ const SAMPLE_DATA = {
       total: 3180,
       status: "Draft",
       notes: "Low stock restock order"
+    }
+  ],
+  quotations: [
+    {
+      id: "QT-301",
+      date: new Date().toISOString().slice(0, 10),
+      validTill: "",
+      customer: "Priya Verma",
+      phone: "9822001122",
+      itemId: "itm_3",
+      itemName: "Desk Mousepad XL",
+      qty: 4,
+      rate: 240,
+      gstRate: 0,
+      taxableTotal: 960,
+      gstTotal: 0,
+      total: 960,
+      status: "Open",
+      notes: "Bulk office inquiry"
+    }
+  ],
+  challans: [
+    {
+      id: "DC-401",
+      date: new Date().toISOString().slice(0, 10),
+      customer: "Apex Traders",
+      phone: "9811223344",
+      purpose: "For Approval",
+      itemId: "itm_1",
+      itemName: "USB-C Fast Cable",
+      qty: 3,
+      rate: 160,
+      total: 480,
+      address: "Main Market Shop 12",
+      status: "Pending Billing"
     }
   ],
   partyPayments: {}
@@ -1349,6 +1537,8 @@ function loadState() {
       sales: Array.isArray(parsed.sales) ? parsed.sales : [],
       purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
       purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
+      quotations: Array.isArray(parsed.quotations) ? parsed.quotations : [],
+      challans: Array.isArray(parsed.challans) ? parsed.challans : [],
       partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
     };
   } catch (e) {
@@ -1646,7 +1836,11 @@ function initSaleFormDefaults() {
 }
 
 function updateCustomerDatalist() {
-  const names = [...new Set(state.sales.map(s => (s.customer || "").trim()).filter(Boolean))];
+  const names = [...new Set([
+    ...state.sales.map(s => (s.customer || "").trim()),
+    ...state.quotations.map(q => (q.customer || "").trim()),
+    ...state.challans.map(c => (c.customer || "").trim())
+  ].filter(Boolean))];
   document.getElementById("customerSuggestions").innerHTML = names.map(n => `<option value="${escapeHtml(n)}">`).join("");
 }
 
@@ -2059,9 +2253,7 @@ function renderPoTable() {
   }
 
   tbody.innerHTML = [...state.purchaseOrders].reverse().map(po => {
-    let badgeClass = "badge-low";
-    if (po.status === "Received") badgeClass = "badge-ok";
-    else if (po.status === "Sent") badgeClass = "badge-ok";
+    const badgeClass = "badge-ok";
 
     return `
       <tr>
@@ -2085,6 +2277,400 @@ function renderPoTable() {
       </tr>
     `;
   }).join("");
+}
+
+/* Quotations */
+function renderQuoteFormOptions() {
+  const sel = document.getElementById("quoteItemSelect");
+  const prev = sel.value;
+  if (!state.items.length) {
+    sel.innerHTML = `<option value="">Add items first in Items &amp; Inventory</option>`;
+    return;
+  }
+  sel.innerHTML = state.items.map(it =>
+    `<option value="${it.id}" data-price="${it.sellPrice}" data-gst="${it.gstRate || 0}">${escapeHtml(it.name)} (Sell: ${formatPlainINR(it.sellPrice)})</option>`
+  ).join("");
+  if (prev && state.items.some(i => i.id === prev)) sel.value = prev;
+  syncQuoteDefaults();
+  const qDate = document.getElementById("quoteDate");
+  if (!qDate.value) qDate.value = new Date().toISOString().slice(0, 10);
+}
+
+document.getElementById("quoteItemSelect").addEventListener("change", syncQuoteDefaults);
+
+function syncQuoteDefaults() {
+  const opt = document.getElementById("quoteItemSelect").selectedOptions[0];
+  if (opt && opt.dataset.price !== undefined) {
+    document.getElementById("quoteRate").value = opt.dataset.price;
+    document.getElementById("quoteGstRate").value = opt.dataset.gst !== undefined ? opt.dataset.gst : 0;
+  }
+}
+
+document.getElementById("quoteForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const customer = document.getElementById("quoteCustomer").value.trim();
+  const phone = document.getElementById("quotePhone").value.trim();
+  const date = document.getElementById("quoteDate").value || new Date().toISOString().slice(0, 10);
+  const validTill = document.getElementById("quoteValidTill").value || "";
+  const itemId = document.getElementById("quoteItemSelect").value;
+  const qty = Math.max(1, parseInt(document.getElementById("quoteQty").value, 10) || 1);
+  const rate = Math.max(0, parseFloat(document.getElementById("quoteRate").value) || 0);
+  const gstRate = Math.max(0, parseFloat(document.getElementById("quoteGstRate").value) || 0);
+  const notes = document.getElementById("quoteNotes").value.trim();
+
+  const item = state.items.find(i => i.id === itemId);
+  if (!customer || !item) {
+    showToast("Enter customer name and select an item");
+    return;
+  }
+
+  const taxableTotal = qty * rate;
+  const gstTotal = taxableTotal * (gstRate / 100);
+  const total = taxableTotal + gstTotal;
+
+  const quote = {
+    id: "QT-" + Math.floor(1000 + Math.random() * 9000),
+    date,
+    validTill,
+    customer,
+    phone,
+    itemId: item.id,
+    itemName: item.name,
+    qty,
+    rate,
+    gstRate,
+    taxableTotal,
+    gstTotal,
+    total,
+    status: "Open",
+    notes
+  };
+
+  state.quotations.push(quote);
+  saveState();
+  showToast("Quotation saved: " + quote.id);
+  document.getElementById("quoteCustomer").value = "";
+  document.getElementById("quotePhone").value = "";
+  document.getElementById("quoteValidTill").value = "";
+  document.getElementById("quoteQty").value = 1;
+  document.getElementById("quoteNotes").value = "";
+  renderAll();
+});
+
+function convertQuoteToSale(quoteId) {
+  const quote = state.quotations.find(q => q.id === quoteId);
+  if (!quote) return;
+
+  const invItem = state.items.find(i => i.id === quote.itemId);
+  if (!invItem || Number(invItem.stock) < Number(quote.qty)) {
+    showToast(`Insufficient stock for ${quote.itemName} (Available: ${invItem ? invItem.stock : 0})`);
+    return;
+  }
+
+  if (!confirm(`Convert quotation ${quote.id} into a Sale Invoice? This will deduct ${quote.qty} ${quote.itemName} from stock.`)) return;
+
+  invItem.stock = Number(invItem.stock) - Number(quote.qty);
+  const buyPrice = Number(invItem.buyPrice || 0);
+  const profit = (Number(quote.rate || 0) - buyPrice) * Number(quote.qty || 0);
+  const taxMode = Number(quote.gstRate || 0) > 0 ? "add" : "none";
+
+  const bill = {
+    id: "BILL-" + Math.floor(1000 + Math.random() * 9000),
+    date: new Date().toISOString().slice(0, 10),
+    customer: quote.customer,
+    phone: quote.phone || "",
+    mode: "Cash",
+    taxMode,
+    lines: [{
+      itemId: quote.itemId,
+      name: quote.itemName,
+      hsn: invItem.hsn || "",
+      qty: Number(quote.qty),
+      buyPrice,
+      sellPrice: Number(quote.rate),
+      gstRate: Number(quote.gstRate || 0),
+      taxAmt: Number(quote.gstTotal || 0),
+      lineTotal: Number(quote.total || 0)
+    }],
+    taxableTotal: Number(quote.taxableTotal ?? quote.total),
+    gstTotal: Number(quote.gstTotal || 0),
+    total: Number(quote.total || 0),
+    profit,
+    paid: Number(quote.total || 0),
+    due: 0
+  };
+
+  state.sales.push(bill);
+  quote.status = "Converted";
+  saveState();
+  showToast(`Converted ${quote.id} to ${bill.id}`);
+  renderAll();
+  openBillModal(bill.id);
+}
+
+function deleteQuotation(quoteId) {
+  if (!confirm("Delete this quotation?")) return;
+  state.quotations = state.quotations.filter(q => q.id !== quoteId);
+  saveState();
+  showToast("Quotation deleted");
+  renderAll();
+}
+
+function openQuoteModal(quoteId) {
+  const quote = state.quotations.find(q => q.id === quoteId);
+  if (!quote) return;
+  const gstin = getSellerGstin();
+
+  const html = `
+    <div class="receipt-box" id="receiptContent">
+      ${LOGO_SVG_HTML}
+      <div style="text-align:center;font-weight:700;font-size:16px;">Price Quotation</div>
+      ${gstin ? `<div style="text-align:center;font-size:12px;font-weight:600;margin-top:2px;">GSTIN: ${escapeHtml(gstin)}</div>` : ""}
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">
+        Quote: ${escapeHtml(quote.id)} &bull; Date: ${escapeHtml(quote.date)}${quote.validTill ? ` &bull; Valid Till: ${escapeHtml(quote.validTill)}` : ""}
+      </div>
+      <div style="margin-bottom:8px;">
+        <div><strong>Customer:</strong> ${escapeHtml(quote.customer)}</div>
+        ${quote.phone ? `<div><strong>Phone:</strong> ${escapeHtml(quote.phone)}</div>` : ""}
+        <div><strong>Status:</strong> ${escapeHtml(quote.status)}</div>
+        ${quote.notes ? `<div><strong>Notes:</strong> ${escapeHtml(quote.notes)}</div>` : ""}
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <span>${escapeHtml(quote.itemName)} &times; ${quote.qty} @ ${fmtINR(quote.rate)}${quote.gstRate ? ` (${quote.gstRate}% GST)` : ""}</span>
+        <strong>${fmtINR(quote.total)}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:10px;">
+        <span>Quoted Total</span>
+        <span>${fmtINR(quote.total)}</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button>
+    </div>
+  `;
+
+  document.getElementById("modalTitle").textContent = "Quotation " + quote.id;
+  document.getElementById("modalBody").innerHTML = html;
+  modalBackdrop.classList.add("open");
+}
+
+function renderQuotationsTable() {
+  const tbody = document.getElementById("quotationsTableBody");
+  if (!state.quotations.length) {
+    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No quotations created yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = [...state.quotations].reverse().map(q => `
+    <tr>
+      <td><strong>${escapeHtml(q.id)}</strong></td>
+      <td>${escapeHtml(q.date)}</td>
+      <td>${escapeHtml(q.customer)}</td>
+      <td>${escapeHtml(q.itemName)} &times; ${q.qty}</td>
+      <td><strong>${fmtINR(q.total)}</strong></td>
+      <td><span class="badge ${q.status === "Converted" ? "badge-ok" : "badge-low"}">${escapeHtml(q.status)}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="openQuoteModal('${q.id}')">View</button>
+        ${q.status !== "Converted"
+          ? `<button class="btn btn-success btn-sm" onclick="convertQuoteToSale('${q.id}')">Convert to Bill</button>`
+          : ""}
+        <button class="btn btn-danger btn-sm" onclick="deleteQuotation('${q.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join("");
+}
+
+/* Delivery Challans */
+function renderChallanFormOptions() {
+  const sel = document.getElementById("challanItemSelect");
+  const prev = sel.value;
+  if (!state.items.length) {
+    sel.innerHTML = `<option value="">Add items first in Items &amp; Inventory</option>`;
+    return;
+  }
+  sel.innerHTML = state.items.map(it =>
+    `<option value="${it.id}" data-price="${it.sellPrice}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`
+  ).join("");
+  if (prev && state.items.some(i => i.id === prev)) sel.value = prev;
+  syncChallanRate();
+  const cDate = document.getElementById("challanDate");
+  if (!cDate.value) cDate.value = new Date().toISOString().slice(0, 10);
+}
+
+document.getElementById("challanItemSelect").addEventListener("change", syncChallanRate);
+
+function syncChallanRate() {
+  const opt = document.getElementById("challanItemSelect").selectedOptions[0];
+  if (opt && opt.dataset.price !== undefined) {
+    document.getElementById("challanRate").value = opt.dataset.price;
+  }
+}
+
+document.getElementById("challanForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const customer = document.getElementById("challanCustomer").value.trim();
+  const phone = document.getElementById("challanPhone").value.trim();
+  const date = document.getElementById("challanDate").value || new Date().toISOString().slice(0, 10);
+  const purpose = document.getElementById("challanPurpose").value || "Delivery";
+  const itemId = document.getElementById("challanItemSelect").value;
+  const qty = Math.max(1, parseInt(document.getElementById("challanQty").value, 10) || 1);
+  const rate = Math.max(0, parseFloat(document.getElementById("challanRate").value) || 0);
+  const address = document.getElementById("challanAddress").value.trim();
+
+  const item = state.items.find(i => i.id === itemId);
+  if (!customer || !item) {
+    showToast("Enter customer name and select an item");
+    return;
+  }
+
+  const challan = {
+    id: "DC-" + Math.floor(1000 + Math.random() * 9000),
+    date,
+    customer,
+    phone,
+    purpose,
+    itemId: item.id,
+    itemName: item.name,
+    qty,
+    rate,
+    total: qty * rate,
+    address,
+    status: "Pending Billing"
+  };
+
+  state.challans.push(challan);
+  saveState();
+  showToast("Delivery challan saved: " + challan.id);
+  document.getElementById("challanCustomer").value = "";
+  document.getElementById("challanPhone").value = "";
+  document.getElementById("challanPurpose").value = "Delivery";
+  document.getElementById("challanQty").value = 1;
+  document.getElementById("challanAddress").value = "";
+  renderAll();
+});
+
+function convertChallanToSale(challanId) {
+  const challan = state.challans.find(c => c.id === challanId);
+  if (!challan) return;
+
+  const invItem = state.items.find(i => i.id === challan.itemId);
+  if (!invItem || Number(invItem.stock) < Number(challan.qty)) {
+    showToast(`Insufficient stock for ${challan.itemName} (Available: ${invItem ? invItem.stock : 0})`);
+    return;
+  }
+
+  if (!confirm(`Convert challan ${challan.id} into a Sale Invoice? This will deduct ${challan.qty} ${challan.itemName} from stock.`)) return;
+
+  invItem.stock = Number(invItem.stock) - Number(challan.qty);
+  const buyPrice = Number(invItem.buyPrice || 0);
+  const profit = (Number(challan.rate || 0) - buyPrice) * Number(challan.qty || 0);
+  const total = Number(challan.total || Number(challan.qty) * Number(challan.rate));
+
+  const bill = {
+    id: "BILL-" + Math.floor(1000 + Math.random() * 9000),
+    date: new Date().toISOString().slice(0, 10),
+    customer: challan.customer,
+    phone: challan.phone || "",
+    mode: "Cash",
+    taxMode: "none",
+    lines: [{
+      itemId: challan.itemId,
+      name: challan.itemName,
+      hsn: invItem.hsn || "",
+      qty: Number(challan.qty),
+      buyPrice,
+      sellPrice: Number(challan.rate),
+      gstRate: 0,
+      taxAmt: 0,
+      lineTotal: total
+    }],
+    taxableTotal: total,
+    gstTotal: 0,
+    total,
+    profit,
+    paid: total,
+    due: 0
+  };
+
+  state.sales.push(bill);
+  challan.status = "Billed";
+  saveState();
+  showToast(`Converted ${challan.id} to ${bill.id}`);
+  renderAll();
+  openBillModal(bill.id);
+}
+
+function deleteChallan(challanId) {
+  if (!confirm("Delete this delivery challan?")) return;
+  state.challans = state.challans.filter(c => c.id !== challanId);
+  saveState();
+  showToast("Delivery challan deleted");
+  renderAll();
+}
+
+function openChallanModal(challanId) {
+  const challan = state.challans.find(c => c.id === challanId);
+  if (!challan) return;
+  const gstin = getSellerGstin();
+
+  const html = `
+    <div class="receipt-box" id="receiptContent">
+      ${LOGO_SVG_HTML}
+      <div style="text-align:center;font-weight:700;font-size:16px;">Delivery Challan</div>
+      ${gstin ? `<div style="text-align:center;font-size:12px;font-weight:600;margin-top:2px;">GSTIN: ${escapeHtml(gstin)}</div>` : ""}
+      <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">
+        Challan: ${escapeHtml(challan.id)} &bull; Date: ${escapeHtml(challan.date)} &bull; ${escapeHtml(challan.purpose)}
+      </div>
+      <div style="margin-bottom:8px;">
+        <div><strong>Customer:</strong> ${escapeHtml(challan.customer)}</div>
+        ${challan.phone ? `<div><strong>Phone:</strong> ${escapeHtml(challan.phone)}</div>` : ""}
+        ${challan.address ? `<div><strong>Delivery Note / Address:</strong> ${escapeHtml(challan.address)}</div>` : ""}
+        <div><strong>Status:</strong> ${escapeHtml(challan.status)}</div>
+      </div>
+      <div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border);">
+        <span>${escapeHtml(challan.itemName)} &times; ${challan.qty} @ ${fmtINR(challan.rate)}</span>
+        <strong>${fmtINR(challan.total)}</strong>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:10px;">
+        <span>Challan Value</span>
+        <span>${fmtINR(challan.total)}</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button class="btn btn-primary" onclick="printReceipt()">Print / Save PDF</button>
+    </div>
+  `;
+
+  document.getElementById("modalTitle").textContent = "Delivery Challan " + challan.id;
+  document.getElementById("modalBody").innerHTML = html;
+  modalBackdrop.classList.add("open");
+}
+
+function renderChallansTable() {
+  const tbody = document.getElementById("challansTableBody");
+  if (!state.challans.length) {
+    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No delivery challans created yet.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = [...state.challans].reverse().map(c => `
+    <tr>
+      <td><strong>${escapeHtml(c.id)}</strong></td>
+      <td>${escapeHtml(c.date)}</td>
+      <td>${escapeHtml(c.customer)}</td>
+      <td>${escapeHtml(c.purpose)}</td>
+      <td>${escapeHtml(c.itemName)} &times; ${c.qty}</td>
+      <td><strong>${fmtINR(c.total)}</strong></td>
+      <td><span class="badge ${c.status === "Billed" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td>
+      <td style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="openChallanModal('${c.id}')">View</button>
+        ${c.status !== "Billed"
+          ? `<button class="btn btn-success btn-sm" onclick="convertChallanToSale('${c.id}')">Convert to Bill</button>`
+          : ""}
+        <button class="btn btn-danger btn-sm" onclick="deleteChallan('${c.id}')">Delete</button>
+      </td>
+    </tr>
+  `).join("");
 }
 
 /* Parties Ledger */
@@ -2580,6 +3166,8 @@ restoreInput.addEventListener("change", e => {
         sales: parsed.sales,
         purchases: Array.isArray(parsed.purchases) ? parsed.purchases : [],
         purchaseOrders: Array.isArray(parsed.purchaseOrders) ? parsed.purchaseOrders : [],
+        quotations: Array.isArray(parsed.quotations) ? parsed.quotations : [],
+        challans: Array.isArray(parsed.challans) ? parsed.challans : [],
         partyPayments: parsed.partyPayments && typeof parsed.partyPayments === "object" ? parsed.partyPayments : {}
       };
       saveState();
@@ -2624,6 +3212,10 @@ function renderAll() {
   renderPurchasesTable();
   renderPoFormOptions();
   renderPoTable();
+  renderQuoteFormOptions();
+  renderQuotationsTable();
+  renderChallanFormOptions();
+  renderChallansTable();
   renderPartiesTable();
   renderReports();
 }
