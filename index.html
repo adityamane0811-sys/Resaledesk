@@ -39,6 +39,77 @@
     min-height: 100vh;
   }
 
+  body.locked #appShell {
+    display: none;
+  }
+
+  /* PIN Lock Screen */
+  .pin-screen {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: var(--bg);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  body.locked .pin-screen {
+    display: flex;
+  }
+
+  .pin-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 20px;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.12);
+    text-align: center;
+  }
+
+  .pin-badge {
+    display: inline-block;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .pin-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .pin-subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 16px;
+  }
+
+  .pin-input {
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 0.35em;
+    font-weight: 700;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .pin-error {
+    color: var(--danger);
+    font-size: 12px;
+    font-weight: 600;
+    min-height: 18px;
+    margin-bottom: 10px;
+  }
+
   /* Top Bar */
   .topbar {
     position: sticky;
@@ -406,17 +477,17 @@
 
   .invoice-line {
     display: grid;
-    grid-template-columns: 2fr 1fr 1fr 1fr auto;
+    grid-template-columns: 2fr 0.8fr 1fr 0.8fr 1fr auto;
     gap: 8px;
     align-items: center;
     margin-bottom: 8px;
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 720px) {
     .invoice-line {
       grid-template-columns: 1fr 1fr;
     }
-    .invoice-line select {
+    .invoice-line select.line-item {
       grid-column: 1 / -1;
     }
   }
@@ -455,7 +526,7 @@
     font-size: 13px;
     font-weight: 500;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
-    z-index: 100;
+    z-index: 250;
     display: none;
   }
 
@@ -521,314 +592,381 @@
   }
 </style>
 </head>
-<body>
+<body class="locked">
 
-<header class="topbar">
-  <div class="topbar-left">
-    <button class="menu-btn" id="menuBtn" aria-label="Open menu">&#9776;</button>
-    <div>
-      <div class="brand-title">ResaleDesk</div>
-      <div class="brand-sub">Offline Billing, Stock &amp; Udhaar</div>
+<!-- PIN Lock Screen -->
+<div class="pin-screen" id="pinScreen" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+  <div class="pin-card">
+    <div class="pin-badge">ResaleDesk PIN Lock</div>
+    <h2 class="pin-title" id="pinTitle">Unlock App</h2>
+    <p class="pin-subtitle" id="pinSubtitle">Enter your 4–6 digit PIN to continue.</p>
+
+    <form id="pinForm">
+      <input
+        type="password"
+        id="pinInput"
+        class="pin-input"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="6"
+        placeholder="••••"
+        autocomplete="off"
+        required
+      />
+      <input
+        type="password"
+        id="pinConfirmInput"
+        class="pin-input"
+        inputmode="numeric"
+        pattern="[0-9]*"
+        maxlength="6"
+        placeholder="Confirm PIN"
+        autocomplete="off"
+        style="display:none;font-size:16px;letter-spacing:0.2em;"
+      />
+      <div class="pin-error" id="pinError"></div>
+      <button type="submit" class="btn btn-primary" id="pinSubmitBtn" style="width:100%;">Unlock</button>
+    </form>
+
+    <div style="margin-top:12px;display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" id="pinResetBtn" style="display:none;">Forgot PIN? Reset</button>
     </div>
   </div>
-  <div class="topbar-actions">
-    <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
-  </div>
-</header>
+</div>
 
-<div class="drawer-backdrop" id="drawerBackdrop"></div>
-<aside class="drawer" id="drawer" aria-label="Navigation Drawer">
-  <div class="drawer-header">
-    <div>
-      <div style="font-weight:700;font-size:15px;">ResaleDesk</div>
-      <div style="font-size:11px;color:var(--muted);">Local Browser Storage</div>
-    </div>
-    <button class="btn btn-secondary btn-sm" id="closeDrawerBtn">Close</button>
-  </div>
-  <nav class="drawer-nav">
-    <button class="nav-item active" data-view="dashboard">Dashboard</button>
-    <button class="nav-item" data-view="sale">+ Sale Invoice</button>
-    <button class="nav-item" data-view="items">Items &amp; Inventory</button>
-    <button class="nav-item" data-view="purchase">Purchase &amp; Restock</button>
-    <button class="nav-item" data-view="parties">Parties Ledger</button>
-    <button class="nav-item" data-view="reports">Profit &amp; Reports</button>
-    <div class="drawer-divider"></div>
-    <button class="nav-item" id="backupBtn">Backup (.json)</button>
-    <button class="nav-item" id="restoreBtn">Restore (.json)</button>
-    <button class="nav-item" id="resetDemoBtn" style="color:var(--danger);">Reset Sample Data</button>
-  </nav>
-  <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" />
-</aside>
-
-<main class="container">
-  <!-- DASHBOARD -->
-  <section id="view-dashboard" class="view active">
-    <div class="page-header">
+<div id="appShell">
+  <header class="topbar">
+    <div class="topbar-left">
+      <button class="menu-btn" id="menuBtn" aria-label="Open menu">&#9776;</button>
       <div>
-        <h1 class="page-title">Dashboard</h1>
-        <p class="page-desc">Overview of sales, stock value, profit, and customer udhaar.</p>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-primary" onclick="switchView('sale')">+ New Sale Bill</button>
-        <button class="btn btn-secondary" onclick="switchView('items')">Manage Items</button>
+        <div class="brand-title">ResaleDesk</div>
+        <div class="brand-sub" id="topbarGstinSub">Offline Billing, Stock &amp; Udhaar</div>
       </div>
     </div>
+    <div class="topbar-actions">
+      <button class="btn btn-secondary btn-sm" id="lockNowBtn" title="Lock app">Lock</button>
+      <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
+    </div>
+  </header>
 
-    <div class="stats-grid" id="dashboardStats"></div>
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="drawer" aria-label="Navigation Drawer">
+    <div class="drawer-header">
+      <div>
+        <div style="font-weight:700;font-size:15px;">ResaleDesk</div>
+        <div style="font-size:11px;color:var(--muted);">Local Browser Storage</div>
+      </div>
+      <button class="btn btn-secondary btn-sm" id="closeDrawerBtn">Close</button>
+    </div>
+    <nav class="drawer-nav">
+      <button class="nav-item active" data-view="dashboard">Dashboard</button>
+      <button class="nav-item" data-view="sale">+ Sale Invoice</button>
+      <button class="nav-item" data-view="items">Items &amp; Inventory</button>
+      <button class="nav-item" data-view="purchase">Purchase &amp; Restock</button>
+      <button class="nav-item" data-view="parties">Parties Ledger</button>
+      <button class="nav-item" data-view="reports">Profit &amp; Reports</button>
+      <div class="drawer-divider"></div>
+      <button class="nav-item" id="setGstinBtn">Set / Edit GSTIN</button>
+      <button class="nav-item" id="drawerLockBtn">Lock App Now</button>
+      <button class="nav-item" id="changePinBtn">Change PIN</button>
+      <button class="nav-item" id="disablePinBtn">Turn Off PIN Lock</button>
+      <div class="drawer-divider"></div>
+      <button class="nav-item" id="backupBtn">Backup (.json)</button>
+      <button class="nav-item" id="restoreBtn">Restore (.json)</button>
+      <button class="nav-item" id="resetDemoBtn" style="color:var(--danger);">Reset Sample Data</button>
+    </nav>
+    <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none;" />
+  </aside>
 
-    <div class="grid-2">
+  <main class="container">
+    <!-- DASHBOARD -->
+    <section id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Dashboard</h1>
+          <p class="page-desc">Overview of sales, stock value, profit, and customer udhaar.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="switchView('sale')">+ New Sale Bill</button>
+          <button class="btn btn-secondary" onclick="switchView('items')">Manage Items</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="dashboardStats"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Low Stock Alerts</div>
+          <div id="lowStockList"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Recent Bills</div>
+          <div id="recentBillsList"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SALE INVOICE -->
+    <section id="view-sale" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">+ Sale Invoice</h1>
+          <p class="page-desc">Create a bill, deduct stock automatically, and track udhaar if unpaid.</p>
+        </div>
+      </div>
+
       <div class="card">
-        <div class="card-title">Low Stock Alerts</div>
-        <div id="lowStockList"></div>
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group">
+            <label for="saleCustomer">Customer Name</label>
+            <input type="text" id="saleCustomer" placeholder="Walk-in Customer" list="customerSuggestions" />
+            <datalist id="customerSuggestions"></datalist>
+          </div>
+          <div class="form-group">
+            <label for="salePhone">Phone (Optional)</label>
+            <input type="tel" id="salePhone" placeholder="98xxxxxxxx" />
+          </div>
+          <div class="form-group">
+            <label for="saleDate">Date</label>
+            <input type="date" id="saleDate" />
+          </div>
+          <div class="form-group">
+            <label for="salePaymentMode">Payment Mode</label>
+            <select id="salePaymentMode">
+              <option value="Cash">Cash</option>
+              <option value="UPI">UPI</option>
+              <option value="Udhaar (Credit)">Udhaar (Credit)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="saleTaxMode">Billing Tax Mode</label>
+            <select id="saleTaxMode" onchange="recalcSaleSummary()">
+              <option value="none">No GST (Non-GST Bill)</option>
+              <option value="add">Add GST on Rate (+GST)</option>
+              <option value="inclusive">Rate Includes GST</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <label style="font-size:13px;font-weight:700;">Bill Items (Item &bull; Qty &bull; Rate &bull; GST% &bull; Subtotal)</label>
+          <button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button>
+        </div>
+
+        <div id="saleLines"></div>
+
+        <div class="grid-2" style="margin-top:14px;">
+          <div class="form-group">
+            <label for="salePaidAmount">Amount Received Now (&#8377;)</label>
+            <input type="number" id="salePaidAmount" min="0" step="0.01" value="0" />
+            <small style="color:var(--muted);font-size:11px;">Leave less than total if customer is keeping remaining amount on udhaar.</small>
+          </div>
+          <div class="summary-box" id="saleSummary"></div>
+        </div>
+
+        <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="resetSaleForm()">Clear</button>
+          <button type="button" class="btn btn-success" id="saveSaleBtn">Save &amp; Generate Bill</button>
+        </div>
       </div>
+    </section>
+
+    <!-- ITEMS & INVENTORY -->
+    <section id="view-items" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Items &amp; Inventory</h1>
+          <p class="page-desc">Add products, set buy/sell prices, optional HSN/GST%, and monitor stock.</p>
+        </div>
+      </div>
+
       <div class="card">
-        <div class="card-title">Recent Bills</div>
-        <div id="recentBillsList"></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- SALE INVOICE -->
-  <section id="view-sale" class="view">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">+ Sale Invoice</h1>
-        <p class="page-desc">Create a bill, deduct stock automatically, and track udhaar if unpaid.</p>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="form-grid" style="margin-bottom:14px;">
-        <div class="form-group">
-          <label for="saleCustomer">Customer Name</label>
-          <input type="text" id="saleCustomer" placeholder="Walk-in Customer" list="customerSuggestions" />
-          <datalist id="customerSuggestions"></datalist>
-        </div>
-        <div class="form-group">
-          <label for="salePhone">Phone (Optional)</label>
-          <input type="tel" id="salePhone" placeholder="98xxxxxxxx" />
-        </div>
-        <div class="form-group">
-          <label for="saleDate">Date</label>
-          <input type="date" id="saleDate" />
-        </div>
-        <div class="form-group">
-          <label for="salePaymentMode">Payment Mode</label>
-          <select id="salePaymentMode">
-            <option value="Cash">Cash</option>
-            <option value="UPI">UPI</option>
-            <option value="Udhaar (Credit)">Udhaar (Credit)</option>
-          </select>
-        </div>
+        <div class="card-title" id="itemFormTitle">Add Item</div>
+        <form id="itemForm" class="form-grid">
+          <input type="hidden" id="editItemId" />
+          <div class="form-group">
+            <label for="itemName">Item Name *</label>
+            <input type="text" id="itemName" placeholder="e.g., Wireless Mouse" required />
+          </div>
+          <div class="form-group">
+            <label for="itemHsn">HSN Code (Optional)</label>
+            <input type="text" id="itemHsn" placeholder="e.g., 8471" />
+          </div>
+          <div class="form-group">
+            <label for="itemBuyPrice">Buy Price (&#8377;) *</label>
+            <input type="number" id="itemBuyPrice" min="0" step="0.01" placeholder="0" required />
+          </div>
+          <div class="form-group">
+            <label for="itemSellPrice">Sell Price (&#8377;) *</label>
+            <input type="number" id="itemSellPrice" min="0" step="0.01" placeholder="0" required />
+          </div>
+          <div class="form-group">
+            <label for="itemGstRate">GST Rate (%)</label>
+            <input type="number" id="itemGstRate" min="0" max="28" step="0.1" value="0" />
+          </div>
+          <div class="form-group">
+            <label for="itemStock">Stock Qty *</label>
+            <input type="number" id="itemStock" min="0" step="1" placeholder="0" required />
+          </div>
+          <div class="form-group">
+            <label for="itemAlert">Low Stock Alert</label>
+            <input type="number" id="itemAlert" min="0" step="1" value="3" />
+          </div>
+          <div class="form-group" style="flex-direction:row;gap:8px;">
+            <button type="submit" class="btn btn-primary" id="saveItemBtn">Save Item</button>
+            <button type="button" class="btn btn-secondary" id="cancelEditItemBtn" style="display:none;">Cancel</button>
+          </div>
+        </form>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-        <label style="font-size:13px;font-weight:700;">Bill Items</label>
-        <button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+          <div class="card-title" style="margin:0;">Stock List</div>
+          <input type="search" id="itemSearch" placeholder="Search items..." style="max-width:240px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>HSN</th>
+                <th>Buy (&#8377;)</th>
+                <th>Sell (&#8377;)</th>
+                <th>GST %</th>
+                <th>Margin</th>
+                <th>Stock</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PURCHASE & RESTOCK -->
+    <section id="view-purchase" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Purchase &amp; Restock</h1>
+          <p class="page-desc">Add incoming stock from suppliers and update latest buy price.</p>
+        </div>
       </div>
 
-      <div id="saleLines"></div>
-
-      <div class="grid-2" style="margin-top:14px;">
-        <div class="form-group">
-          <label for="salePaidAmount">Amount Received Now (&#8377;)</label>
-          <input type="number" id="salePaidAmount" min="0" step="0.01" value="0" />
-          <small style="color:var(--muted);font-size:11px;">Leave less than total if customer is keeping remaining amount on udhaar.</small>
-        </div>
-        <div class="summary-box" id="saleSummary"></div>
+      <div class="card">
+        <div class="card-title">Record Stock Purchase</div>
+        <form id="purchaseForm" class="form-grid">
+          <div class="form-group">
+            <label for="purchaseItemSelect">Select Item *</label>
+            <select id="purchaseItemSelect" required></select>
+          </div>
+          <div class="form-group">
+            <label for="purchaseQty">Added Qty *</label>
+            <input type="number" id="purchaseQty" min="1" step="1" value="1" required />
+          </div>
+          <div class="form-group">
+            <label for="purchaseBuyPrice">New Buy Price (&#8377;) *</label>
+            <input type="number" id="purchaseBuyPrice" min="0" step="0.01" required />
+          </div>
+          <div class="form-group">
+            <label for="purchaseSupplier">Supplier Name</label>
+            <input type="text" id="purchaseSupplier" placeholder="Supplier / Wholesaler" />
+          </div>
+          <div class="form-group">
+            <label for="purchaseDate">Date</label>
+            <input type="date" id="purchaseDate" />
+          </div>
+          <div class="form-group">
+            <button type="submit" class="btn btn-primary">Add Stock</button>
+          </div>
+        </form>
       </div>
 
-      <div style="margin-top:14px;display:flex;gap:10px;justify-content:flex-end;">
-        <button type="button" class="btn btn-secondary" onclick="resetSaleForm()">Clear</button>
-        <button type="button" class="btn btn-success" id="saveSaleBtn">Save &amp; Generate Bill</button>
+      <div class="card">
+        <div class="card-title">Purchase History</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Item</th>
+                <th>Supplier</th>
+                <th>Qty</th>
+                <th>Buy Rate</th>
+                <th>Total Cost</th>
+              </tr>
+            </thead>
+            <tbody id="purchasesTableBody"></tbody>
+          </table>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- ITEMS & INVENTORY -->
-  <section id="view-items" class="view">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Items &amp; Inventory</h1>
-        <p class="page-desc">Add products, set buy/sell prices, and monitor stock levels.</p>
+    <!-- PARTIES LEDGER -->
+    <section id="view-parties" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Parties Ledger (Udhaar)</h1>
+          <p class="page-desc">Track amounts customers owe you and record payments received.</p>
+        </div>
       </div>
-    </div>
 
-    <div class="card">
-      <div class="card-title" id="itemFormTitle">Add Item</div>
-      <form id="itemForm" class="form-grid">
-        <input type="hidden" id="editItemId" />
-        <div class="form-group">
-          <label for="itemName">Item Name *</label>
-          <input type="text" id="itemName" placeholder="e.g., Wireless Mouse" required />
+      <div class="card">
+        <div class="card-title">Customer Balances</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>Total Billed</th>
+                <th>Total Paid</th>
+                <th>Balance Due</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="partiesTableBody"></tbody>
+          </table>
         </div>
-        <div class="form-group">
-          <label for="itemBuyPrice">Buy Price (&#8377;) *</label>
-          <input type="number" id="itemBuyPrice" min="0" step="0.01" placeholder="0" required />
-        </div>
-        <div class="form-group">
-          <label for="itemSellPrice">Sell Price (&#8377;) *</label>
-          <input type="number" id="itemSellPrice" min="0" step="0.01" placeholder="0" required />
-        </div>
-        <div class="form-group">
-          <label for="itemStock">Stock Qty *</label>
-          <input type="number" id="itemStock" min="0" step="1" placeholder="0" required />
-        </div>
-        <div class="form-group">
-          <label for="itemAlert">Low Stock Alert</label>
-          <input type="number" id="itemAlert" min="0" step="1" value="3" />
-        </div>
-        <div class="form-group" style="flex-direction:row;gap:8px;">
-          <button type="submit" class="btn btn-primary" id="saveItemBtn">Save Item</button>
-          <button type="button" class="btn btn-secondary" id="cancelEditItemBtn" style="display:none;">Cancel</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
-        <div class="card-title" style="margin:0;">Stock List</div>
-        <input type="search" id="itemSearch" placeholder="Search items..." style="max-width:240px;" />
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Item</th>
-              <th>Buy (&#8377;)</th>
-              <th>Sell (&#8377;)</th>
-              <th>Margin</th>
-              <th>Stock</th>
-              <th>Status</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="itemsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- PURCHASE & RESTOCK -->
-  <section id="view-purchase" class="view">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Purchase &amp; Restock</h1>
-        <p class="page-desc">Add incoming stock from suppliers and update latest buy price.</p>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Record Stock Purchase</div>
-      <form id="purchaseForm" class="form-grid">
-        <div class="form-group">
-          <label for="purchaseItemSelect">Select Item *</label>
-          <select id="purchaseItemSelect" required></select>
+    <!-- PROFIT & REPORTS -->
+    <section id="view-reports" class="view">
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Profit &amp; Reports</h1>
+          <p class="page-desc">Review sales history, GST collected, gross profit, and manage bills.</p>
         </div>
-        <div class="form-group">
-          <label for="purchaseQty">Added Qty *</label>
-          <input type="number" id="purchaseQty" min="1" step="1" value="1" required />
-        </div>
-        <div class="form-group">
-          <label for="purchaseBuyPrice">New Buy Price (&#8377;) *</label>
-          <input type="number" id="purchaseBuyPrice" min="0" step="0.01" required />
-        </div>
-        <div class="form-group">
-          <label for="purchaseSupplier">Supplier Name</label>
-          <input type="text" id="purchaseSupplier" placeholder="Supplier / Wholesaler" />
-        </div>
-        <div class="form-group">
-          <label for="purchaseDate">Date</label>
-          <input type="date" id="purchaseDate" />
-        </div>
-        <div class="form-group">
-          <button type="submit" class="btn btn-primary">Add Stock</button>
-        </div>
-      </form>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Purchase History</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Item</th>
-              <th>Supplier</th>
-              <th>Qty</th>
-              <th>Buy Rate</th>
-              <th>Total Cost</th>
-            </tr>
-          </thead>
-          <tbody id="purchasesTableBody"></tbody>
-        </table>
       </div>
-    </div>
-  </section>
 
-  <!-- PARTIES LEDGER -->
-  <section id="view-parties" class="view">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Parties Ledger (Udhaar)</h1>
-        <p class="page-desc">Track amounts customers owe you and record payments received.</p>
+      <div class="stats-grid" id="reportStats"></div>
+
+      <div class="card">
+        <div class="card-title">All Sale Bills</div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Bill #</th>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Mode</th>
+                <th>GST</th>
+                <th>Total</th>
+                <th>Profit</th>
+                <th>Due</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="billsTableBody"></tbody>
+          </table>
+        </div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">Customer Balances</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Customer</th>
-              <th>Phone</th>
-              <th>Total Billed</th>
-              <th>Total Paid</th>
-              <th>Balance Due</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="partiesTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-
-  <!-- PROFIT & REPORTS -->
-  <section id="view-reports" class="view">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Profit &amp; Reports</h1>
-        <p class="page-desc">Review sales history, gross profit, and reopen or delete any bill receipt.</p>
-      </div>
-    </div>
-
-    <div class="stats-grid" id="reportStats"></div>
-
-    <div class="card">
-      <div class="card-title">All Sale Bills</div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Bill #</th>
-              <th>Date</th>
-              <th>Customer</th>
-              <th>Mode</th>
-              <th>Total</th>
-              <th>Profit</th>
-              <th>Due</th>
-              <th>Actions</th>
-            </tr>
-          </thead>
-          <tbody id="billsTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </section>
-</main>
+    </section>
+  </main>
+</div>
 
 <!-- Receipt / Settlement Modal -->
 <div class="modal-backdrop" id="modalBackdrop">
@@ -848,12 +986,14 @@
 
 <script>
 const STORAGE_KEY = "resaledesk_v1_data";
+const PIN_HASH_KEY = "resaledesk_pin_hash_v1";
+const GSTIN_KEY = "resaledesk_gstin_v1";
 
 const SAMPLE_DATA = {
   items: [
-    { id: "itm_1", name: "USB-C Fast Cable", buyPrice: 85, sellPrice: 160, stock: 14, alertQty: 4 },
-    { id: "itm_2", name: "Wireless Earbuds", buyPrice: 540, sellPrice: 899, stock: 2, alertQty: 3 },
-    { id: "itm_3", name: "Desk Mousepad XL", buyPrice: 130, sellPrice: 250, stock: 9, alertQty: 3 }
+    { id: "itm_1", name: "USB-C Fast Cable", hsn: "8544", buyPrice: 85, sellPrice: 160, gstRate: 18, stock: 14, alertQty: 4 },
+    { id: "itm_2", name: "Wireless Earbuds", hsn: "8518", buyPrice: 540, sellPrice: 899, gstRate: 18, stock: 2, alertQty: 3 },
+    { id: "itm_3", name: "Desk Mousepad XL", hsn: "3926", buyPrice: 130, sellPrice: 250, gstRate: 18, stock: 9, alertQty: 3 }
   ],
   sales: [
     {
@@ -862,9 +1002,12 @@ const SAMPLE_DATA = {
       customer: "Rohan Sharma",
       phone: "9876543210",
       mode: "Cash",
+      taxMode: "none",
       lines: [
-        { itemId: "itm_1", name: "USB-C Fast Cable", qty: 2, buyPrice: 85, sellPrice: 160 }
+        { itemId: "itm_1", name: "USB-C Fast Cable", hsn: "8544", qty: 2, buyPrice: 85, sellPrice: 160, gstRate: 18, taxAmt: 0, lineTotal: 320 }
       ],
+      taxableTotal: 320,
+      gstTotal: 0,
       total: 320,
       profit: 150,
       paid: 320,
@@ -886,6 +1029,180 @@ const SAMPLE_DATA = {
   partyPayments: {}
 };
 
+/* Seller GSTIN */
+function getSellerGstin() {
+  return (localStorage.getItem(GSTIN_KEY) || "").trim().toUpperCase();
+}
+
+function updateGstinHeader() {
+  const gstin = getSellerGstin();
+  const sub = document.getElementById("topbarGstinSub");
+  sub.textContent = gstin ? `GSTIN: ${gstin}` : "Offline Billing, Stock & Udhaar";
+}
+
+document.getElementById("setGstinBtn").addEventListener("click", () => {
+  closeDrawer();
+  const current = getSellerGstin();
+  const entered = prompt("Enter your 15-character GSTIN (leave blank to clear):", current);
+  if (entered === null) return;
+  const cleaned = entered.trim().toUpperCase();
+  if (cleaned && !/^[0-9A-Z]{15}$/.test(cleaned)) {
+    showToast("GSTIN should be 15 alphanumeric characters");
+    return;
+  }
+  if (cleaned) {
+    localStorage.setItem(GSTIN_KEY, cleaned);
+    showToast("GSTIN saved");
+  } else {
+    localStorage.removeItem(GSTIN_KEY);
+    showToast("GSTIN cleared");
+  }
+  updateGstinHeader();
+});
+
+/* Simple PIN Lock Helpers */
+let pinMode = "unlock";
+
+function hashPin(pin) {
+  let h = 2166136261;
+  const str = "resaledesk:" + String(pin);
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(16);
+}
+
+function getSavedPinHash() {
+  return localStorage.getItem(PIN_HASH_KEY);
+}
+
+function setLockedState(locked, mode) {
+  const existingHash = getSavedPinHash();
+  pinMode = mode || (existingHash ? "unlock" : "setup");
+
+  const pinInput = document.getElementById("pinInput");
+  const confirmInput = document.getElementById("pinConfirmInput");
+  const titleEl = document.getElementById("pinTitle");
+  const subEl = document.getElementById("pinSubtitle");
+  const errEl = document.getElementById("pinError");
+  const submitBtn = document.getElementById("pinSubmitBtn");
+  const resetBtn = document.getElementById("pinResetBtn");
+
+  errEl.textContent = "";
+  pinInput.value = "";
+  confirmInput.value = "";
+
+  if (pinMode === "setup") {
+    titleEl.textContent = "Create Your PIN";
+    subEl.textContent = "Set a 4–6 digit PIN to lock ResaleDesk on this browser.";
+    confirmInput.style.display = "block";
+    confirmInput.required = true;
+    submitBtn.textContent = "Save PIN & Enter";
+    resetBtn.style.display = "none";
+  } else if (pinMode === "change") {
+    titleEl.textContent = "Set New PIN";
+    subEl.textContent = "Enter a new 4–6 digit PIN and confirm it.";
+    confirmInput.style.display = "block";
+    confirmInput.required = true;
+    submitBtn.textContent = "Update PIN";
+    resetBtn.style.display = "none";
+  } else {
+    titleEl.textContent = "Unlock ResaleDesk";
+    subEl.textContent = "Enter your PIN to view billing, stock, and udhaar.";
+    confirmInput.style.display = "none";
+    confirmInput.required = false;
+    submitBtn.textContent = "Unlock";
+    resetBtn.style.display = "inline-flex";
+  }
+
+  if (locked) {
+    document.body.classList.add("locked");
+    setTimeout(() => pinInput.focus(), 50);
+  } else {
+    document.body.classList.remove("locked");
+  }
+}
+
+document.getElementById("pinForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const pin = document.getElementById("pinInput").value.trim();
+  const confirmPin = document.getElementById("pinConfirmInput").value.trim();
+  const errEl = document.getElementById("pinError");
+
+  if (!/^\d{4,6}$/.test(pin)) {
+    errEl.textContent = "PIN must be 4 to 6 digits.";
+    return;
+  }
+
+  if (pinMode === "setup" || pinMode === "change") {
+    if (pin !== confirmPin) {
+      errEl.textContent = "PINs do not match.";
+      return;
+    }
+    localStorage.setItem(PIN_HASH_KEY, hashPin(pin));
+    setLockedState(false);
+    showToast(pinMode === "change" ? "PIN updated" : "PIN lock enabled");
+    return;
+  }
+
+  const savedHash = getSavedPinHash();
+  if (!savedHash || hashPin(pin) === savedHash) {
+    setLockedState(false);
+    showToast("Unlocked");
+  } else {
+    errEl.textContent = "Incorrect PIN. Try again.";
+    document.getElementById("pinInput").select();
+  }
+});
+
+document.getElementById("pinResetBtn").addEventListener("click", () => {
+  if (!confirm("Reset PIN lock? This removes the saved PIN so you can set a new one.")) return;
+  localStorage.removeItem(PIN_HASH_KEY);
+  setLockedState(true, "setup");
+  showToast("PIN reset. Set a new PIN.");
+});
+
+document.getElementById("lockNowBtn").addEventListener("click", () => {
+  if (!getSavedPinHash()) {
+    setLockedState(true, "setup");
+  } else {
+    setLockedState(true, "unlock");
+  }
+});
+
+document.getElementById("drawerLockBtn").addEventListener("click", () => {
+  closeDrawer();
+  setLockedState(true, getSavedPinHash() ? "unlock" : "setup");
+});
+
+document.getElementById("changePinBtn").addEventListener("click", () => {
+  closeDrawer();
+  setLockedState(true, "change");
+});
+
+document.getElementById("disablePinBtn").addEventListener("click", () => {
+  closeDrawer();
+  if (!getSavedPinHash()) {
+    showToast("PIN lock is already off");
+    return;
+  }
+  if (!confirm("Turn off PIN lock screen?")) return;
+  localStorage.removeItem(PIN_HASH_KEY);
+  setLockedState(false);
+  showToast("PIN lock turned off");
+});
+
+function initPinLock() {
+  const savedHash = getSavedPinHash();
+  if (savedHash) {
+    setLockedState(true, "unlock");
+  } else {
+    setLockedState(false);
+  }
+}
+
+/* Data Storage */
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -1067,8 +1384,10 @@ const cancelEditItemBtn = document.getElementById("cancelEditItemBtn");
 itemForm.addEventListener("submit", e => {
   e.preventDefault();
   const name = document.getElementById("itemName").value.trim();
+  const hsn = document.getElementById("itemHsn").value.trim();
   const buyPrice = parseFloat(document.getElementById("itemBuyPrice").value) || 0;
   const sellPrice = parseFloat(document.getElementById("itemSellPrice").value) || 0;
+  const gstRate = Math.max(0, parseFloat(document.getElementById("itemGstRate").value) || 0);
   const stock = parseInt(document.getElementById("itemStock").value, 10) || 0;
   const alertQty = parseInt(document.getElementById("itemAlert").value, 10) || 0;
 
@@ -1078,15 +1397,17 @@ itemForm.addEventListener("submit", e => {
   if (existingId) {
     const idx = state.items.findIndex(i => i.id === existingId);
     if (idx !== -1) {
-      state.items[idx] = { ...state.items[idx], name, buyPrice, sellPrice, stock, alertQty };
+      state.items[idx] = { ...state.items[idx], name, hsn, buyPrice, sellPrice, gstRate, stock, alertQty };
       showToast("Item updated");
     }
   } else {
     state.items.push({
       id: "itm_" + Date.now(),
       name,
+      hsn,
       buyPrice,
       sellPrice,
+      gstRate,
       stock,
       alertQty
     });
@@ -1103,6 +1424,7 @@ cancelEditItemBtn.addEventListener("click", resetItemForm);
 function resetItemForm() {
   editItemIdInput.value = "";
   itemForm.reset();
+  document.getElementById("itemGstRate").value = 0;
   document.getElementById("itemAlert").value = 3;
   document.getElementById("itemFormTitle").textContent = "Add Item";
   document.getElementById("saveItemBtn").textContent = "Save Item";
@@ -1114,8 +1436,10 @@ function startEditItem(id) {
   if (!item) return;
   editItemIdInput.value = item.id;
   document.getElementById("itemName").value = item.name;
+  document.getElementById("itemHsn").value = item.hsn || "";
   document.getElementById("itemBuyPrice").value = item.buyPrice;
   document.getElementById("itemSellPrice").value = item.sellPrice;
+  document.getElementById("itemGstRate").value = item.gstRate || 0;
   document.getElementById("itemStock").value = item.stock;
   document.getElementById("itemAlert").value = item.alertQty;
   document.getElementById("itemFormTitle").textContent = "Edit Item";
@@ -1136,11 +1460,13 @@ document.getElementById("itemSearch").addEventListener("input", renderItemsTable
 
 function renderItemsTable() {
   const q = (document.getElementById("itemSearch").value || "").toLowerCase().trim();
-  const filtered = state.items.filter(it => it.name.toLowerCase().includes(q));
+  const filtered = state.items.filter(it =>
+    it.name.toLowerCase().includes(q) || (it.hsn || "").toLowerCase().includes(q)
+  );
   const tbody = document.getElementById("itemsTableBody");
 
   if (!filtered.length) {
-    tbody.innerHTML = `<tr><td colspan="7" class="empty-state">No items found. Add an item above.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No items found. Add an item above.</td></tr>`;
     return;
   }
 
@@ -1153,8 +1479,10 @@ function renderItemsTable() {
     return `
       <tr>
         <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td>${escapeHtml(it.hsn || "-")}</td>
         <td>${fmtINR(it.buyPrice)}</td>
         <td>${fmtINR(it.sellPrice)}</td>
+        <td>${Number(it.gstRate || 0)}%</td>
         <td style="color:${margin >= 0 ? "var(--success)" : "var(--danger)"};font-weight:600;">${fmtINR(margin)}</td>
         <td>${it.stock}</td>
         <td>${statusBadge}</td>
@@ -1190,13 +1518,14 @@ function addSaleRow() {
   row.className = "invoice-line";
 
   const options = [`<option value="">-- Select Item --</option>`].concat(
-    state.items.map(it => `<option value="${it.id}" data-price="${it.sellPrice}" data-stock="${it.stock}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`)
+    state.items.map(it => `<option value="${it.id}" data-price="${it.sellPrice}" data-gst="${it.gstRate || 0}" data-stock="${it.stock}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`)
   ).join("");
 
   row.innerHTML = `
     <select class="line-item" onchange="onSaleItemChange(this)">${options}</select>
     <input type="number" class="line-qty" min="1" step="1" value="1" placeholder="Qty" oninput="recalcSaleSummary()" />
     <input type="number" class="line-rate" min="0" step="0.01" value="0" placeholder="Rate" oninput="recalcSaleSummary()" />
+    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="0" placeholder="GST %" oninput="recalcSaleSummary()" />
     <input type="text" class="line-subtotal" readonly value="&#8377;0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
   `;
@@ -1207,8 +1536,10 @@ function onSaleItemChange(selectEl) {
   const opt = selectEl.selectedOptions[0];
   const row = selectEl.closest(".invoice-line");
   const rateInput = row.querySelector(".line-rate");
+  const gstInput = row.querySelector(".line-gst");
   if (opt && opt.dataset.price !== undefined) {
     rateInput.value = opt.dataset.price;
+    gstInput.value = opt.dataset.gst !== undefined ? opt.dataset.gst : 0;
   }
   recalcSaleSummary();
 }
@@ -1237,6 +1568,9 @@ document.getElementById("salePaymentMode").addEventListener("change", () => {
 });
 
 function getSaleComputation() {
+  const taxMode = document.getElementById("saleTaxMode").value;
+  let taxableTotal = 0;
+  let gstTotal = 0;
   let total = 0;
   let profit = 0;
   const lines = [];
@@ -1245,33 +1579,55 @@ function getSaleComputation() {
     const itemId = row.querySelector(".line-item").value;
     const qty = Math.max(0, parseInt(row.querySelector(".line-qty").value, 10) || 0);
     const rate = Math.max(0, parseFloat(row.querySelector(".line-rate").value) || 0);
+    const gstRate = taxMode === "none" ? 0 : Math.max(0, parseFloat(row.querySelector(".line-gst").value) || 0);
     const item = state.items.find(i => i.id === itemId);
     const buyPrice = item ? Number(item.buyPrice || 0) : 0;
-    const sub = qty * rate;
 
-    row.querySelector(".line-subtotal").value = "₹" + sub.toLocaleString("en-IN", { maximumFractionDigits: 2 });
+    let lineTaxable = qty * rate;
+    let lineTax = 0;
+    let lineTotal = lineTaxable;
+
+    if (taxMode === "add" && gstRate > 0) {
+      lineTax = lineTaxable * (gstRate / 100);
+      lineTotal = lineTaxable + lineTax;
+    } else if (taxMode === "inclusive" && gstRate > 0) {
+      const gross = qty * rate;
+      lineTaxable = gross / (1 + gstRate / 100);
+      lineTax = gross - lineTaxable;
+      lineTotal = gross;
+    }
+
+    row.querySelector(".line-subtotal").value = "₹" + lineTotal.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
     if (itemId && qty > 0) {
-      total += sub;
-      profit += (rate - buyPrice) * qty;
+      taxableTotal += lineTaxable;
+      gstTotal += lineTax;
+      total += lineTotal;
+      profit += (lineTaxable / qty - buyPrice) * qty;
       lines.push({
         itemId,
         name: item ? item.name : "Item",
+        hsn: item ? (item.hsn || "") : "",
         qty,
         buyPrice,
-        sellPrice: rate
+        sellPrice: rate,
+        gstRate,
+        taxAmt: lineTax,
+        lineTotal
       });
     }
   });
 
   const paid = Math.max(0, parseFloat(document.getElementById("salePaidAmount").value) || 0);
   const due = Math.max(0, total - paid);
-  return { total, profit, paid, due, lines };
+  return { taxMode, taxableTotal, gstTotal, total, profit, paid, due, lines };
 }
 
 function recalcSaleSummary() {
-  const { total, profit, due } = getSaleComputation();
+  const { taxableTotal, gstTotal, total, profit, due } = getSaleComputation();
   document.getElementById("saleSummary").innerHTML = `
+    <div class="summary-row"><span>Taxable Amount</span><strong>${fmtINR(taxableTotal)}</strong></div>
+    <div class="summary-row"><span>GST Amount</span><strong>${fmtINR(gstTotal)}</strong></div>
     <div class="summary-row"><span>Bill Total</span><strong>${fmtINR(total)}</strong></div>
     <div class="summary-row"><span>Estimated Profit</span><span style="color:var(--success);font-weight:600;">${fmtINR(profit)}</span></div>
     <div class="summary-row summary-total"><span>Balance Due (Udhaar)</span><span style="color:${due > 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(due)}</span></div>
@@ -1279,7 +1635,7 @@ function recalcSaleSummary() {
 }
 
 document.getElementById("saveSaleBtn").addEventListener("click", () => {
-  const { total, profit, paid, due, lines } = getSaleComputation();
+  const { taxMode, taxableTotal, gstTotal, total, profit, paid, due, lines } = getSaleComputation();
   if (!lines.length || total <= 0) {
     showToast("Select at least one item with valid quantity and price");
     return;
@@ -1309,7 +1665,10 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
     customer,
     phone,
     mode,
+    taxMode,
     lines,
+    taxableTotal,
+    gstTotal,
     total,
     profit,
     paid,
@@ -1329,6 +1688,7 @@ function resetSaleForm() {
   document.getElementById("salePhone").value = "";
   document.getElementById("saleDate").value = new Date().toISOString().slice(0, 10);
   document.getElementById("salePaymentMode").value = "Cash";
+  document.getElementById("saleTaxMode").value = "none";
   document.getElementById("salePaidAmount").value = 0;
   saleLinesContainer.innerHTML = "";
   addSaleRow();
@@ -1466,6 +1826,7 @@ function renderPartiesTable() {
 /* Reports */
 function renderReports() {
   const totalRevenue = state.sales.reduce((s, b) => s + Number(b.total || 0), 0);
+  const totalGst = state.sales.reduce((s, b) => s + Number(b.gstTotal || 0), 0);
   const totalProfit = state.sales.reduce((s, b) => s + Number(b.profit || 0), 0);
   const totalPurchase = state.purchases.reduce((s, p) => s + Number(p.total || 0), 0);
 
@@ -1476,9 +1837,14 @@ function renderReports() {
       <div class="stat-note">${state.sales.length} invoice(s)</div>
     </div>
     <div class="stat-card">
+      <div class="stat-label">Total GST Billed</div>
+      <div class="stat-value">${fmtINR(totalGst)}</div>
+      <div class="stat-note">Across tax-enabled bills</div>
+    </div>
+    <div class="stat-card">
       <div class="stat-label">Gross Profit Earned</div>
       <div class="stat-value" style="color:var(--success);">${fmtINR(totalProfit)}</div>
-      <div class="stat-note">Sell price minus buy cost</div>
+      <div class="stat-note">Taxable sell minus buy cost</div>
     </div>
     <div class="stat-card">
       <div class="stat-label">Total Stock Purchases</div>
@@ -1489,7 +1855,7 @@ function renderReports() {
 
   const tbody = document.getElementById("billsTableBody");
   if (!state.sales.length) {
-    tbody.innerHTML = `<tr><td colspan="8" class="empty-state">No bills recorded yet.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="9" class="empty-state">No bills recorded yet.</td></tr>`;
     return;
   }
 
@@ -1499,6 +1865,7 @@ function renderReports() {
       <td>${escapeHtml(b.date)}</td>
       <td>${escapeHtml(b.customer)}</td>
       <td>${escapeHtml(b.mode)}</td>
+      <td>${fmtINR(b.gstTotal || 0)}</td>
       <td>${fmtINR(b.total)}</td>
       <td style="color:var(--success);font-weight:600;">${fmtINR(b.profit)}</td>
       <td style="color:${Number(b.due) > 0 ? "var(--danger)" : "var(--muted)"};">${fmtINR(b.due)}</td>
@@ -1521,16 +1888,24 @@ function openBillModal(billId) {
   const bill = state.sales.find(b => b.id === billId);
   if (!bill) return;
 
-  const rowsHtml = bill.lines.map(l => `
-    <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;">
-      <span>${escapeHtml(l.name)} &times; ${l.qty} @ ${fmtINR(l.sellPrice)}</span>
-      <strong>${fmtINR(Number(l.qty) * Number(l.sellPrice))}</strong>
-    </div>
-  `).join("");
+  const gstin = getSellerGstin();
+
+  const rowsHtml = bill.lines.map(l => {
+    const lineAmt = l.lineTotal !== undefined ? Number(l.lineTotal) : Number(l.qty) * Number(l.sellPrice);
+    const hsnText = l.hsn ? ` [HSN: ${escapeHtml(l.hsn)}]` : "";
+    const gstText = l.gstRate ? ` (${l.gstRate}% GST)` : "";
+    return `
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f1f5f9;">
+        <span>${escapeHtml(l.name)}${hsnText} &times; ${l.qty} @ ${fmtINR(l.sellPrice)}${gstText}</span>
+        <strong>${fmtINR(lineAmt)}</strong>
+      </div>
+    `;
+  }).join("");
 
   const html = `
     <div class="receipt-box" id="receiptContent">
       <div style="text-align:center;font-weight:700;font-size:16px;">ResaleDesk Receipt</div>
+      ${gstin ? `<div style="text-align:center;font-size:12px;font-weight:600;margin-top:2px;">GSTIN: ${escapeHtml(gstin)}</div>` : ""}
       <div style="text-align:center;color:var(--muted);font-size:12px;margin-bottom:10px;">
         Bill: ${escapeHtml(bill.id)} &bull; Date: ${escapeHtml(bill.date)}
       </div>
@@ -1540,6 +1915,16 @@ function openBillModal(billId) {
         <div><strong>Payment Mode:</strong> ${escapeHtml(bill.mode)}</div>
       </div>
       <div style="margin:10px 0;">${rowsHtml}</div>
+      ${Number(bill.gstTotal || 0) > 0 ? `
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-top:6px;">
+          <span>Taxable Amount</span>
+          <span>${fmtINR(bill.taxableTotal ?? bill.total)}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:13px;">
+          <span>GST Amount</span>
+          <span>${fmtINR(bill.gstTotal)}</span>
+        </div>
+      ` : ""}
       <div style="display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin-top:8px;">
         <span>Total Amount</span>
         <span>${fmtINR(bill.total)}</span>
@@ -1668,10 +2053,11 @@ function escapeHtml(str) {
 }
 
 function escapeAttr(str) {
-  return String(str || "").replace(/'/g, "\'");
+  return String(str || "").replace(/'/g, "\\'");
 }
 
 function renderAll() {
+  updateGstinHeader();
   renderDashboard();
   renderItemsTable();
   initSaleFormDefaults();
@@ -1682,6 +2068,7 @@ function renderAll() {
 }
 
 renderAll();
+initPinLock();
 </script>
 </body>
 </html>
