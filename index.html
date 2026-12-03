@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -570,6 +571,7 @@
       </div>
     </div>
     <div class="topbar-actions">
+      <button type="button" class="role-pill" id="syncStatusPill" style="border:none;cursor:pointer;" onclick="openCloudSyncSettings()" title="2-Device Firebase Sync">Sync: Off</button>
       <span class="role-pill" id="sessionRoleBadge">Owner Mode</span>
       <button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
       <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
@@ -2032,6 +2034,43 @@
         </form>
       </div>
 
+      
+      <div class="card" id="cloudSyncCard">
+        <div class="section-head">
+          <div>
+            <div class="card-title">2-Device Live Cloud Sync (Firebase + GitHub Pages)</div>
+            <div style="font-size:12px;color:var(--muted);">Syncs all companies, bills, stock, cash/bank &amp; parties automatically across your devices.</div>
+          </div>
+          <span class="role-pill" id="cloudSyncCardBadge">Disconnected</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label for="fbDbUrl">Firebase Realtime Database URL *</label>
+            <input type="url" id="fbDbUrl" placeholder="https://your-project-default-rtdb.firebaseio.com" />
+          </div>
+          <div class="form-group">
+            <label for="fbSyncId">Shared Store Sync ID *</label>
+            <input type="text" id="fbSyncId" placeholder="e.g., my-shop-sync-01" />
+          </div>
+          <div class="form-group">
+            <label for="fbAuthSecret">Database Auth / Secret (Optional)</label>
+            <input type="password" id="fbAuthSecret" placeholder="Optional if rules are public/test" />
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="btn btn-primary" onclick="saveAndConnectFirebaseSync()">Save &amp; Connect Live Sync</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="pushToFirebaseNow()">Push Now (Upload)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromFirebaseNow()">Pull Now (Download)</button>
+          <button type="button" class="btn btn-danger btn-sm owner-only" onclick="disconnectFirebaseSync()">Disconnect</button>
+        </div>
+        <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;">
+          <strong>Quick Setup for GitHub Pages:</strong>
+          1) Go to <em>console.firebase.google.com</em> &rarr; Create free project &rarr; <strong>Build &rarr; Realtime Database &rarr; Create Database</strong>.
+          2) Copy the Database URL (e.g. <code>https://...firebaseio.com</code>) and paste it above on both devices with the exact same <strong>Shared Store Sync ID</strong>.
+          3) Click <strong>Push Now</strong> on your main device first, then <strong>Pull Now</strong> on your second device—after that, all changes sync live automatically!
+        </div>
+      </div>
+
       <div class="card owner-only">
         <div class="card-title">Staff Billing Mode (Restricted PIN)</div>
         <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Set an optional 4–6 digit Staff PIN. Unlocking with the Staff PIN hides profit margins, buy prices, P&amp;L, Balance Sheet, and Delete/Reset buttons.</p>
@@ -2697,10 +2736,11 @@ function loadCompanyState(compId) {
 let activeCompanyId = getActiveCompanyId();
 let state = loadCompanyState(activeCompanyId);
 
-function saveState() {
+function saveState(skipCloudPush = false) {
   const json = JSON.stringify(state);
   lsSet(companyStorageKey(activeCompanyId), json);
   idbMirrorSave(companyStorageKey(activeCompanyId), json);
+  if (!skipCloudPush) scheduleFirebasePush();
 }
 function getSellerGstin() { return (state.profile && state.profile.gstin ? state.profile.gstin : "").trim().toUpperCase(); }
 
@@ -3792,6 +3832,7 @@ const MENU_TREE = {
   settings: {
     title: "Main Menu / Settings, PIN & Backup",
     cards: [
+      { id: "set_sync", icon: "restore", title: "2-Device Cloud Sync", desc: "Connect Firebase Realtime Database for live sync", action: () => { closeDrawer(); openCloudSyncSettings(); } },
       { id: "set_gstin", icon: "company", title: "Set / Edit GSTIN & Staff PIN", desc: "Open business profile & security settings", action: () => { closeDrawer(); switchView("company"); document.getElementById("compGstin").focus(); } },
       { id: "set_lock", icon: "lock", title: "Lock App Now", desc: "Immediately lock ResaleDesk with PIN screen", action: () => { closeDrawer(); setLockedState(true, getSavedPinHash() ? "unlock" : "setup"); } },
       { id: "set_pin", icon: "lock", title: "Change Owner PIN", desc: "Set or update your 4–6 digit Owner PIN", action: () => { closeDrawer(); setLockedState(true, "change"); } },
@@ -6498,7 +6539,214 @@ function openDraftedWa() {
 }
 
 renderAiSection();
+
+/* ============================================================
+   2-DEVICE LIVE CLOUD SYNC (FIREBASE REALTIME DATABASE REST + SSE)
+   ============================================================ */
+const FB_CFG_KEY = "resaledesk_fb_sync_cfg_v1";
+const DEVICE_ID_KEY = "resaledesk_device_id_v1";
+
+function getLocalDeviceId() {
+  let id = lsGet(DEVICE_ID_KEY);
+  if (!id) {
+    id = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now();
+    lsSet(DEVICE_ID_KEY, id);
+  }
+  return id;
+}
+
+function getFirebaseSyncConfig() {
+  try {
+    const raw = lsGet(FB_CFG_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (_) { return null; }
+}
+
+let fbPushTimer = null;
+let fbEventSource = null;
+let fbPollTimer = null;
+let lastSyncedTimestamp = 0;
+
+function updateSyncStatusUI(text, tone = "muted") {
+  const pill = document.getElementById("syncStatusPill");
+  const badge = document.getElementById("cloudSyncCardBadge");
+  const bg = tone === "ok" ? "var(--success-soft)" : tone === "warn" ? "var(--warning-soft)" : tone === "err" ? "var(--danger-soft)" : "var(--surface-alt)";
+  const fg = tone === "ok" ? "var(--success)" : tone === "warn" ? "var(--warning)" : tone === "err" ? "var(--danger)" : "var(--muted)";
+  if (pill) { pill.textContent = "Sync: " + text; pill.style.background = bg; pill.style.color = fg; }
+  if (badge) { badge.textContent = text; badge.style.background = bg; badge.style.color = fg; }
+}
+
+function openCloudSyncSettings() {
+  switchView("company");
+  const card = document.getElementById("cloudSyncCard");
+  if (card) card.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function buildFirebaseEndpoint(cfg) {
+  const base = String(cfg.dbUrl || "").trim().replace(/\/+$/, "");
+  const syncId = String(cfg.syncId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+  if (!base || !syncId) return null;
+  const authQ = cfg.auth ? `?auth=${encodeURIComponent(cfg.auth)}` : "";
+  return `${base}/resaledesk_stores/${encodeURIComponent(syncId)}.json${authQ}`;
+}
+
+function loadSyncInputsFromConfig() {
+  const cfg = getFirebaseSyncConfig();
+  const urlEl = document.getElementById("fbDbUrl");
+  const idEl = document.getElementById("fbSyncId");
+  const authEl = document.getElementById("fbAuthSecret");
+  if (cfg) {
+    if (urlEl && !urlEl.value) urlEl.value = cfg.dbUrl || "";
+    if (idEl && !idEl.value) idEl.value = cfg.syncId || "";
+    if (authEl && !authEl.value) authEl.value = cfg.auth || "";
+  }
+}
+
+function saveAndConnectFirebaseSync() {
+  const dbUrl = (document.getElementById("fbDbUrl").value || "").trim().replace(/\/+$/, "");
+  const syncId = (document.getElementById("fbSyncId").value || "").trim();
+  const auth = (document.getElementById("fbAuthSecret").value || "").trim();
+  if (!dbUrl || !dbUrl.startsWith("https://") || !syncId) {
+    showToast("Enter a valid https:// Firebase URL and Store Sync ID");
+    return;
+  }
+  const cfg = { dbUrl, syncId, auth };
+  lsSet(FB_CFG_KEY, JSON.stringify(cfg));
+  startFirebaseLiveListener();
+  pullFromFirebaseNow(true);
+  showToast("Cloud sync connected");
+}
+
+function disconnectFirebaseSync() {
+  lsRemove(FB_CFG_KEY);
+  if (fbEventSource) { fbEventSource.close(); fbEventSource = null; }
+  if (fbPollTimer) { clearInterval(fbPollTimer); fbPollTimer = null; }
+  updateSyncStatusUI("Off", "muted");
+  showToast("Cloud sync disconnected");
+}
+
+function buildCloudSyncPayload() {
+  const companies = getCompaniesList();
+  return {
+    version: 6,
+    updatedAt: Date.now(),
+    deviceId: getLocalDeviceId(),
+    activeCompanyId,
+    companies,
+    states: Object.fromEntries(companies.map(c => [c.id, loadCompanyState(c.id)]))
+  };
+}
+
+function applyCloudSyncPayload(data, silent = false) {
+  if (!data || !data.states || !Array.isArray(data.companies) || !data.companies.length) return false;
+  if (data.deviceId === getLocalDeviceId()) return false;
+  if (data.updatedAt && data.updatedAt <= lastSyncedTimestamp) return false;
+
+  lastSyncedTimestamp = data.updatedAt || Date.now();
+  lsSet(COMPANIES_META_KEY, JSON.stringify(data.companies));
+  data.companies.forEach(c => {
+    if (data.states[c.id]) {
+      const json = JSON.stringify(data.states[c.id]);
+      lsSet(companyStorageKey(c.id), json);
+      idbMirrorSave(companyStorageKey(c.id), json);
+    }
+  });
+  if (data.activeCompanyId && data.states[data.activeCompanyId]) {
+    activeCompanyId = data.activeCompanyId;
+    lsSet(ACTIVE_COMP_KEY, activeCompanyId);
+  } else {
+    activeCompanyId = data.companies[0].id;
+    lsSet(ACTIVE_COMP_KEY, activeCompanyId);
+  }
+  state = loadCompanyState(activeCompanyId);
+  renderAll();
+  if (!silent) showToast("Synced latest data from other device");
+  return true;
+}
+
+async function pushToFirebaseNow() {
+  const cfg = getFirebaseSyncConfig();
+  const url = cfg && buildFirebaseEndpoint(cfg);
+  if (!url) { showToast("Configure Firebase URL & Sync ID first"); return; }
+  if (!navigator.onLine) { updateSyncStatusUI("Offline", "warn"); return; }
+  updateSyncStatusUI("Syncing...", "warn");
+  try {
+    const payload = buildCloudSyncPayload();
+    lastSyncedTimestamp = payload.updatedAt;
+    const res = await fetch(url, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    updateSyncStatusUI("Live", "ok");
+  } catch (err) {
+    updateSyncStatusUI("Error", "err");
+    showToast("Cloud sync push failed—check Firebase rules/URL");
+  }
+}
+
+async function pullFromFirebaseNow(silent = false) {
+  const cfg = getFirebaseSyncConfig();
+  const url = cfg && buildFirebaseEndpoint(cfg);
+  if (!url) return;
+  if (!navigator.onLine) { updateSyncStatusUI("Offline", "warn"); return; }
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    if (data) applyCloudSyncPayload(data, silent);
+    updateSyncStatusUI("Live", "ok");
+  } catch (err) {
+    updateSyncStatusUI("Error", "err");
+  }
+}
+
+function scheduleFirebasePush() {
+  const cfg = getFirebaseSyncConfig();
+  if (!cfg) return;
+  clearTimeout(fbPushTimer);
+  fbPushTimer = setTimeout(() => { pushToFirebaseNow(); }, 700);
+}
+
+function startFirebaseLiveListener() {
+  loadSyncInputsFromConfig();
+  const cfg = getFirebaseSyncConfig();
+  const url = cfg && buildFirebaseEndpoint(cfg);
+  if (fbEventSource) { fbEventSource.close(); fbEventSource = null; }
+  if (fbPollTimer) { clearInterval(fbPollTimer); fbPollTimer = null; }
+  if (!url) { updateSyncStatusUI("Off", "muted"); return; }
+
+  updateSyncStatusUI("Connecting", "warn");
+  if (window.EventSource) {
+    try {
+      fbEventSource = new EventSource(url);
+      fbEventSource.addEventListener("put", e => {
+        try {
+          const msg = JSON.parse(e.data);
+          if (msg && msg.path === "/" && msg.data) applyCloudSyncPayload(msg.data, false);
+          updateSyncStatusUI("Live", "ok");
+        } catch (_) {}
+      });
+      fbEventSource.onerror = () => {
+        updateSyncStatusUI(navigator.onLine ? "Polling" : "Offline", "warn");
+      };
+    } catch (_) {}
+  }
+  fbPollTimer = setInterval(() => {
+    if (navigator.onLine) pullFromFirebaseNow(false);
+  }, 15000);
+}
+
+window.addEventListener("online", () => {
+  if (getFirebaseSyncConfig()) { pushToFirebaseNow(); pullFromFirebaseNow(true); }
+});
+window.addEventListener("offline", () => {
+  if (getFirebaseSyncConfig()) updateSyncStatusUI("Offline", "warn");
+});
+
 initTheme();
+startFirebaseLiveListener();
 initSaleLines();
 initAllMultiLineForms();
 renderAll();
