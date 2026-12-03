@@ -499,7 +499,7 @@
   }
 
   @media print {
-    @page { size: A4 portrait; margin: 8mm; }
+    @page { size: A4 portrait; margin: 6mm; }
     html, body {
       width: 100% !important; height: auto !important; margin: 0 !important; padding: 0 !important;
       background: #ffffff !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important;
@@ -510,10 +510,17 @@
       margin: 0 !important; padding: 0 !important; background: #ffffff !important;
     }
     .erp-doc {
-      width: 100% !important; max-width: 100% !important; min-height: 262mm !important;
+      width: 100% !important; max-width: 100% !important; min-height: 0 !important; height: auto !important;
       display: flex !important; flex-direction: column !important; justify-content: space-between !important;
-      margin: 0 !important; box-sizing: border-box !important; page-break-inside: avoid;
+      margin: 0 !important; box-sizing: border-box !important; page-break-inside: avoid; break-inside: avoid;
+      font-size: 10.5px !important; line-height: 1.3 !important;
     }
+    .erp-company-header { padding: 7px 10px !important; }
+    .erp-cell { padding: 5px 8px !important; }
+    .erp-table th, .erp-table td { padding: 4px 5px !important; }
+    .erp-terms-box { padding: 4px 8px !important; font-size: 9.5px !important; }
+    .erp-sign-box { padding: 6px 10px !important; min-height: 50px !important; }
+    .erp-footer, .erp-sign-row { page-break-inside: avoid; break-inside: avoid; }
   }
 
 
@@ -751,8 +758,9 @@
             <div class="form-group"><label for="quoteValidTill">Valid Till (Optional)</label><input type="date" id="quoteValidTill" /></div>
             <div class="form-group"><label for="quoteTaxMode">GST Mode</label><select id="quoteTaxMode" onchange="recalcMultiSummary('quote')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="quoteLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote')">+ Add Row</button></div>
               <div class="summary-box" id="quoteSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -814,8 +822,9 @@
             <div class="form-group"><label for="soStatus">Status</label><select id="soStatus"><option value="Confirmed">Confirmed</option><option value="In Progress">In Progress</option></select></div>
             <div class="form-group"><label for="soTaxMode">GST Mode</label><select id="soTaxMode" onchange="recalcMultiSummary('so')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="soLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so')">+ Add Row</button></div>
               <div class="summary-box" id="soSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -875,8 +884,9 @@
             <div class="form-group"><label for="challanPurpose">Purpose</label><select id="challanPurpose"><option value="Delivery">Delivery</option><option value="For Approval">For Approval</option><option value="Sample / Dispatch">Sample / Dispatch</option></select></div>
             <div class="form-group"><label for="challanTaxMode">GST Mode</label><select id="challanTaxMode" onchange="recalcMultiSummary('challan')"><option value="none">No GST</option><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="challanLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan')">+ Add Row</button></div>
               <div class="summary-box" id="challanSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -966,11 +976,12 @@
               <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer;background:var(--surface-alt);padding:4px 8px;border:1px solid var(--border);border-radius:8px;"><input type="checkbox" id="itemPickerFilterToggle" onchange="toggleItemPickerCategoryFilter()" /> Category Filter</label>
               <select id="itemPickerCategorySelect" style="max-width:150px;padding:5px 8px;font-size:12px;display:none;" onchange="renderSaleCatalogSelects()"><option value="">All Categories</option></select>
               <input type="text" id="saleQuickSku" placeholder="Scan SKU / Barcode + Enter" style="max-width:210px;padding:6px 9px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddBySku('sale',this);}" />
-              <button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button>
+              
             </div>
           </div>
 
           <div id="saleLines"></div>
+          <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button></div>
 
           <div class="grid-2" style="margin-top:14px;">
             <div class="form-group">
@@ -1067,8 +1078,9 @@
             <div class="form-group"><label for="cnDate">Date</label><input type="date" id="cnDate" /></div>
             <div class="form-group"><label for="cnTaxMode">GST Mode</label><select id="cnTaxMode" onchange="recalcMultiSummary('cn')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Returned Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('cn')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Returned Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="cnLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('cn')">+ Add Row</button></div>
               <div class="summary-box" id="cnSummary"></div>
             </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="cnReason">Return Reason / Notes</label><input type="text" id="cnReason" placeholder="Defective, size exchange, or damaged in transit" /></div>
@@ -1314,8 +1326,9 @@
             <div class="form-group"><label for="purchaseTransport">Transport Name</label><input type="text" id="purchaseTransport" placeholder="Transporter" /></div>
             <div class="form-group"><label for="purchaseVehicle">Vehicle / LR No.</label><input type="text" id="purchaseVehicle" placeholder="Vehicle / LR No." /></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><label style="font-size:13px;font-weight:700;">Purchase Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><div style="display:flex;gap:6px;align-items:center;"><input type="text" id="purchaseQuickSku" placeholder="Scan SKU / Barcode + Enter" style="max-width:200px;padding:5px 8px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddBySku('purchase',this);}" /><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase')">+ Add Item</button></div></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><label style="font-size:13px;font-weight:700;">Purchase Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><div style="display:flex;gap:6px;align-items:center;"><input type="text" id="purchaseQuickSku" placeholder="Scan SKU / Barcode + Enter" style="max-width:200px;padding:5px 8px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddBySku('purchase',this);}" /></div></div>
               <div id="purchaseLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase')">+ Add Row</button></div>
               <div class="summary-box" id="purchaseSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1407,8 +1420,9 @@
             <div class="form-group"><label for="prDate">Date</label><input type="date" id="prDate" /></div>
             <div class="form-group"><label for="prTaxMode">GST Mode</label><select id="prTaxMode" onchange="recalcMultiSummary('pr')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="prLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr')">+ Add Row</button></div>
               <div class="summary-box" id="prSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1461,8 +1475,9 @@
             <div class="form-group"><label for="poStatus">Status</label><select id="poStatus"><option value="Draft">Draft</option><option value="Sent">Sent</option></select></div>
             <div class="form-group"><label for="poTaxMode">GST Mode</label><select id="poTaxMode" onchange="recalcMultiSummary('po')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
             <div style="grid-column:1 / -1;">
-              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po')">+ Add Item</button></div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="poLines"></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po')">+ Add Row</button></div>
               <div class="summary-box" id="poSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -3449,7 +3464,7 @@ function buildErpPrintDocument(payload) {
     ? rows.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(String(cell ?? "-"))}</td>`).join("")}</tr>`).join("")
     : `<tr><td colspan="${Math.max(1, columns.length)}" style="text-align:center;color:#64748b;">No items</td></tr>`;
 
-  const spacerHeight = Math.max(40, 210 - rows.length * 22);
+  const spacerHeight = Math.max(20, 105 - rows.length * 18);
   const spacerRowHtml = columns.length ? `<tr style="height:${spacerHeight}px;">${columns.map(() => `<td>&nbsp;</td>`).join("")}</tr>` : "";
 
   let totalRowHtml = "";
