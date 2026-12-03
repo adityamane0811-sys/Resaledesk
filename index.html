@@ -1,4 +1,4 @@
-
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2028,6 +2028,15 @@
             </div>
           </div>
 
+          <div class="form-group" style="grid-column:1 / -1;">
+            <label for="compSignFile">Authorised Signature Image (Auto-shown on all Invoices, Quotations, Orders, Challans &amp; Receipts)</label>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px;">
+              <span id="profileSignPreview"></span>
+              <input type="file" id="compSignFile" accept="image/*" style="max-width:280px;" onchange="handleCompanySignatureUpload(this)" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="removeCompanySignature()">Remove Signature</button>
+            </div>
+          </div>
+
           <div class="form-group" style="flex-direction:row;gap:8px;">
             <button type="submit" class="btn btn-success">Save Business Profile</button>
           </div>
@@ -2292,7 +2301,8 @@ const DEFAULT_PROFILE = {
   upiId: "",
   state: "27-Maharashtra",
   address: "",
-  logoDataUrl: ""
+  logoDataUrl: "",
+  signatureDataUrl: ""
 };
 
 const SAMPLE_DATA = {
@@ -2674,6 +2684,48 @@ function handleCompanyLogoUpload(input) {
   reader.readAsDataURL(file);
 }
 
+
+function getSignatureImgHtml(maxH = 44) {
+  const sig = state && state.profile && state.profile.signatureDataUrl;
+  if (!sig) return "";
+  return `<img src="${escapeAttr(sig)}" alt="Authorised Signature" style="max-height:${maxH}px;max-width:160px;object-fit:contain;display:block;" />`;
+}
+
+function handleCompanySignatureUpload(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 360, maxH = 120;
+      let w = img.width, h = img.height;
+      const scale = Math.min(1, maxW / w, maxH / h);
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+      state.profile.signatureDataUrl = canvas.toDataURL("image/png", 0.9);
+      saveState(); renderAll(); showToast("Authorised signature saved & synced");
+    };
+    img.onerror = () => {
+      state.profile.signatureDataUrl = String(reader.result || "");
+      saveState(); renderAll(); showToast("Authorised signature saved");
+    };
+    img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeCompanySignature() {
+  state.profile.signatureDataUrl = "";
+  const inp = document.getElementById("compSignFile");
+  if (inp) inp.value = "";
+  saveState(); renderAll(); showToast("Authorised signature removed");
+}
+
 function removeCompanyLogo() {
   state.profile.logoDataUrl = "";
   const inp = document.getElementById("compLogoFile");
@@ -2898,7 +2950,8 @@ document.getElementById("companyProfileForm").addEventListener("submit", e => {
     addressParts: compAddrParts,
     state: compAddrParts.state || "",
     address: combineSplitAddress(compAddrParts),
-    logoDataUrl: (state.profile && state.profile.logoDataUrl) || ""
+    logoDataUrl: (state.profile && state.profile.logoDataUrl) || "",
+    signatureDataUrl: (state.profile && state.profile.signatureDataUrl) || ""
   };
   const list = getCompaniesList().map(c => c.id === activeCompanyId ? { ...c, name: state.profile.name } : c);
   lsSet(COMPANIES_META_KEY, JSON.stringify(list));
@@ -3453,7 +3506,10 @@ function buildErpPrintDocument(payload) {
           </div>
           <div class="erp-sign-box">
             <div style="font-size:11px;font-weight:700;">For ${escapeHtml(p.name || "ResaleDesk")}:</div>
-            <div style="font-size:11px;font-weight:700;margin-top:24px;">Authorised Signatory</div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;margin-top:4px;">
+              ${p.signatureDataUrl ? `<img src="${escapeAttr(p.signatureDataUrl)}" alt="Authorised Signature" style="max-height:46px;max-width:160px;object-fit:contain;display:block;margin-bottom:2px;" />` : `<div style="height:24px;"></div>`}
+              <div style="font-size:11px;font-weight:700;">Authorised Signatory</div>
+            </div>
           </div>
         </div>
       </div>
@@ -5989,6 +6045,8 @@ function renderCompanyAndBrochure() {
   document.getElementById("compUpiId").value = p.upiId || "";
   fillSplitAddress("compAddr", p.addressParts, p.address);
   document.getElementById("profileLogoPreview").innerHTML = getBrandLogoHtml(56);
+  const signPrevEl = document.getElementById("profileSignPreview");
+  if (signPrevEl) signPrevEl.innerHTML = state.profile.signatureDataUrl ? `<img src="${escapeAttr(state.profile.signatureDataUrl)}" alt="Signature Preview" style="height:44px;max-width:150px;object-fit:contain;border:1px dashed var(--border);border-radius:6px;padding:3px;background:#fff;" />` : `<span style="font-size:12px;color:var(--muted);">No signature uploaded</span>`;
 
   document.getElementById("visitingCardBox").innerHTML = `
     <div class="vc-top">
@@ -6821,4 +6879,4 @@ initPinLock();
 </script>
 </body>
 </html>
-
+```
