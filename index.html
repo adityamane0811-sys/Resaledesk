@@ -1662,9 +1662,14 @@
           <div class="card-title" id="bankFormTitle">Add Bank Account</div>
           <form id="bankAccountForm" class="form-grid">
             <input type="hidden" id="editBankId" />
-            <div class="form-group"><label for="bankName">Account / Bank Name *</label><input type="text" id="bankName" required /></div>
-            <div class="form-group"><label for="bankAccNo">Account No.</label><input type="text" id="bankAccNo" /></div>
+            <div class="form-group"><label for="bankName">Bank Name *</label><input type="text" id="bankName" placeholder="e.g., State Bank of India" required /></div>
+            <div class="form-group"><label for="bankHolder">Account Holder Name</label><input type="text" id="bankHolder" placeholder="e.g., Ayodhya Enterprises" /></div>
+            <div class="form-group"><label for="bankAccNo">Account No.</label><input type="text" id="bankAccNo" placeholder="e.g., 12345678901" /></div>
+            <div class="form-group"><label for="bankIfsc">IFSC Code</label><input type="text" id="bankIfsc" placeholder="e.g., SBIN0001234" style="text-transform:uppercase;" /></div>
+            <div class="form-group"><label for="bankBranch">Branch Name</label><input type="text" id="bankBranch" placeholder="e.g., Alandi Branch" /></div>
+            <div class="form-group"><label for="bankUpi">Bank UPI ID (Optional)</label><input type="text" id="bankUpi" placeholder="e.g., business@sbi" /></div>
             <div class="form-group"><label for="bankOpening">Opening Balance (&#8377;)</label><input type="number" id="bankOpening" step="0.01" value="0" /></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="bankShowOnBill" checked /> Show on Bills &amp; Invoices</label></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveBankBtn">Save Bank</button>
               <button type="button" class="btn btn-secondary" id="cancelBankEditBtn" style="display:none;" onclick="resetBankForm()">Cancel</button>
@@ -1680,7 +1685,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Account</th><th>Account No.</th><th>Live Balance</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
+            <table><thead><tr><th>Bank &amp; Branch</th><th>A/c Holder &amp; No.</th><th>IFSC &amp; UPI</th><th>On Bill</th><th>Live Balance</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -3425,6 +3430,16 @@ function findPartyMasterByName(name) {
 let lastErpDocPayload = null;
 let activePrintCopyLabel = "ORIGINAL FOR RECIPIENT";
 
+function resolveBillBankDetails(payload) {
+  const banks = state.bankAccounts || [];
+  if (!banks.length) return null;
+  if (payload && payload.bankId) {
+    const exact = banks.find(b => b.id === payload.bankId);
+    if (exact) return exact;
+  }
+  return banks.find(b => b.showOnBill !== false) || banks[0];
+}
+
 function buildErpPrintDocument(payload) {
   lastErpDocPayload = payload;
   const {
@@ -3604,10 +3619,19 @@ function buildErpPrintDocument(payload) {
               <div class="erp-bottom-split">
                 <div style="border-right:1.5px solid #1e293b;display:flex;flex-direction:column;justify-content:space-between;">
                   <div>${taxTableHtml}</div>
-                  <div style="padding:5px 8px;border-top:1px solid #475569;font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
-                    <div><strong>Payment Mode:</strong> ${escapeHtml(paymentMode || "-")}</div>
-                    ${(p.upiId && grandTotal > 0) ? buildUpiQrBlockHtml(p.upiId, p.name || "ResaleDesk", balanceAmt > 0 ? balanceAmt : grandTotal, docNo) : ""}
-                  </div>
+                  ${(() => {
+                    const bnk = resolveBillBankDetails(payload);
+                    const bankHtml = bnk ? `<div style="padding:5px 8px;border-top:1px solid #475569;font-size:10.5px;background:#f8fafc;">
+                      <div style="font-weight:700;color:#334155;margin-bottom:2px;">Bank Details:</div>
+                      <div><strong>${escapeHtml(bnk.name)}</strong>${bnk.branch ? ` (${escapeHtml(bnk.branch)})` : ""}</div>
+                      <div>${bnk.holder ? `A/c Holder: <strong>${escapeHtml(bnk.holder)}</strong> &bull; ` : ""}A/c No: <strong>${escapeHtml(bnk.accNo || "-")}</strong>${bnk.ifsc ? ` &bull; IFSC: <strong>${escapeHtml(bnk.ifsc)}</strong>` : ""}${bnk.upi ? ` &bull; UPI: <strong>${escapeHtml(bnk.upi)}</strong>` : ""}</div>
+                    </div>` : "";
+                    const qrUpi = p.upiId || (bnk && bnk.upi) || "";
+                    return bankHtml + `<div style="padding:5px 8px;border-top:1px solid #475569;font-size:11px;display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                      <div><strong>Payment Mode:</strong> ${escapeHtml(paymentMode || "-")}</div>
+                      ${(qrUpi && grandTotal > 0) ? buildUpiQrBlockHtml(qrUpi, p.name || "ResaleDesk", balanceAmt > 0 ? balanceAmt : grandTotal, docNo) : ""}
+                    </div>`;
+                  })()}
                 </div>
                 <div>
                   ${rightSummaryHtml}
@@ -5752,9 +5776,41 @@ function renderExpenseTables() {
 }
 
 /* Cash & Bank */
-document.getElementById("bankAccountForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editBankId").value; const rec = { id: editId || ("bnk_" + Date.now()), name: document.getElementById("bankName").value.trim(), accNo: document.getElementById("bankAccNo").value.trim(), opening: parseFloat(document.getElementById("bankOpening").value) || 0 }; if (!rec.name) return; if (editId) { const idx = state.bankAccounts.findIndex(b => b.id === editId); if (idx !== -1) state.bankAccounts[idx] = rec; showToast("Bank account updated"); } else { state.bankAccounts.push(rec); showToast("Bank account added"); } saveState(); resetBankForm(); renderAll(); });
-function resetBankForm() { document.getElementById("editBankId").value = ""; document.getElementById("bankAccountForm").reset(); document.getElementById("bankOpening").value = 0; document.getElementById("bankFormTitle").textContent = "Add Bank Account"; document.getElementById("saveBankBtn").textContent = "Save Bank"; document.getElementById("cancelBankEditBtn").style.display = "none"; }
-function startEditBank(id) { const b = state.bankAccounts.find(x => x.id === id); if (!b) return; document.getElementById("editBankId").value = b.id; document.getElementById("bankName").value = b.name; document.getElementById("bankAccNo").value = b.accNo || ""; document.getElementById("bankOpening").value = b.opening || 0; document.getElementById("bankFormTitle").textContent = "Edit Bank Account"; document.getElementById("saveBankBtn").textContent = "Update Bank"; document.getElementById("cancelBankEditBtn").style.display = "inline-flex"; }
+document.getElementById("bankAccountForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const editId = document.getElementById("editBankId").value;
+  const rec = {
+    id: editId || ("bnk_" + Date.now()),
+    name: document.getElementById("bankName").value.trim(),
+    holder: document.getElementById("bankHolder").value.trim(),
+    accNo: document.getElementById("bankAccNo").value.trim(),
+    ifsc: document.getElementById("bankIfsc").value.trim().toUpperCase(),
+    branch: document.getElementById("bankBranch").value.trim(),
+    upi: document.getElementById("bankUpi").value.trim(),
+    opening: parseFloat(document.getElementById("bankOpening").value) || 0,
+    showOnBill: document.getElementById("bankShowOnBill").checked
+  };
+  if (!rec.name) return;
+  if (editId) { const idx = state.bankAccounts.findIndex(b => b.id === editId); if (idx !== -1) state.bankAccounts[idx] = rec; showToast("Bank account updated"); }
+  else { state.bankAccounts.push(rec); showToast("Bank account added"); }
+  saveState(); resetBankForm(); renderAll();
+});
+function resetBankForm() {
+  document.getElementById("editBankId").value = ""; document.getElementById("bankAccountForm").reset();
+  document.getElementById("bankOpening").value = 0; document.getElementById("bankShowOnBill").checked = true;
+  document.getElementById("bankFormTitle").textContent = "Add Bank Account"; document.getElementById("saveBankBtn").textContent = "Save Bank";
+  document.getElementById("cancelBankEditBtn").style.display = "none";
+}
+function startEditBank(id) {
+  const b = state.bankAccounts.find(x => x.id === id); if (!b) return;
+  document.getElementById("editBankId").value = b.id; document.getElementById("bankName").value = b.name || "";
+  document.getElementById("bankHolder").value = b.holder || ""; document.getElementById("bankAccNo").value = b.accNo || "";
+  document.getElementById("bankIfsc").value = b.ifsc || ""; document.getElementById("bankBranch").value = b.branch || "";
+  document.getElementById("bankUpi").value = b.upi || ""; document.getElementById("bankOpening").value = b.opening || 0;
+  document.getElementById("bankShowOnBill").checked = b.showOnBill !== false;
+  document.getElementById("bankFormTitle").textContent = "Edit Bank Account"; document.getElementById("saveBankBtn").textContent = "Update Bank";
+  document.getElementById("cancelBankEditBtn").style.display = "inline-flex";
+}
 function deleteBankAccount(id) { const b = state.bankAccounts.find(x => x.id === id); openWarningModal("Warning: Delete Bank Account", `Delete bank account "${b ? b.name : id}"?`, () => { state.bankAccounts = state.bankAccounts.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 document.getElementById("cashAdjustForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editCashAdjId").value; const docNo = resolveDocNo("cashAdjDocNo", editId, "CTX-", "cashTransfers"); if (!docNo) return; const rec = { id: docNo, type: document.getElementById("cashAdjType").value, bankId: document.getElementById("cashAdjBank").value, amount: parseFloat(document.getElementById("cashAdjAmount").value) || 0, date: document.getElementById("cashAdjDate").value || TODAY, note: document.getElementById("cashAdjNote").value.trim() }; if (rec.amount <= 0) return; if (editId) { const idx = state.cashTransfers.findIndex(x => x.id === editId); if (idx !== -1) state.cashTransfers[idx] = rec; showToast("Cash entry updated"); } else { state.cashTransfers.push(rec); showToast("Cash entry recorded"); } saveState(); resetCashAdjForm(); renderAll(); });
@@ -5775,7 +5831,7 @@ function deleteLoan(id) { openWarningModal("Warning: Delete Loan Account", "Dele
 
 function renderCashBank() {
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance(), loanTotal = state.loans.reduce((s, l) => s + Number(l.balance || 0), 0);
-  document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<tr><td><strong>${escapeHtml(b.name)}</strong></td><td>${escapeHtml(b.accNo || "-")}</td><td><strong>${fmtINR(getBankBalance(b.id))}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Bank Account: ${escapeAttr(b.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditBank('${b.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteBankAccount('${b.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">No bank accounts added.</td></tr>`;
+  document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<tr><td><strong>${escapeHtml(b.name)}</strong>${b.branch ? `<div style="font-size:11px;color:var(--muted);">Branch: ${escapeHtml(b.branch)}</div>` : ""}</td><td>${b.holder ? `<div style="font-weight:600;">${escapeHtml(b.holder)}</div>` : ""}<div style="font-size:12px;">A/c: ${escapeHtml(b.accNo || "-")}</div></td><td>${b.ifsc ? `<div>IFSC: <strong>${escapeHtml(b.ifsc)}</strong></div>` : ""}${b.upi ? `<div style="font-size:11px;color:var(--muted);">UPI: ${escapeHtml(b.upi)}</div>` : (!b.ifsc ? "-" : "")}</td><td><span class="badge ${b.showOnBill !== false ? "badge-ok" : "badge-low"}">${b.showOnBill !== false ? "Yes" : "No"}</span></td><td><strong>${fmtINR(getBankBalance(b.id))}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Bank Account: ${escapeAttr(b.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditBank('${b.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteBankAccount('${b.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No bank accounts added.</td></tr>`;
   document.getElementById("cashInHandStats").innerHTML = `<div class="stat-card"><div class="stat-label">Cash in Hand</div><div class="stat-value">${fmtINR(cashHand)}</div><div class="stat-note">Synced with cash bills, receipts, expenses &amp; transfers</div></div><div class="stat-card"><div class="stat-label">Total Bank Balance</div><div class="stat-value">${fmtINR(bankTotal)}</div><div class="stat-note">${state.bankAccounts.length} account(s)</div></div><div class="stat-card"><div class="stat-label">Loan Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(loanTotal)}</div><div class="stat-note">${state.loans.length} loan account(s)</div></div>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
   document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? [...state.cashTransfers].reverse().map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(b ? b.name : "-")}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
@@ -6043,7 +6099,7 @@ function exportRawDataCsv(key) {
   else if (key === "expenses") downloadRowsAsCsv([["ID", "Date", "Category", "Description", "Schedule", "Mode", "Amount"], ...state.expenses.map(e => [e.id, e.date, e.category, e.title, e.recurring || "none", describeMode(e.mode), e.amount])], "expenses");
   else if (key === "expenseCategories") downloadRowsAsCsv([["Category", "Type"], ...state.expenseCategories.map(c => [c.name, c.type || "Indirect"])], "expense_categories");
   else if (key === "expenseItems") downloadRowsAsCsv([["Name", "Default Rate"], ...state.expenseItems.map(x => [x.name, x.defaultRate || 0])], "expense_items");
-  else if (key === "bankAccounts") downloadRowsAsCsv([["Account", "Account No.", "Opening", "Live Balance"], ...state.bankAccounts.map(b => [b.name, b.accNo || "", b.opening || 0, getBankBalance(b.id)])], "bank_accounts");
+  else if (key === "bankAccounts") downloadRowsAsCsv([["Bank Name", "Account Holder", "Account No.", "IFSC", "Branch", "UPI ID", "Show on Bill", "Opening", "Live Balance"], ...state.bankAccounts.map(b => [b.name, b.holder || "", b.accNo || "", b.ifsc || "", b.branch || "", b.upi || "", b.showOnBill !== false ? "Yes" : "No", b.opening || 0, getBankBalance(b.id)])], "bank_accounts");
   else if (key === "cashTransfers") downloadRowsAsCsv([["Date", "Type", "Amount", "Note"], ...state.cashTransfers.map(c => [c.date, c.type, c.amount, c.note || ""])], "cash_transfers");
   else if (key === "cheques") downloadRowsAsCsv([["Cheque #", "Date", "Party", "Direction", "Amount", "Status"], ...state.cheques.map(c => [c.no, c.date, c.party, c.direction, c.amount, c.status])], "cheques");
   else if (key === "loans") downloadRowsAsCsv([["Loan", "Interest %", "Balance Due"], ...state.loans.map(l => [l.name, l.rate || 0, l.balance])], "loans");
@@ -6118,7 +6174,7 @@ function buildSaleErpHtml(b) {
     shipToName: b.shipToName, shipToAddress: b.shipToAddress, transportName: b.transportName, vehicleNo: b.vehicleNo,
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: b.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(b.lines || []) : [],
-    paymentMode: describeMode(b.mode), paidAmt: Number(b.paid || 0), balanceAmt: Number(b.due || 0),
+    bankId: (b.mode && b.mode.startsWith("bank:")) ? b.mode.slice(5) : (b.splitBankId || ""), paymentMode: describeMode(b.mode), paidAmt: Number(b.paid || 0), balanceAmt: Number(b.due || 0),
     summaryRows: sumRows, terms: b.terms, stdTerms: b.stdTerms
   });
 }
@@ -7038,8 +7094,7 @@ initAllMultiLineForms();
 renderAll();
 checkBackupReminder();
 initPinLock();
-</script
+</script>
 </body>
 </html>
-
 
