@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6659,17 +6660,24 @@ function disconnectFirebaseSync() {
 
 function buildCloudSyncPayload() {
   const companies = getCompaniesList();
+  const states = Object.fromEntries(companies.map(c => [c.id, loadCompanyState(c.id)]));
   return {
-    version: 6,
+    version: 7,
     updatedAt: Date.now(),
     deviceId: getLocalDeviceId(),
     activeCompanyId,
-    companies,
-    states: Object.fromEntries(companies.map(c => [c.id, loadCompanyState(c.id)]))
+    payloadJson: JSON.stringify({ companies, states })
   };
 }
 
-function applyCloudSyncPayload(data, silent = false, force = false) {
+function applyCloudSyncPayload(rawData, silent = false, force = false) {
+  let data = rawData;
+  if (rawData && typeof rawData.payloadJson === "string") {
+    try {
+      const inner = JSON.parse(rawData.payloadJson);
+      data = { ...rawData, companies: inner.companies, states: inner.states };
+    } catch (_) { return false; }
+  }
   if (!data || !data.states || !Array.isArray(data.companies) || !data.companies.length) return false;
   if (!force) {
     if (data.deviceId === getLocalDeviceId()) return false;
