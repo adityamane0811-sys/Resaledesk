@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2061,8 +2060,10 @@
           <button type="button" class="btn btn-primary" onclick="saveAndConnectFirebaseSync()">Save &amp; Connect Live Sync</button>
           <button type="button" class="btn btn-success btn-sm" onclick="pushToFirebaseNow()">Push Now (Upload)</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromFirebaseNow()">Pull Now (Download)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="testFirebaseConnection()">Test Connection</button>
           <button type="button" class="btn btn-danger btn-sm owner-only" onclick="disconnectFirebaseSync()">Disconnect</button>
         </div>
+        <div id="cloudSyncDebugMsg" style="font-size:12px;margin-bottom:10px;font-weight:600;"></div>
         <div style="background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:12px;color:var(--muted);line-height:1.5;">
           <strong>Quick Setup for GitHub Pages:</strong>
           1) Go to <em>console.firebase.google.com</em> &rarr; Create free project &rarr; <strong>Build &rarr; Realtime Database &rarr; Create Database</strong>.
@@ -6583,11 +6584,42 @@ function openCloudSyncSettings() {
 }
 
 function buildFirebaseEndpoint(cfg) {
-  const base = String(cfg.dbUrl || "").trim().replace(/\/+$/, "");
+  let base = String(cfg.dbUrl || "").trim();
+  try { base = new URL(base).origin; } catch (_) { base = base.replace(/\/+$/, ""); }
   const syncId = String(cfg.syncId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
   if (!base || !syncId) return null;
-  const authQ = cfg.auth ? `?auth=${encodeURIComponent(cfg.auth)}` : "";
+  const authQ = (cfg.auth && cfg.auth.trim()) ? `?auth=${encodeURIComponent(cfg.auth.trim())}` : "";
   return `${base}/resaledesk_stores/${encodeURIComponent(syncId)}.json${authQ}`;
+}
+
+function setSyncDebugMsg(msg, isErr = false) {
+  const el = document.getElementById("cloudSyncDebugMsg");
+  if (!el) return;
+  el.style.color = isErr ? "var(--danger)" : "var(--success)";
+  el.textContent = msg;
+}
+
+async function testFirebaseConnection() {
+  const dbUrl = (document.getElementById("fbDbUrl").value || "").trim();
+  const syncId = (document.getElementById("fbSyncId").value || "").trim();
+  const auth = (document.getElementById("fbAuthSecret").value || "").trim();
+  const url = buildFirebaseEndpoint({ dbUrl, syncId, auth });
+  if (!url) { setSyncDebugMsg("Enter a valid https:// Firebase Database URL and Store Sync ID.", true); return; }
+  setSyncDebugMsg("Testing connection to " + url.split("?")[0] + " ...", false);
+  try {
+    const res = await fetch(url);
+    const bodyText = await res.text();
+    if (!res.ok) {
+      let hint = "";
+      if (res.status === 401) hint = auth ? " (Check your Database Auth/Secret or clear it if Rules are public)" : " (Firebase Rules are blocking access—set .read & .write to true and click Publish)";
+      else if (res.status === 404) hint = " (Database URL not found—copy exact URL from Realtime Database -> Data tab)";
+      setSyncDebugMsg(`HTTP ${res.status}: ${bodyText}${hint}`, true);
+      return;
+    }
+    setSyncDebugMsg("Connected! Firebase responded HTTP 200 OK. You can now Push or Pull.", false);
+  } catch (err) {
+    setSyncDebugMsg("Network/CORS error: " + (err && err.message ? err.message : String(err)) + " (Check internet, ad-blocker, or URL)", true);
+  }
 }
 
 function loadSyncInputsFromConfig() {
@@ -6678,11 +6710,17 @@ async function pushToFirebaseNow() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status} ${errTxt}`);
+    }
     updateSyncStatusUI("Live", "ok");
+    setSyncDebugMsg("Last synced at " + new Date().toLocaleTimeString(), false);
   } catch (err) {
     updateSyncStatusUI("Error", "err");
-    showToast("Cloud sync push failed—check Firebase rules/URL");
+    const msg = err && err.message ? err.message : "Unknown error";
+    setSyncDebugMsg("Push failed: " + msg, true);
+    showToast("Push failed: " + msg);
   }
 }
 
