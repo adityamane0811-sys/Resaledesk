@@ -6481,6 +6481,22 @@ function checkBackupReminder() {
 }
 function dismissBackupBanner() { lsSet(LAST_BACKUP_KEY, String(Date.now())); const banner = document.getElementById("backupReminderBanner"); if (banner) banner.style.display = "none"; }
 
+
+let suppressNextContextMenuUntil = 0;
+document.addEventListener("mousedown", e => {
+  if (e.buttons === 3 && !document.body.classList.contains("locked")) {
+    e.preventDefault();
+    suppressNextContextMenuUntil = Date.now() + 500;
+    if (navHubBackdrop.classList.contains("open")) closeDrawer();
+    else openDrawer();
+  }
+});
+document.addEventListener("contextmenu", e => {
+  if (Date.now() < suppressNextContextMenuUntil) {
+    e.preventDefault();
+  }
+});
+
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (warningBackdrop.classList.contains("open")) { closeWarningModal(); return; }
