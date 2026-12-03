@@ -579,15 +579,23 @@
 
   .doc-no-wrap {
     display: flex;
-    gap: 6px;
+    gap: 5px;
     align-items: center;
   }
   .doc-no-wrap select.doc-mode-sel {
-    width: 86px;
+    width: 78px;
     flex-shrink: 0;
     font-size: 12px;
     font-weight: 700;
-    padding: 9px 6px;
+    padding: 9px 5px;
+    background: var(--surface-alt);
+  }
+  .doc-no-wrap input.doc-prefix-inp {
+    width: 82px;
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 9px 7px;
     background: var(--surface-alt);
   }
   .doc-no-wrap input[readonly] {
@@ -595,99 +603,139 @@
     font-weight: 700;
     color: var(--primary-dark);
   }
+  .split-addr-box {
+    grid-column: 1 / -1;
+    background: var(--surface-alt);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .split-addr-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+  }
 
-  /* Industrial ERP Print Format */
+  /* Industrial ERP Print Format (Vyapar / Tally Standard) */
   .erp-doc {
-    border: 1.5px solid #0f172a;
+    border: 1.5px solid #1e293b;
     background: #ffffff;
     color: #0f172a;
     font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 11.5px;
+    line-height: 1.38;
     max-width: 820px;
     margin: 0 auto;
-  }
-  .erp-banner {
-    background: #0f172a;
-    color: #ffffff;
-    padding: 8px 14px;
     display: flex;
-    justify-content: space-between;
-    align-items: center;
+    flex-direction: column;
   }
-  .erp-banner-title { font-size: 15px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
-  .erp-banner-sub { font-size: 11px; opacity: 0.85; }
+  .erp-top-titlebar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 6px 12px;
+    border-bottom: 1.5px solid #1e293b;
+    background: #ffffff;
+  }
+  .erp-banner-title { font-size: 16px; font-weight: 800; text-align: center; color: #334155; }
+  .erp-banner-sub { font-size: 10.5px; font-weight: 700; color: #475569; text-align: right; text-transform: uppercase; letter-spacing: 0.03em; }
+  .erp-company-header {
+    padding: 10px 12px;
+    border-bottom: 1.5px solid #1e293b;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .erp-company-name { font-size: 16px; font-weight: 800; color: #0f172a; }
+  .erp-company-meta-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px 16px;
+    margin-top: 3px;
+    font-size: 11px;
+  }
   .erp-grid-2 {
     display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    border-bottom: 1px solid #94a3b8;
+    grid-template-columns: 1fr 1fr;
+    border-bottom: 1.5px solid #1e293b;
   }
-  .erp-cell { padding: 10px 14px; }
-  .erp-cell + .erp-cell { border-left: 1px solid #94a3b8; }
-  .erp-company-row { display: flex; align-items: flex-start; gap: 10px; }
-  .erp-company-name { font-size: 16px; font-weight: 800; text-transform: uppercase; color: #0f172a; }
-  .erp-party-band {
-    padding: 9px 14px;
-    border-bottom: 1px solid #94a3b8;
-    background: #f8fafc;
-  }
-  .erp-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .erp-cell { padding: 7px 10px; }
+  .erp-cell + .erp-cell { border-left: 1.5px solid #1e293b; }
+  .erp-subhead { font-size: 11px; font-weight: 700; color: #334155; border-bottom: 1px solid #94a3b8; padding: 3px 10px; background: #f8fafc; }
+  .erp-table { width: 100%; border-collapse: collapse; font-size: 11px; }
   .erp-table th {
-    background: #e2e8f0;
+    background: #f1f5f9;
     color: #0f172a;
     font-weight: 700;
-    border: 1px solid #94a3b8;
-    padding: 7px 8px;
+    border: 1px solid #334155;
+    padding: 5px 6px;
     text-align: left;
   }
   .erp-table td {
-    border: 1px solid #cbd5e1;
-    padding: 7px 8px;
+    border-left: 1px solid #334155;
+    border-right: 1px solid #334155;
+    border-bottom: 1px solid #cbd5e1;
+    padding: 5px 6px;
     vertical-align: top;
   }
-  .erp-bottom-grid {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr;
-    border-top: 1px solid #94a3b8;
+  .erp-table tr.erp-total-row td {
+    border-top: 1.5px solid #1e293b;
+    border-bottom: 1.5px solid #1e293b;
+    font-weight: 800;
+    background: #f8fafc;
   }
+  .erp-bottom-split {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    border-top: 1.5px solid #1e293b;
+  }
+  .erp-tax-table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+  .erp-tax-table th, .erp-tax-table td {
+    border: 1px solid #475569;
+    padding: 4px 5px;
+    text-align: right;
+  }
+  .erp-tax-table th:first-child, .erp-tax-table td:first-child { text-align: left; }
+  .erp-tax-table th { background: #f1f5f9; font-weight: 700; text-align: center; }
   .erp-sum-row {
     display: flex;
     justify-content: space-between;
-    padding: 4px 0;
-    border-bottom: 1px dashed #e2e8f0;
+    padding: 3px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 11px;
   }
   .erp-sum-row.total {
-    border-top: 1.5px solid #0f172a;
-    border-bottom: 1.5px solid #0f172a;
+    background: #f1f5f9;
+    border-top: 1.5px solid #1e293b;
+    border-bottom: 1.5px solid #1e293b;
     font-weight: 800;
-    font-size: 14px;
-    padding: 6px 0;
-    margin-top: 4px;
+    font-size: 12.5px;
+    padding: 5px 8px;
+  }
+  .erp-terms-box {
+    padding: 6px 10px;
+    border-top: 1px solid #475569;
     background: #f8fafc;
+    font-size: 10.5px;
+    color: #334155;
   }
   .erp-sign-row {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    border-top: 1px solid #94a3b8;
+    border-top: 1.5px solid #1e293b;
   }
   .erp-sign-box {
-    padding: 14px;
-    min-height: 76px;
+    padding: 10px 12px;
+    min-height: 68px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
   }
-  .erp-sign-box + .erp-sign-box { border-left: 1px solid #94a3b8; text-align: right; }
-
-  .erp-body { flex: 1 1 auto; }
+  .erp-sign-box + .erp-sign-box { border-left: 1.5px solid #1e293b; text-align: right; }
+  .erp-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+  .erp-table-wrap { flex: 1 1 auto; display: flex; flex-direction: column; }
   .erp-footer { margin-top: auto; }
-  .erp-terms-box {
-    padding: 8px 14px;
-    border-top: 1px solid #94a3b8;
-    background: #f8fafc;
-    font-size: 11px;
-    color: #334155;
-  }
 
   @media print {
     @page { size: A4 portrait; margin: 8mm; }
@@ -895,19 +943,17 @@
           <div class="card-title" id="quoteFormTitle">Create Quotation</div>
           <form id="quoteForm" class="form-grid">
             <input type="hidden" id="editQuoteId" />
-            <div class="form-group"><label for="quoteDocNo">Quotation No.</label><div class="doc-no-wrap"><select id="quoteDocMode" class="doc-mode-sel" onchange="onDocModeChange('quoteDocNo','quoteDocMode','QT-','quotations')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="quoteDocNo" readonly required /></div></div>
-            <div class="form-group">
-              <label for="quoteCustomer">Customer Name *</label>
-              <input type="text" id="quoteCustomer" placeholder="e.g., Priya Verma" list="customerSuggestions" required />
-              <datalist id="customerSuggestions"></datalist>
-            </div>
+            <div class="form-group"><label for="quoteDocNo">Quotation No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="quoteDocMode" class="doc-mode-sel" onchange="onDocModeChange('quoteDocNo','quoteDocMode','quoteDocPrefix','quotations')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="quoteDocPrefix" class="doc-prefix-inp" value="QT-" placeholder="Prefix" oninput="onDocPrefixChange('quoteDocNo','quoteDocMode','quoteDocPrefix','quotations')" /><input type="text" id="quoteDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="quoteCustomer">Customer Name *</label><input type="text" id="quoteCustomer" placeholder="e.g., Priya Verma" list="customerSuggestions" required /><datalist id="customerSuggestions"></datalist></div>
             <div class="form-group"><label for="quotePhone">Phone (Optional)</label><input type="tel" id="quotePhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="quoteDate">Date</label><input type="date" id="quoteDate" /></div>
             <div class="form-group"><label for="quoteValidTill">Valid Till (Optional)</label><input type="date" id="quoteValidTill" /></div>
-            <div class="form-group"><label for="quoteItemSelect">Select Item *</label><select id="quoteItemSelect" required></select></div>
-            <div class="form-group"><label for="quoteQty">Qty *</label><input type="number" id="quoteQty" min="1" step="1" value="1" required /></div>
-            <div class="form-group"><label for="quoteRate">Quoted Rate (&#8377;) *</label><input type="number" id="quoteRate" min="0" step="0.01" required /></div>
-            <div class="form-group"><label for="quoteGstRate">GST %</label><input type="number" id="quoteGstRate" min="0" max="28" step="0.1" value="0" /></div>
+            <div class="form-group"><label for="quoteTaxMode">GST Mode</label><select id="quoteTaxMode" onchange="recalcMultiSummary('quote')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote')">+ Add Item</button></div>
+              <div id="quoteLines"></div>
+              <div class="summary-box" id="quoteSummary"></div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="quoteNotes">Notes (Optional)</label><input type="text" id="quoteNotes" placeholder="Additional remarks" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="quoteTerms">Terms & Conditions</label><textarea id="quoteTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
@@ -941,15 +987,18 @@
           <div class="card-title" id="soFormTitle">Create Sale Order</div>
           <form id="saleOrderForm" class="form-grid">
             <input type="hidden" id="editSoId" />
-            <div class="form-group"><label for="soDocNo">Sale Order No.</label><div class="doc-no-wrap"><select id="soDocMode" class="doc-mode-sel" onchange="onDocModeChange('soDocNo','soDocMode','SO-','saleOrders')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="soDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="soDocNo">Sale Order No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="soDocMode" class="doc-mode-sel" onchange="onDocModeChange('soDocNo','soDocMode','soDocPrefix','saleOrders')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="soDocPrefix" class="doc-prefix-inp" value="SO-" placeholder="Prefix" oninput="onDocPrefixChange('soDocNo','soDocMode','soDocPrefix','saleOrders')" /><input type="text" id="soDocNo" readonly required /></div></div>
             <div class="form-group"><label for="soCustomer">Customer Name *</label><input type="text" id="soCustomer" placeholder="e.g., Siddharth Joshi" list="customerSuggestions" required /></div>
             <div class="form-group"><label for="soPhone">Phone (Optional)</label><input type="tel" id="soPhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="soDate">Order Date</label><input type="date" id="soDate" /></div>
             <div class="form-group"><label for="soDeliveryDate">Delivery Date (Optional)</label><input type="date" id="soDeliveryDate" /></div>
-            <div class="form-group"><label for="soItemSelect">Select Item *</label><select id="soItemSelect" required></select></div>
-            <div class="form-group"><label for="soQty">Order Qty *</label><input type="number" id="soQty" min="1" step="1" value="1" required /></div>
-            <div class="form-group"><label for="soRate">Order Rate (&#8377;) *</label><input type="number" id="soRate" min="0" step="0.01" required /></div>
             <div class="form-group"><label for="soStatus">Status</label><select id="soStatus"><option value="Confirmed">Confirmed</option><option value="In Progress">In Progress</option></select></div>
+            <div class="form-group"><label for="soTaxMode">GST Mode</label><select id="soTaxMode" onchange="recalcMultiSummary('so')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so')">+ Add Item</button></div>
+              <div id="soLines"></div>
+              <div class="summary-box" id="soSummary"></div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="soNotes">Notes (Optional)</label><input type="text" id="soNotes" placeholder="Dispatch or packaging instructions" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="soTerms">Terms & Conditions</label><textarea id="soTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
@@ -983,15 +1032,31 @@
           <div class="card-title" id="challanFormTitle">Create Delivery Challan</div>
           <form id="challanForm" class="form-grid">
             <input type="hidden" id="editChallanId" />
-            <div class="form-group"><label for="challanDocNo">Challan No.</label><div class="doc-no-wrap"><select id="challanDocMode" class="doc-mode-sel" onchange="onDocModeChange('challanDocNo','challanDocMode','DC-','challans')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="challanDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="challanDocNo">Challan No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="challanDocMode" class="doc-mode-sel" onchange="onDocModeChange('challanDocNo','challanDocMode','challanDocPrefix','challans')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="challanDocPrefix" class="doc-prefix-inp" value="DC-" placeholder="Prefix" oninput="onDocPrefixChange('challanDocNo','challanDocMode','challanDocPrefix','challans')" /><input type="text" id="challanDocNo" readonly required /></div></div>
             <div class="form-group"><label for="challanCustomer">Customer / Recipient *</label><input type="text" id="challanCustomer" placeholder="e.g., Apex Traders" list="customerSuggestions" required /></div>
             <div class="form-group"><label for="challanPhone">Phone (Optional)</label><input type="tel" id="challanPhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="challanDate">Date</label><input type="date" id="challanDate" /></div>
             <div class="form-group"><label for="challanPurpose">Purpose</label><select id="challanPurpose"><option value="Delivery">Delivery</option><option value="For Approval">For Approval</option><option value="Sample / Dispatch">Sample / Dispatch</option></select></div>
-            <div class="form-group"><label for="challanItemSelect">Select Item *</label><select id="challanItemSelect" required></select></div>
-            <div class="form-group"><label for="challanQty">Qty *</label><input type="number" id="challanQty" min="1" step="1" value="1" required /></div>
-            <div class="form-group"><label for="challanRate">Rate (&#8377;) *</label><input type="number" id="challanRate" min="0" step="0.01" required /></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="challanAddress">Delivery Address / Vehicle Note (Optional)</label><input type="text" id="challanAddress" placeholder="Delivery address or transport details" /></div>
+            <div class="form-group"><label for="challanTaxMode">GST Mode</label><select id="challanTaxMode" onchange="recalcMultiSummary('challan')"><option value="none">No GST</option><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option></select></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan')">+ Add Item</button></div>
+              <div id="challanLines"></div>
+              <div class="summary-box" id="challanSummary"></div>
+            </div>
+            <div class="split-addr-box">
+              <label style="font-size:12px;font-weight:700;">Delivery Address (Sequenced / Split)</label>
+              <div class="split-addr-grid">
+                <input type="text" id="challanAddrLine1" placeholder="Plot / Shop / Building" />
+                <input type="text" id="challanAddrLocality" placeholder="Locality / Road" />
+                <input type="text" id="challanAddrCity" placeholder="Village / City" />
+                <input type="text" id="challanAddrTaluka" placeholder="Taluka" />
+                <input type="text" id="challanAddrDistrict" placeholder="District" />
+                <input type="text" id="challanAddrState" placeholder="State (e.g. 27-Maharashtra)" />
+                <input type="text" id="challanAddrPin" placeholder="PIN Code" />
+              </div>
+            </div>
+            <div class="form-group"><label for="challanTransport">Transport Name</label><input type="text" id="challanTransport" placeholder="Transporter / Courier" /></div>
+            <div class="form-group"><label for="challanVehicle">Vehicle / LR No.</label><input type="text" id="challanVehicle" placeholder="MH12AB1234 / LR-90" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="challanTerms">Terms & Conditions</label><textarea id="challanTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveChallanBtn">Save Challan</button>
@@ -1024,12 +1089,14 @@
           <div class="card-title" id="saleInvoiceFormTitle">Create Sale Invoice</div>
           <input type="hidden" id="editSaleId" />
           <div class="form-grid" style="margin-bottom:14px;">
-            <div class="form-group"><label for="saleDocNo">Invoice No.</label><div class="doc-no-wrap"><select id="saleDocMode" class="doc-mode-sel" onchange="onDocModeChange('saleDocNo','saleDocMode','BILL-','sales')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="saleDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="saleDocNo">Invoice No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="saleDocMode" class="doc-mode-sel" onchange="onDocModeChange('saleDocNo','saleDocMode','saleDocPrefix','sales')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="saleDocPrefix" class="doc-prefix-inp" value="BILL-" placeholder="Prefix" oninput="onDocPrefixChange('saleDocNo','saleDocMode','saleDocPrefix','sales')" /><input type="text" id="saleDocNo" readonly required /></div></div>
             <div class="form-group"><label for="saleCustomer">Customer Name</label><input type="text" id="saleCustomer" placeholder="Walk-in Customer" list="customerSuggestions" /></div>
             <div class="form-group"><label for="salePhone">Phone (Optional)</label><input type="tel" id="salePhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="saleDate">Date</label><input type="date" id="saleDate" /></div>
             <div class="form-group"><label for="salePaymentMode">Payment Mode</label><select id="salePaymentMode" onchange="onSalePaymentModeChange()"></select></div>
             <div class="form-group"><label for="saleTaxMode">Billing Tax Mode</label><select id="saleTaxMode" onchange="recalcSaleSummary()"><option value="none">No GST (Non-GST Bill)</option><option value="add">Add GST on Rate (+GST)</option><option value="inclusive">Rate Includes GST</option></select></div>
+            <div class="form-group"><label for="saleTransport">Transport Name (Optional)</label><input type="text" id="saleTransport" placeholder="Transporter / Courier" /></div>
+            <div class="form-group"><label for="saleVehicle">Vehicle / LR No. (Optional)</label><input type="text" id="saleVehicle" placeholder="MH12AB1234" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="saleSerials">Serial Numbers / IMEI (Optional, comma separated)</label><input type="text" id="saleSerials" placeholder="e.g., SN-1001, SN-1002" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="saleTerms">Terms & Conditions</label><textarea id="saleTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
           </div>
@@ -1081,7 +1148,7 @@
           <div class="card-title" id="payInFormTitle">Record Payment In (Against Party Invoice)</div>
           <form id="paymentInForm" class="form-grid">
             <input type="hidden" id="editPayInId" />
-            <div class="form-group"><label for="payInDocNo">Receipt No.</label><div class="doc-no-wrap"><select id="payInDocMode" class="doc-mode-sel" onchange="onDocModeChange('payInDocNo','payInDocMode','PIN-','paymentIns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payInDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="payInDocNo">Receipt No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payInDocMode" class="doc-mode-sel" onchange="onDocModeChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payInDocPrefix" class="doc-prefix-inp" value="PIN-" placeholder="Prefix" oninput="onDocPrefixChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')" /><input type="text" id="payInDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payInParty">Select Party / Customer *</label><select id="payInParty" onchange="onPayInPartyChange()" required></select></div>
             <div class="form-group"><label for="payInInvoiceSelect">Against Invoice *</label><select id="payInInvoiceSelect" onchange="onPayInInvoiceChange()" required></select></div>
             <div class="form-group"><label for="payInAmount">Amount Received (&#8377;) *</label><input type="number" id="payInAmount" min="0.01" step="0.01" required /></div>
@@ -1285,14 +1352,19 @@
           <div class="card-title" id="purchaseFormTitle">Record Purchase Bill</div>
           <form id="purchaseForm" class="form-grid">
             <input type="hidden" id="editPurchaseId" />
-            <div class="form-group"><label for="purchaseDocNo">Purchase Bill No.</label><div class="doc-no-wrap"><select id="purchaseDocMode" class="doc-mode-sel" onchange="onDocModeChange('purchaseDocNo','purchaseDocMode','PUR-','purchases')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="purchaseDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="purchaseItemSelect">Product *</label><select id="purchaseItemSelect" required></select></div>
-            <div class="form-group"><label for="purchaseQty">Qty *</label><input type="number" id="purchaseQty" min="1" step="1" value="1" required /></div>
-            <div class="form-group"><label for="purchaseBuyPrice">Buy Price (&#8377;) *</label><input type="number" id="purchaseBuyPrice" min="0" step="0.01" required /></div>
+            <div class="form-group"><label for="purchaseDocNo">Purchase Bill No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="purchaseDocMode" class="doc-mode-sel" onchange="onDocModeChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="purchaseDocPrefix" class="doc-prefix-inp" value="PUR-" placeholder="Prefix" oninput="onDocPrefixChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')" /><input type="text" id="purchaseDocNo" readonly required /></div></div>
             <div class="form-group"><label for="purchaseSupplier">Supplier Name *</label><input type="text" id="purchaseSupplier" list="supplierSuggestions" required /><datalist id="supplierSuggestions"></datalist></div>
-            <div class="form-group"><label for="purchasePaidNow">Paid Now (&#8377;)</label><input type="number" id="purchasePaidNow" min="0" step="0.01" value="0" /></div>
-            <div class="form-group"><label for="purchaseMode">Payment Account</label><select id="purchaseMode"></select></div>
             <div class="form-group"><label for="purchaseDate">Date</label><input type="date" id="purchaseDate" /></div>
+            <div class="form-group"><label for="purchaseMode">Payment Account</label><select id="purchaseMode"></select></div>
+            <div class="form-group"><label for="purchaseTaxMode">GST Mode</label><select id="purchaseTaxMode" onchange="recalcMultiSummary('purchase')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label for="purchasePaidNow">Paid Now (&#8377;)</label><input type="number" id="purchasePaidNow" min="0" step="0.01" value="0" oninput="recalcMultiSummary('purchase')" /></div>
+            <div class="form-group"><label for="purchaseTransport">Transport Name</label><input type="text" id="purchaseTransport" placeholder="Transporter" /></div>
+            <div class="form-group"><label for="purchaseVehicle">Vehicle / LR No.</label><input type="text" id="purchaseVehicle" placeholder="Vehicle / LR No." /></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase')">+ Add Item</button></div>
+              <div id="purchaseLines"></div>
+              <div class="summary-box" id="purchaseSummary"></div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="purchaseTerms">Terms & Conditions</label><textarea id="purchaseTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="savePurchaseBtn">Save Purchase</button>
@@ -1320,7 +1392,7 @@
           <div class="card-title" id="payOutFormTitle">Record Payment Out (Against Purchase Bill)</div>
           <form id="paymentOutForm" class="form-grid">
             <input type="hidden" id="editPayOutId" />
-            <div class="form-group"><label for="payOutDocNo">Voucher No.</label><div class="doc-no-wrap"><select id="payOutDocMode" class="doc-mode-sel" onchange="onDocModeChange('payOutDocNo','payOutDocMode','POUT-','paymentOuts')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payOutDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="payOutDocNo">Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payOutDocMode" class="doc-mode-sel" onchange="onDocModeChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payOutDocPrefix" class="doc-prefix-inp" value="POUT-" placeholder="Prefix" oninput="onDocPrefixChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')" /><input type="text" id="payOutDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payOutSupplier">Select Supplier *</label><select id="payOutSupplier" onchange="onPayOutSupplierChange()" required></select></div>
             <div class="form-group"><label for="payOutBillSelect">Against Purchase Bill *</label><select id="payOutBillSelect" onchange="onPayOutBillChange()" required></select></div>
             <div class="form-group"><label for="payOutAmount">Amount Paid (&#8377;) *</label><input type="number" id="payOutAmount" min="0.01" step="0.01" required /></div>
@@ -1357,12 +1429,15 @@
           <div class="card-title" id="prFormTitle">Record Purchase Return</div>
           <form id="purchaseReturnForm" class="form-grid">
             <input type="hidden" id="editPrId" />
-            <div class="form-group"><label for="prDocNo">Return No.</label><div class="doc-no-wrap"><select id="prDocMode" class="doc-mode-sel" onchange="onDocModeChange('prDocNo','prDocMode','PRET-','purchaseReturns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="prDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="prItemSelect">Product *</label><select id="prItemSelect" required></select></div>
-            <div class="form-group"><label for="prQty">Return Qty *</label><input type="number" id="prQty" min="1" step="1" value="1" required /></div>
-            <div class="form-group"><label for="prRate">Return Rate (&#8377;) *</label><input type="number" id="prRate" min="0" step="0.01" required /></div>
+            <div class="form-group"><label for="prDocNo">Return No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="prDocMode" class="doc-mode-sel" onchange="onDocModeChange('prDocNo','prDocMode','prDocPrefix','purchaseReturns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="prDocPrefix" class="doc-prefix-inp" value="PRET-" placeholder="Prefix" oninput="onDocPrefixChange('prDocNo','prDocMode','prDocPrefix','purchaseReturns')" /><input type="text" id="prDocNo" readonly required /></div></div>
             <div class="form-group"><label for="prSupplier">Supplier Name *</label><input type="text" id="prSupplier" list="supplierSuggestions" required /></div>
             <div class="form-group"><label for="prDate">Date</label><input type="date" id="prDate" /></div>
+            <div class="form-group"><label for="prTaxMode">GST Mode</label><select id="prTaxMode" onchange="recalcMultiSummary('pr')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr')">+ Add Item</button></div>
+              <div id="prLines"></div>
+              <div class="summary-box" id="prSummary"></div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="prTerms">Terms & Conditions</label><textarea id="prTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-danger" id="savePrBtn">Save Return</button>
@@ -1389,13 +1464,16 @@
           <div class="card-title" id="poFormTitle">Create Purchase Order</div>
           <form id="poForm" class="form-grid">
             <input type="hidden" id="editPoId" />
-            <div class="form-group"><label for="poDocNo">PO No.</label><div class="doc-no-wrap"><select id="poDocMode" class="doc-mode-sel" onchange="onDocModeChange('poDocNo','poDocMode','PO-','purchaseOrders')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="poDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="poDocNo">PO No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="poDocMode" class="doc-mode-sel" onchange="onDocModeChange('poDocNo','poDocMode','poDocPrefix','purchaseOrders')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="poDocPrefix" class="doc-prefix-inp" value="PO-" placeholder="Prefix" oninput="onDocPrefixChange('poDocNo','poDocMode','poDocPrefix','purchaseOrders')" /><input type="text" id="poDocNo" readonly required /></div></div>
             <div class="form-group"><label for="poSupplier">Supplier Name *</label><input type="text" id="poSupplier" list="supplierSuggestions" required /></div>
             <div class="form-group"><label for="poDate">Order Date</label><input type="date" id="poDate" /></div>
-            <div class="form-group"><label for="poItemSelect">Product *</label><select id="poItemSelect" required></select></div>
-            <div class="form-group"><label for="poQty">Order Qty *</label><input type="number" id="poQty" min="1" step="1" value="5" required /></div>
-            <div class="form-group"><label for="poRate">Expected Buy Rate (&#8377;) *</label><input type="number" id="poRate" min="0" step="0.01" required /></div>
             <div class="form-group"><label for="poStatus">Status</label><select id="poStatus"><option value="Draft">Draft</option><option value="Sent">Sent</option></select></div>
+            <div class="form-group"><label for="poTaxMode">GST Mode</label><select id="poTaxMode" onchange="recalcMultiSummary('po')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po')">+ Add Item</button></div>
+              <div id="poLines"></div>
+              <div class="summary-box" id="poSummary"></div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="poNotes">Notes</label><input type="text" id="poNotes" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="poTerms">Terms & Conditions</label><textarea id="poTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
@@ -1443,7 +1521,7 @@
           <div class="card-title" id="expFormTitle">Record Expense</div>
           <form id="expenseForm" class="form-grid">
             <input type="hidden" id="editExpId" />
-            <div class="form-group"><label for="expDocNo">Expense Voucher No.</label><div class="doc-no-wrap"><select id="expDocMode" class="doc-mode-sel" onchange="onDocModeChange('expDocNo','expDocMode','EXP-','expenses')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="expDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="expDocNo">Expense Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="expDocMode" class="doc-mode-sel" onchange="onDocModeChange('expDocNo','expDocMode','expDocPrefix','expenses')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="expDocPrefix" class="doc-prefix-inp" value="EXP-" placeholder="Prefix" oninput="onDocPrefixChange('expDocNo','expDocMode','expDocPrefix','expenses')" /><input type="text" id="expDocNo" readonly required /></div></div>
             <div class="form-group"><label for="expCategory">Expense Category *</label><select id="expCategory" required></select></div>
             <div class="form-group"><label for="expItemSelect">Expense Item</label><select id="expItemSelect" onchange="onExpenseItemSelect()"></select></div>
             <div class="form-group"><label for="expTitle">Description *</label><input type="text" id="expTitle" required /></div>
@@ -1580,7 +1658,7 @@
           <div class="card-title" id="cashAdjFormTitle">Cash Adjustment</div>
           <form id="cashAdjustForm" class="form-grid">
             <input type="hidden" id="editCashAdjId" />
-            <div class="form-group"><label for="cashAdjDocNo">Transfer Voucher No.</label><div class="doc-no-wrap"><select id="cashAdjDocMode" class="doc-mode-sel" onchange="onDocModeChange('cashAdjDocNo','cashAdjDocMode','CTX-','cashTransfers')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="cashAdjDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="cashAdjDocNo">Transfer Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="cashAdjDocMode" class="doc-mode-sel" onchange="onDocModeChange('cashAdjDocNo','cashAdjDocMode','cashAdjDocPrefix','cashTransfers')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="cashAdjDocPrefix" class="doc-prefix-inp" value="CTX-" placeholder="Prefix" oninput="onDocPrefixChange('cashAdjDocNo','cashAdjDocMode','cashAdjDocPrefix','cashTransfers')" /><input type="text" id="cashAdjDocNo" readonly required /></div></div>
             <div class="form-group"><label for="cashAdjType">Entry Type</label><select id="cashAdjType"><option value="deposit_bank">Deposit Cash to Bank</option><option value="withdraw_bank">Withdraw Cash from Bank</option><option value="cash_in">Add Cash to Drawer</option><option value="cash_out">Remove Cash from Drawer</option></select></div>
             <div class="form-group"><label for="cashAdjBank">Bank Account</label><select id="cashAdjBank"></select></div>
             <div class="form-group"><label for="cashAdjAmount">Amount (&#8377;) *</label><input type="number" id="cashAdjAmount" min="0.01" step="0.01" required /></div>
@@ -1611,7 +1689,7 @@
           <div class="card-title" id="chequeFormTitle">Record Cheque</div>
           <form id="chequeForm" class="form-grid">
             <input type="hidden" id="editChequeId" />
-            <div class="form-group"><label for="chequeDocNo">Entry Serial No.</label><div class="doc-no-wrap"><select id="chequeDocMode" class="doc-mode-sel" onchange="onDocModeChange('chequeDocNo','chequeDocMode','CHQ-','cheques')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="chequeDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="chequeDocNo">Entry Serial No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="chequeDocMode" class="doc-mode-sel" onchange="onDocModeChange('chequeDocNo','chequeDocMode','chequeDocPrefix','cheques')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="chequeDocPrefix" class="doc-prefix-inp" value="CHQ-" placeholder="Prefix" oninput="onDocPrefixChange('chequeDocNo','chequeDocMode','chequeDocPrefix','cheques')" /><input type="text" id="chequeDocNo" readonly required /></div></div>
             <div class="form-group"><label for="chequeNo">Cheque No. *</label><input type="text" id="chequeNo" required /></div>
             <div class="form-group"><label for="chequeParty">Party Name *</label><input type="text" id="chequeParty" required /></div>
             <div class="form-group"><label for="chequeType">Direction</label><select id="chequeType"><option value="Received">Received (In)</option><option value="Issued">Issued (Out)</option></select></div>
@@ -1642,7 +1720,7 @@
           <div class="card-title" id="loanFormTitle">Add Loan Account</div>
           <form id="loanForm" class="form-grid">
             <input type="hidden" id="editLoanId" />
-            <div class="form-group"><label for="loanDocNo">Loan Account No.</label><div class="doc-no-wrap"><select id="loanDocMode" class="doc-mode-sel" onchange="onDocModeChange('loanDocNo','loanDocMode','LN-','loans')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="loanDocNo" readonly required /></div></div>
+            <div class="form-group"><label for="loanDocNo">Loan Account No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="loanDocMode" class="doc-mode-sel" onchange="onDocModeChange('loanDocNo','loanDocMode','loanDocPrefix','loans')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="loanDocPrefix" class="doc-prefix-inp" value="LN-" placeholder="Prefix" oninput="onDocPrefixChange('loanDocNo','loanDocMode','loanDocPrefix','loans')" /><input type="text" id="loanDocNo" readonly required /></div></div>
             <div class="form-group"><label for="loanName">Loan Name / Lender *</label><input type="text" id="loanName" required /></div>
             <div class="form-group"><label for="loanPrincipal">Loan Balance (&#8377;) *</label><input type="number" id="loanPrincipal" min="0" step="0.01" required /></div>
             <div class="form-group"><label for="loanRate">Interest %</label><input type="number" id="loanRate" min="0" step="0.1" value="0" /></div>
@@ -1699,7 +1777,19 @@
           <div class="form-group"><label for="pmWebsite">Website</label><input type="text" id="pmWebsite" placeholder="https://vendor.in" /></div>
           <div class="form-group"><label for="pmGstin">GSTIN</label><input type="text" id="pmGstin" maxlength="15" placeholder="27ABCDE1234F1Z5" /></div>
           <div class="form-group"><label for="pmOpeningBal">Opening Balance (&#8377;)</label><input type="number" id="pmOpeningBal" step="0.01" value="0" /></div>
-          <div class="form-group" style="grid-column:1 / -1;"><label for="pmAddress">Address</label><input type="text" id="pmAddress" placeholder="Full billing / warehouse address" /></div>
+          <div class="form-group"><label for="pmCreditDays">Credit Days</label><input type="number" id="pmCreditDays" min="0" step="1" value="0" placeholder="e.g., 30" /></div>
+          <div class="split-addr-box">
+            <label style="font-size:12px;font-weight:700;">Party Address (Sequenced / Split)</label>
+            <div class="split-addr-grid">
+              <input type="text" id="pmAddrLine1" placeholder="Shop / Flat / Building" />
+              <input type="text" id="pmAddrLocality" placeholder="Locality / Road" />
+              <input type="text" id="pmAddrCity" placeholder="Village / City" />
+              <input type="text" id="pmAddrTaluka" placeholder="Taluka" />
+              <input type="text" id="pmAddrDistrict" placeholder="District" />
+              <input type="text" id="pmAddrState" placeholder="State (e.g. 27-Maharashtra)" />
+              <input type="text" id="pmAddrPin" placeholder="PIN Code" />
+            </div>
+          </div>
 
           <!-- Additional Custom Fields -->
           <div class="form-group" style="grid-column:1 / -1;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:12px;">
@@ -1728,7 +1818,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Party Name</th><th>Type</th><th>Contact Person</th><th>Phone</th><th>Email</th><th>Website</th><th>GSTIN</th><th>Opening</th><th>Additional Fields</th><th>Actions &amp; Export</th></tr></thead>
+            <thead><tr><th>Party Name</th><th>Type</th><th>Contact Person</th><th>Phone</th><th>Email</th><th>GSTIN</th><th>Credit Days</th><th>Opening</th><th>Additional Fields</th><th>Actions &amp; Export</th></tr></thead>
             <tbody id="partiesMasterTableBody"></tbody>
           </table>
         </div>
@@ -1925,7 +2015,18 @@
           <div class="form-group"><label for="compPhone">Phone</label><input type="tel" id="compPhone" placeholder="+91 98xxxxxxxx" /></div>
           <div class="form-group"><label for="compEmail">Email</label><input type="email" id="compEmail" placeholder="contact@business.in" /></div>
           <div class="form-group"><label for="compWebsite">Website</label><input type="text" id="compWebsite" placeholder="www.resaledesk.in" /></div>
-          <div class="form-group" style="grid-column:1 / -1;"><label for="compAddress">Business Address</label><input type="text" id="compAddress" placeholder="Shop / Plot, Street, City, State, PIN" /></div>
+          <div class="split-addr-box">
+            <label style="font-size:12px;font-weight:700;">Business Address (Sequenced / Split)</label>
+            <div class="split-addr-grid">
+              <input type="text" id="compAddrLine1" placeholder="Shop / Flat / Building" />
+              <input type="text" id="compAddrLocality" placeholder="Locality / Road" />
+              <input type="text" id="compAddrCity" placeholder="Village / City" />
+              <input type="text" id="compAddrTaluka" placeholder="Taluka" />
+              <input type="text" id="compAddrDistrict" placeholder="District" />
+              <input type="text" id="compAddrState" placeholder="State (e.g. 27-Maharashtra)" />
+              <input type="text" id="compAddrPin" placeholder="PIN Code" />
+            </div>
+          </div>
 
           <div class="form-group" style="grid-column:1 / -1;">
             <label for="compLogoFile">Company Logo (PNG / JPG / SVG)</label>
@@ -2257,6 +2358,7 @@ document.getElementById("companyProfileForm").addEventListener("submit", e => {
   e.preventDefault();
   const gstin = document.getElementById("compGstin").value.trim().toUpperCase();
   if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) { showToast("GSTIN must be 15 alphanumeric chars"); return; }
+  const compAddrParts = readSplitAddress("compAddr");
   state.profile = {
     name: document.getElementById("compName").value.trim() || "ResaleDesk",
     tagline: document.getElementById("compTagline").value.trim(),
@@ -2264,7 +2366,9 @@ document.getElementById("companyProfileForm").addEventListener("submit", e => {
     phone: document.getElementById("compPhone").value.trim(),
     email: document.getElementById("compEmail").value.trim(),
     website: document.getElementById("compWebsite").value.trim(),
-    address: document.getElementById("compAddress").value.trim(),
+    addressParts: compAddrParts,
+    state: compAddrParts.state || "",
+    address: combineSplitAddress(compAddrParts),
     logoDataUrl: (state.profile && state.profile.logoDataUrl) || ""
   };
   const list = getCompaniesList().map(c => c.id === activeCompanyId ? { ...c, name: state.profile.name } : c);
@@ -2342,54 +2446,145 @@ function showToast(msg) {
 }
 
 /* ============================================================
-   AUTO & MANUAL DOCUMENT SERIAL NUMBER ENGINE
+   SPLIT / SEQUENCED ADDRESS & CREDIT DAYS HELPERS
+   ============================================================ */
+function readSplitAddress(prefix) {
+  const g = suffix => (document.getElementById(prefix + suffix) ? document.getElementById(prefix + suffix).value.trim() : "");
+  return {
+    line1: g("Line1"),
+    locality: g("Locality"),
+    city: g("City"),
+    taluka: g("Taluka"),
+    district: g("District"),
+    state: g("State"),
+    pin: g("Pin")
+  };
+}
+
+function combineSplitAddress(parts) {
+  if (!parts) return "";
+  const segs = [
+    parts.line1,
+    parts.locality,
+    parts.city,
+    parts.taluka ? ("Tal. " + parts.taluka) : "",
+    parts.district ? ("Dist. " + parts.district) : "",
+    parts.state,
+    parts.pin
+  ].map(x => String(x || "").trim()).filter(Boolean);
+  return segs.join(", ");
+}
+
+function fillSplitAddress(prefix, parts, fallbackStr = "") {
+  const s = (suffix, val) => { const el = document.getElementById(prefix + suffix); if (el) el.value = val || ""; };
+  if (parts && typeof parts === "object") {
+    s("Line1", parts.line1);
+    s("Locality", parts.locality);
+    s("City", parts.city);
+    s("Taluka", parts.taluka);
+    s("District", parts.district);
+    s("State", parts.state);
+    s("Pin", parts.pin);
+  } else {
+    s("Line1", fallbackStr || "");
+    ["Locality", "City", "Taluka", "District", "State", "Pin"].forEach(k => s(k, ""));
+  }
+}
+
+function addDaysToDateStr(dateStr, days) {
+  if (!dateStr || !days || Number(days) <= 0) return "";
+  const d = new Date(dateStr + "T00:00:00");
+  if (isNaN(d.getTime())) return "";
+  d.setDate(d.getDate() + Number(days));
+  return d.toISOString().slice(0, 10);
+}
+
+/* ============================================================
+   AUTO & MANUAL DOCUMENT SERIAL NUMBER ENGINE (WITH PREFIX + SEQ)
    ============================================================ */
 const DOC_NO_CONFIGS = [
-  { editId: "editQuoteId", inputId: "quoteDocNo", modeId: "quoteDocMode", prefix: "QT-", listKey: "quotations" },
-  { editId: "editSoId", inputId: "soDocNo", modeId: "soDocMode", prefix: "SO-", listKey: "saleOrders" },
-  { editId: "editChallanId", inputId: "challanDocNo", modeId: "challanDocMode", prefix: "DC-", listKey: "challans" },
-  { editId: "editSaleId", inputId: "saleDocNo", modeId: "saleDocMode", prefix: "BILL-", listKey: "sales" },
-  { editId: "editPayInId", inputId: "payInDocNo", modeId: "payInDocMode", prefix: "PIN-", listKey: "paymentIns" },
-  { editId: "editPurchaseId", inputId: "purchaseDocNo", modeId: "purchaseDocMode", prefix: "PUR-", listKey: "purchases" },
-  { editId: "editPayOutId", inputId: "payOutDocNo", modeId: "payOutDocMode", prefix: "POUT-", listKey: "paymentOuts" },
-  { editId: "editPrId", inputId: "prDocNo", modeId: "prDocMode", prefix: "PRET-", listKey: "purchaseReturns" },
-  { editId: "editPoId", inputId: "poDocNo", modeId: "poDocMode", prefix: "PO-", listKey: "purchaseOrders" },
-  { editId: "editExpId", inputId: "expDocNo", modeId: "expDocMode", prefix: "EXP-", listKey: "expenses" },
-  { editId: "editCashAdjId", inputId: "cashAdjDocNo", modeId: "cashAdjDocMode", prefix: "CTX-", listKey: "cashTransfers" },
-  { editId: "editChequeId", inputId: "chequeDocNo", modeId: "chequeDocMode", prefix: "CHQ-", listKey: "cheques" },
-  { editId: "editLoanId", inputId: "loanDocNo", modeId: "loanDocMode", prefix: "LN-", listKey: "loans" }
+  { editId: "editQuoteId", inputId: "quoteDocNo", modeId: "quoteDocMode", prefixId: "quoteDocPrefix", defaultPrefix: "QT-", listKey: "quotations" },
+  { editId: "editSoId", inputId: "soDocNo", modeId: "soDocMode", prefixId: "soDocPrefix", defaultPrefix: "SO-", listKey: "saleOrders" },
+  { editId: "editChallanId", inputId: "challanDocNo", modeId: "challanDocMode", prefixId: "challanDocPrefix", defaultPrefix: "DC-", listKey: "challans" },
+  { editId: "editSaleId", inputId: "saleDocNo", modeId: "saleDocMode", prefixId: "saleDocPrefix", defaultPrefix: "BILL-", listKey: "sales" },
+  { editId: "editPayInId", inputId: "payInDocNo", modeId: "payInDocMode", prefixId: "payInDocPrefix", defaultPrefix: "PIN-", listKey: "paymentIns" },
+  { editId: "editPurchaseId", inputId: "purchaseDocNo", modeId: "purchaseDocMode", prefixId: "purchaseDocPrefix", defaultPrefix: "PUR-", listKey: "purchases" },
+  { editId: "editPayOutId", inputId: "payOutDocNo", modeId: "payOutDocMode", prefixId: "payOutDocPrefix", defaultPrefix: "POUT-", listKey: "paymentOuts" },
+  { editId: "editPrId", inputId: "prDocNo", modeId: "prDocMode", prefixId: "prDocPrefix", defaultPrefix: "PRET-", listKey: "purchaseReturns" },
+  { editId: "editPoId", inputId: "poDocNo", modeId: "poDocMode", prefixId: "poDocPrefix", defaultPrefix: "PO-", listKey: "purchaseOrders" },
+  { editId: "editExpId", inputId: "expDocNo", modeId: "expDocMode", prefixId: "expDocPrefix", defaultPrefix: "EXP-", listKey: "expenses" },
+  { editId: "editCashAdjId", inputId: "cashAdjDocNo", modeId: "cashAdjDocMode", prefixId: "cashAdjDocPrefix", defaultPrefix: "CTX-", listKey: "cashTransfers" },
+  { editId: "editChequeId", inputId: "chequeDocNo", modeId: "chequeDocMode", prefixId: "chequeDocPrefix", defaultPrefix: "CHQ-", listKey: "cheques" },
+  { editId: "editLoanId", inputId: "loanDocNo", modeId: "loanDocMode", prefixId: "loanDocPrefix", defaultPrefix: "LN-", listKey: "loans" }
 ];
 
+function getSavedPrefix(listKey, defaultPrefix) {
+  if (!state.docPrefixes) state.docPrefixes = {};
+  return state.docPrefixes[listKey] !== undefined ? state.docPrefixes[listKey] : defaultPrefix;
+}
+
 function getNextDocNumber(prefix, listKey) {
+  if (!state.docCounters) state.docCounters = {};
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
-  let maxNum = 1000;
-  const rx = new RegExp("^" + prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(\\d+)$", "i");
+  const counterKey = listKey + "::" + prefix;
+  let maxNum = Number(state.docCounters[counterKey] || 0);
+  const escPref = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rx = new RegExp("^" + escPref + "(\\d+)$", "i");
   list.forEach(item => {
     const idStr = String(item && item.id || "");
     const m = idStr.match(rx);
     if (m) {
       const n = parseInt(m[1], 10);
       if (n > maxNum) maxNum = n;
-    } else {
-      const tail = idStr.match(/(\d+)$/);
-      if (tail && idStr.toUpperCase().startsWith(prefix.toUpperCase())) {
-        const n = parseInt(tail[1], 10);
-        if (n > maxNum) maxNum = n;
-      }
     }
   });
+  if (maxNum === 0 && !prefix) maxNum = 100;
   return prefix + (maxNum + 1);
 }
 
-function onDocModeChange(inputId, modeId, prefix, listKey) {
+function recordSequenceNumber(prefix, listKey, fullDocNo) {
+  if (!state.docCounters) state.docCounters = {};
+  if (!state.docPrefixes) state.docPrefixes = {};
+  state.docPrefixes[listKey] = prefix;
+  const counterKey = listKey + "::" + prefix;
+  const escPref = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const m = String(fullDocNo || "").match(new RegExp("^" + escPref + "(\\d+)$", "i")) || String(fullDocNo || "").match(/(\\d+)$/);
+  if (m) {
+    const n = parseInt(m[1], 10);
+    if (!isNaN(n)) state.docCounters[counterKey] = n;
+  }
+}
+
+function onDocPrefixChange(inputId, modeId, prefixId, listKey) {
   const inp = document.getElementById(inputId);
   const sel = document.getElementById(modeId);
+  const prefEl = document.getElementById(prefixId);
+  if (!inp || !sel || !prefEl) return;
+  const prefix = prefEl.value;
+  if (!state.docPrefixes) state.docPrefixes = {};
+  state.docPrefixes[listKey] = prefix;
+  if (sel.value === "auto") {
+    inp.readOnly = true;
+    inp.value = getNextDocNumber(prefix, listKey);
+  }
+}
+
+function onDocModeChange(inputId, modeId, prefixId, listKey) {
+  const inp = document.getElementById(inputId);
+  const sel = document.getElementById(modeId);
+  const prefEl = document.getElementById(prefixId);
   if (!inp || !sel) return;
+  const prefix = prefEl ? prefEl.value : "";
   if (sel.value === "auto") {
     inp.readOnly = true;
     inp.value = getNextDocNumber(prefix, listKey);
   } else {
     inp.readOnly = false;
+    const curVal = inp.value;
+    if (prefix && curVal.startsWith(prefix)) {
+      inp.value = curVal.slice(prefix.length);
+    }
+    inp.placeholder = "Enter number (e.g. 100)";
     inp.focus();
     inp.select();
   }
@@ -2404,7 +2599,10 @@ function setDocNoForEdit(inputId, modeId, existingId) {
   inp.value = existingId || "";
 }
 
-function resetDocNoField(inputId, modeId, prefix, listKey) {
+function resetDocNoField(inputId, modeId, prefixIdOrPrefix, listKey) {
+  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
+  const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
+  const prefix = prefEl ? prefEl.value : getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
   const inp = document.getElementById(inputId);
   const sel = document.getElementById(modeId);
   if (!inp || !sel) return;
@@ -2431,12 +2629,12 @@ function getDefaultTermsForDocType(docType) {
   if (t.includes("QUOTATION")) return STANDARD_TERMS.quoteTerms;
   if (t.includes("SALE ORDER")) return STANDARD_TERMS.soTerms;
   if (t.includes("CHALLAN")) return STANDARD_TERMS.challanTerms;
-  if (t.includes("INVOICE")) return STANDARD_TERMS.saleTerms;
+  if (t.includes("INVOICE") || t.includes("BILL OF SUPPLY")) return STANDARD_TERMS.saleTerms;
   if (t.includes("PAYMENT RECEIPT")) return STANDARD_TERMS.payInTerms;
-  if (t.includes("PURCHASE BILL")) return STANDARD_TERMS.purchaseTerms;
-  if (t.includes("PAYMENT OUT")) return STANDARD_TERMS.payOutTerms;
-  if (t.includes("PURCHASE RETURN")) return STANDARD_TERMS.prTerms;
   if (t.includes("PURCHASE ORDER")) return STANDARD_TERMS.poTerms;
+  if (t.includes("PURCHASE RETURN")) return STANDARD_TERMS.prTerms;
+  if (t.includes("PURCHASE")) return STANDARD_TERMS.purchaseTerms;
+  if (t.includes("PAYMENT OUT")) return STANDARD_TERMS.payOutTerms;
   if (t.includes("EXPENSE")) return STANDARD_TERMS.expTerms;
   return STANDARD_TERMS.saleTerms;
 }
@@ -2453,24 +2651,39 @@ function refreshAllAutoDocNumbers() {
     const editEl = document.getElementById(cfg.editId);
     const inp = document.getElementById(cfg.inputId);
     const sel = document.getElementById(cfg.modeId);
+    const prefEl = document.getElementById(cfg.prefixId);
     if (!inp || !sel) return;
+    if (prefEl && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) {
+      prefEl.value = state.docPrefixes[cfg.listKey];
+    }
+    const prefix = prefEl ? prefEl.value : cfg.defaultPrefix;
     if ((!editEl || !editEl.value) && sel.value === "auto") {
       inp.readOnly = true;
-      inp.value = getNextDocNumber(cfg.prefix, cfg.listKey);
+      inp.value = getNextDocNumber(prefix, cfg.listKey);
     }
   });
 }
 
-function resolveDocNo(inputId, editId, prefix, listKey) {
+function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
+  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
+  const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
+  const sel = cfg ? document.getElementById(cfg.modeId) : null;
+  const prefix = prefEl ? prefEl.value : defaultPrefix;
   const inp = document.getElementById(inputId);
-  const raw = (inp && inp.value || "").trim();
-  const docNo = raw || getNextDocNumber(prefix, listKey);
+  let raw = (inp && inp.value || "").trim();
+  let docNo = raw;
+  if (!raw) {
+    docNo = getNextDocNumber(prefix, listKey);
+  } else if (sel && sel.value === "manual" && !editId && prefix && !raw.startsWith(prefix)) {
+    docNo = prefix + raw;
+  }
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
   if (!editId && list.some(x => String(x.id).toLowerCase() === docNo.toLowerCase())) {
     showToast("Document No. " + docNo + " already exists. Please use a unique number.");
     if (inp) inp.focus();
     return null;
   }
+  recordSequenceNumber(prefix, listKey, docNo);
   return docNo;
 }
 
@@ -2510,86 +2723,183 @@ function findPartyMasterByName(name) {
 }
 
 let lastErpDocPayload = null;
+let activePrintCopyLabel = "ORIGINAL FOR RECIPIENT";
+
 function buildErpPrintDocument(payload) {
   lastErpDocPayload = payload;
-  const { docType, docSubTitle, docNo, docDate, extraMeta = [], partyTitle = "Party Details", partyName = "", partyPhone = "", partyAddress = "", partyGstin = "", columns = [], rows = [], summaryRows = [], grandTotal = null, notes = "", terms = "" } = payload;
+  const {
+    docType, docSubTitle, docNo, docDate, docTime = "", dueDate = "",
+    poRefNo = "", poRefDate = "", extraMeta = [],
+    partyTitle = "Bill To", partyName = "", partyPhone = "", partyAddress = "", partyGstin = "", partyState = "",
+    transportName = "", vehicleNo = "", deliveryDate = "", deliveryLoc = "",
+    columns = [], rows = [], totalQty = null, totalGst = null, grandTotal = null,
+    taxSummaryRows = [], paymentMode = "", paidAmt = null, balanceAmt = null,
+    summaryRows = [], notes = "", terms = ""
+  } = payload;
+
   const p = state.profile || DEFAULT_PROFILE;
   const sellerGstin = getSellerGstin();
+  const sellerState = p.state || (p.addressParts && p.addressParts.state) || "";
   const pm = findPartyMasterByName(partyName);
   const resolvedPhone = partyPhone || (pm && pm.phone) || "";
   const resolvedAddr = partyAddress || (pm && pm.address) || "";
   const resolvedGstin = partyGstin || (pm && pm.gstin) || "";
-  const primaryBank = (state.bankAccounts || [])[0];
+  const resolvedState = partyState || (pm && pm.state) || (pm && pm.addressParts && pm.addressParts.state) || "";
+  const resolvedDueDate = dueDate || (pm && Number(pm.creditDays || 0) > 0 ? addDaysToDateStr(docDate || TODAY, pm.creditDays) : "");
   const resolvedTerms = (terms || "").trim() || getDefaultTermsForDocType(docType);
+  const copyLabel = activePrintCopyLabel || docSubTitle || "ORIGINAL FOR RECIPIENT";
 
-  const metaHtml = [
-    `<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Document No.:</span><strong>${escapeHtml(docNo || "-")}</strong></div>`,
-    `<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>Date:</span><strong>${escapeHtml(docDate || TODAY)}</strong></div>`,
-    ...extraMeta.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:2px 0;"><span>${escapeHtml(k)}:</span><strong>${escapeHtml(String(v ?? "-"))}</strong></div>`)
-  ].join("");
+  const billDetailsHtml = [
+    `<div>No: <strong>${escapeHtml(docNo || "-")}</strong></div>`,
+    `<div>Date: <strong>${escapeHtml(docDate || TODAY)}</strong></div>`,
+    docTime ? `<div>Time: <strong>${escapeHtml(docTime)}</strong></div>` : "",
+    resolvedDueDate ? `<div>Due Date: <strong>${escapeHtml(resolvedDueDate)}</strong></div>` : "",
+    (resolvedState || sellerState) ? `<div>Place of Supply: <strong>${escapeHtml(resolvedState || sellerState)}</strong></div>` : "",
+    ...extraMeta.map(([k, v]) => `<div>${escapeHtml(k)}: <strong>${escapeHtml(String(v ?? "-"))}</strong></div>`)
+  ].filter(Boolean).join("");
+
+  const poMetaHtml = (poRefNo || poRefDate)
+    ? `<div style="margin-top:4px;padding-top:4px;border-top:1px dashed #cbd5e1;">${poRefDate ? `<div>PO Date: <strong>${escapeHtml(poRefDate)}</strong></div>` : ""}${poRefNo ? `<div>PO Number: <strong>${escapeHtml(poRefNo)}</strong></div>` : ""}</div>`
+    : "";
 
   const theadHtml = columns.length ? `<thead><tr>${columns.map(c => `<th>${escapeHtml(c)}</th>`).join("")}</tr></thead>` : "";
-  const tbodyHtml = rows.length
-    ? `<tbody>${rows.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(String(cell ?? "-"))}</td>`).join("")}</tr>`).join("")}</tbody>`
-    : `<tbody><tr><td colspan="${Math.max(1, columns.length)}" style="text-align:center;color:#64748b;">No line items</td></tr></tbody>`;
+  const tbodyRowsHtml = rows.length
+    ? rows.map(r => `<tr>${r.map(cell => `<td>${escapeHtml(String(cell ?? "-"))}</td>`).join("")}</tr>`).join("")
+    : `<tr><td colspan="${Math.max(1, columns.length)}" style="text-align:center;color:#64748b;">No items</td></tr>`;
 
-  const sumHtml = summaryRows.map(([k, v, isTotal]) => `<div class="erp-sum-row${isTotal ? " total" : ""}"><span>${escapeHtml(k)}</span><span>${escapeHtml(String(v ?? "-"))}</span></div>`).join("");
+  const spacerHeight = Math.max(40, 210 - rows.length * 22);
+  const spacerRowHtml = columns.length
+    ? `<tr style="height:${spacerHeight}px;">${columns.map(() => `<td>&nbsp;</td>`).join("")}</tr>`
+    : "";
+
+  let totalRowHtml = "";
+  if (columns.length >= 4 && (totalQty !== null || grandTotal !== null)) {
+    const cells = columns.map((c, idx) => {
+      if (idx === 1) return "Total";
+      if (c.toLowerCase().includes("qty") || c.toLowerCase().includes("quantity")) return totalQty !== null ? String(totalQty) : "";
+      if (c.toLowerCase().startsWith("gst") && totalGst !== null) return formatPlainINR(totalGst);
+      if (idx === columns.length - 1 && grandTotal !== null) return formatPlainINR(grandTotal);
+      return "";
+    });
+    totalRowHtml = `<tr class="erp-total-row">${cells.map(v => `<td>${escapeHtml(v)}</td>`).join("")}</tr>`;
+  }
+
+  const taxTableHtml = taxSummaryRows.length ? `
+    <div style="font-weight:700;font-size:11px;padding:4px 6px;border-bottom:1px solid #475569;background:#f8fafc;">Tax Summary:</div>
+    <table class="erp-tax-table">
+      <thead>
+        <tr>
+          <th rowspan="2">HSN/SAC</th>
+          <th rowspan="2">Taxable Amt (&#8377;)</th>
+          <th colspan="2">CGST</th>
+          <th colspan="2">SGST</th>
+          <th rowspan="2">Total Tax (&#8377;)</th>
+        </tr>
+        <tr><th>Rate (%)</th><th>Amt (&#8377;)</th><th>Rate (%)</th><th>Amt (&#8377;)</th></tr>
+      </thead>
+      <tbody>
+        ${taxSummaryRows.map(t => `<tr><td>${escapeHtml(t.hsn)}</td><td>${t.taxable.toFixed(2)}</td><td>${(t.rate / 2).toFixed(1)}</td><td>${(t.gst / 2).toFixed(2)}</td><td>${(t.rate / 2).toFixed(1)}</td><td>${(t.gst / 2).toFixed(2)}</td><td><strong>${t.gst.toFixed(2)}</strong></td></tr>`).join("")}
+        <tr style="font-weight:800;background:#f1f5f9;">
+          <td>TOTAL</td>
+          <td>${taxSummaryRows.reduce((a, t) => a + t.taxable, 0).toFixed(2)}</td>
+          <td></td>
+          <td>${(taxSummaryRows.reduce((a, t) => a + t.gst, 0) / 2).toFixed(2)}</td>
+          <td></td>
+          <td>${(taxSummaryRows.reduce((a, t) => a + t.gst, 0) / 2).toFixed(2)}</td>
+          <td>${taxSummaryRows.reduce((a, t) => a + t.gst, 0).toFixed(2)}</td>
+        </tr>
+      </tbody>
+    </table>
+  ` : "";
+
+  const rightSummaryHtml = summaryRows.length
+    ? summaryRows.map(([k, v, isTotal]) => `<div class="erp-sum-row${isTotal ? " total" : ""}"><span>${escapeHtml(k)}</span><span>${escapeHtml(String(v ?? "-"))}</span></div>`).join("")
+    : "";
+
+  const wordsHtml = grandTotal !== null && grandTotal !== undefined
+    ? `<div style="padding:5px 8px;border-bottom:1px solid #e2e8f0;font-size:10.5px;"><div style="font-weight:700;color:#475569;">Bill Amount In Words:</div><div style="font-weight:600;">${escapeHtml(numberToWordsINR(grandTotal))}</div></div>`
+    : "";
+
+  const paidBalHtml = (paidAmt !== null || balanceAmt !== null)
+    ? `${paidAmt !== null ? `<div class="erp-sum-row"><span>Paid</span><span>${escapeHtml(formatPlainINR(paidAmt))}</span></div>` : ""}${balanceAmt !== null ? `<div class="erp-sum-row"><span>Balance</span><span><strong>${escapeHtml(formatPlainINR(balanceAmt))}</strong></span></div>` : ""}`
+    : "";
 
   return `
     <div class="erp-doc">
       <div class="erp-body">
-        <div class="erp-banner">
-          <div>
-            <div class="erp-banner-title">${escapeHtml(docType || "ERP DOCUMENT")}</div>
-            <div class="erp-banner-sub">${escapeHtml(docSubTitle || "Original for Recipient")}</div>
-          </div>
-          <div style="text-align:right;font-size:11px;">
-            <div><strong>${escapeHtml(docNo || "")}</strong></div>
-            <div>Date: ${escapeHtml(docDate || TODAY)}</div>
+        <div class="erp-top-titlebar">
+          <div></div>
+          <div class="erp-banner-title">${escapeHtml(docType || "Tax Invoice")}</div>
+          <div class="erp-banner-sub">${escapeHtml(copyLabel)}</div>
+        </div>
+
+        <div class="erp-company-header">
+          ${getBrandLogoHtml(54)}
+          <div style="flex:1;">
+            <div class="erp-company-name">${escapeHtml(p.name || "ResaleDesk")}</div>
+            ${p.address ? `<div style="font-size:11px;color:#334155;">${escapeHtml(p.address)}</div>` : ""}
+            <div class="erp-company-meta-grid">
+              <div>${p.phone ? `Phone: <strong>${escapeHtml(p.phone)}</strong>` : ""}</div>
+              <div>${p.email ? `Email: <strong>${escapeHtml(p.email)}</strong>` : ""}</div>
+              <div>${sellerGstin ? `GSTIN: <strong>${escapeHtml(sellerGstin)}</strong>` : ""}</div>
+              <div>${sellerState ? `State: <strong>${escapeHtml(sellerState)}</strong>` : ""}</div>
+            </div>
           </div>
         </div>
 
         <div class="erp-grid-2">
-          <div class="erp-cell">
-            <div class="erp-company-row">
-              ${getBrandLogoHtml(44)}
-              <div>
-                <div class="erp-company-name">${escapeHtml(p.name || "ResaleDesk")}</div>
-                ${p.tagline ? `<div style="font-size:11px;color:#475569;">${escapeHtml(p.tagline)}</div>` : ""}
-                ${p.address ? `<div style="font-size:11px;margin-top:2px;">${escapeHtml(p.address)}</div>` : ""}
-                <div style="font-size:11px;margin-top:2px;">
-                  ${p.phone ? `Ph: ${escapeHtml(p.phone)}` : ""}${p.email ? ` | Email: ${escapeHtml(p.email)}` : ""}${p.website ? ` | ${escapeHtml(p.website)}` : ""}
-                </div>
-                ${sellerGstin ? `<div style="font-size:11px;font-weight:700;margin-top:3px;">GSTIN: ${escapeHtml(sellerGstin)}</div>` : ""}
+          <div>
+            <div class="erp-subhead">${escapeHtml(partyTitle)}</div>
+            <div class="erp-cell">
+              <div style="font-weight:800;font-size:12px;">${escapeHtml(partyName || "Walk-in / General")}</div>
+              ${resolvedAddr ? `<div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(resolvedAddr)}</div>` : ""}
+              <div style="font-size:11px;margin-top:4px;">
+                ${resolvedPhone ? `<div>Contact No: <strong>${escapeHtml(resolvedPhone)}</strong></div>` : ""}
+                ${resolvedState ? `<div>State: <strong>${escapeHtml(resolvedState)}</strong></div>` : ""}
+                ${resolvedGstin ? `<div>GSTIN Number: <strong>${escapeHtml(resolvedGstin)}</strong></div>` : ""}
               </div>
             </div>
           </div>
-          <div class="erp-cell">${metaHtml}</div>
+          <div style="border-left:1.5px solid #1e293b;">
+            <div class="erp-subhead">Bill Details</div>
+            <div class="erp-cell" style="font-size:11px;">${billDetailsHtml}${poMetaHtml}</div>
+          </div>
         </div>
 
-        ${partyName ? `
-          <div class="erp-party-band">
-            <div style="font-size:10px;font-weight:700;text-transform:uppercase;color:#475569;margin-bottom:2px;">${escapeHtml(partyTitle)}</div>
-            <div style="font-weight:800;font-size:13px;">${escapeHtml(partyName)}</div>
-            <div style="font-size:11px;color:#334155;">
-              ${resolvedAddr ? `${escapeHtml(resolvedAddr)} &bull; ` : ""}
-              ${resolvedPhone ? `Ph: ${escapeHtml(resolvedPhone)} ` : ""}
-              ${resolvedGstin ? `| GSTIN: <strong>${escapeHtml(resolvedGstin)}</strong>` : ""}
-            </div>
+        <div class="erp-grid-2">
+          <div class="erp-cell" style="font-size:10.5px;">
+            <div style="font-weight:700;color:#334155;margin-bottom:2px;">Transportation Details:</div>
+            <div>Transport Name: <strong>${escapeHtml(transportName || "-")}</strong></div>
+            <div>Vehicle / LR No.: <strong>${escapeHtml(vehicleNo || "-")}</strong></div>
           </div>
-        ` : ""}
+          <div class="erp-cell" style="font-size:10.5px;">
+            <div>Delivery Date: <strong>${escapeHtml(deliveryDate || "-")}</strong></div>
+            <div>Delivery Location: <strong>${escapeHtml(deliveryLoc || resolvedAddr || "-")}</strong></div>
+            ${notes ? `<div>Remarks: <strong>${escapeHtml(notes)}</strong></div>` : ""}
+          </div>
+        </div>
 
-        <table class="erp-table">${theadHtml}${tbodyHtml}</table>
+        <div class="erp-table-wrap">
+          <table class="erp-table" style="height:100%;">
+            ${theadHtml}
+            <tbody>${tbodyRowsHtml}${spacerRowHtml}${totalRowHtml}</tbody>
+          </table>
+        </div>
       </div>
 
       <div class="erp-footer">
-        <div class="erp-bottom-grid">
-          <div class="erp-cell">
-            ${grandTotal !== null && grandTotal !== undefined ? `<div style="font-size:11px;margin-bottom:6px;"><strong>Amount in Words:</strong><br />${escapeHtml(numberToWordsINR(grandTotal))}</div>` : ""}
-            ${primaryBank ? `<div style="font-size:11px;color:#334155;margin-bottom:6px;"><strong>Bank Details:</strong> ${escapeHtml(primaryBank.name)}${primaryBank.accNo ? ` (A/c: ${escapeHtml(primaryBank.accNo)})` : ""}</div>` : ""}
-            ${notes ? `<div style="font-size:11px;color:#475569;"><strong>Remarks / Notes:</strong> ${escapeHtml(notes)}</div>` : ""}
+        <div class="erp-bottom-split">
+          <div style="border-right:1.5px solid #1e293b;display:flex;flex-direction:column;justify-content:space-between;">
+            <div>${taxTableHtml}</div>
+            <div style="padding:5px 8px;border-top:1px solid #475569;font-size:11px;">
+              <strong>Payment Mode:</strong> ${escapeHtml(paymentMode || "-")}
+            </div>
           </div>
-          <div class="erp-cell">${sumHtml || `<div style="color:#64748b;font-size:11px;">System Generated ERP Record</div>`}</div>
+          <div>
+            ${rightSummaryHtml}
+            ${wordsHtml}
+            ${paidBalHtml}
+          </div>
         </div>
 
         <div class="erp-terms-box">
@@ -2598,44 +2908,17 @@ function buildErpPrintDocument(payload) {
 
         <div class="erp-sign-row">
           <div class="erp-sign-box">
-            <div style="font-size:11px;color:#475569;">Certified that the particulars given above are true and correct.</div>
+            <div style="font-size:10.5px;color:#475569;">Certified that the particulars given above are true and correct.</div>
             <div style="font-size:11px;font-weight:700;margin-top:18px;">Receiver's Signature</div>
           </div>
           <div class="erp-sign-box">
-            <div style="font-size:11px;font-weight:700;">For ${escapeHtml(p.name || "ResaleDesk")}</div>
+            <div style="font-size:11px;font-weight:700;">For ${escapeHtml(p.name || "ResaleDesk")}:</div>
             <div style="font-size:11px;font-weight:700;margin-top:24px;">Authorised Signatory</div>
           </div>
         </div>
       </div>
     </div>
   `;
-}
-
-let lastPrintHtml = "";
-
-function pdfEsc(str) {
-  return String(str ?? "")
-    .replace(/₹/g, "Rs.")
-    .replace(/[^ -~]/g, " ")
-    .replace(/\\/g, "\\\\")
-    .replace(/\(/g, "\\(")
-    .replace(/\)/g, "\\)");
-}
-
-function wrapPdfText(text, maxChars) {
-  const words = String(text || "").split(/\s+/).filter(Boolean);
-  const lines = [];
-  let cur = "";
-  words.forEach(w => {
-    if ((cur + " " + w).trim().length > maxChars) {
-      if (cur) lines.push(cur);
-      cur = w;
-    } else {
-      cur = (cur + " " + w).trim();
-    }
-  });
-  if (cur) lines.push(cur);
-  return lines.length ? lines : [""];
 }
 
 function downloadErpA4Pdf() {
@@ -2832,13 +3115,23 @@ function triggerDirectPrint() {
   });
 }
 
+function changeErpCopyLabel(val) {
+  activePrintCopyLabel = val;
+  if (lastErpDocPayload) {
+    const html = buildErpPrintDocument(lastErpDocPayload);
+    lastPrintHtml = html;
+    const rec = document.getElementById("receiptPrintable");
+    if (rec) rec.innerHTML = html;
+  }
+}
+
 function printErpHtml(erpHtml, title = "Full Page Print Preview (A4)") {
   lastPrintHtml = erpHtml;
   document.getElementById("modalTitle").textContent = title;
   modalBody.innerHTML = `
     <div id="receiptPrintable" style="margin:10px 0;">${erpHtml}</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="openFullPagePrintTab()">Open Full Page Tab</button>
+      <select id="erpCopySelect" style="width:auto;padding:5px 8px;font-size:12px;" onchange="changeErpCopyLabel(this.value)"><option value="ORIGINAL FOR RECIPIENT">Original for Recipient</option><option value="DUPLICATE FOR TRANSPORTER">Duplicate for Transporter</option><option value="TRIPLICATE FOR SUPPLIER">Triplicate for Supplier</option></select><button type="button" class="btn btn-secondary btn-sm" onclick="openFullPagePrintTab()">Open Full Page Tab</button>
       <button type="button" class="btn btn-success btn-sm" onclick="downloadErpA4Pdf()">Download Full Page A4 PDF</button>
       <button type="button" class="btn btn-primary" onclick="triggerDirectPrint()">Print Full Page (A4)</button>
     </div>
@@ -3439,6 +3732,7 @@ document.getElementById("partyMasterForm").addEventListener("submit", e => {
   const editId = document.getElementById("editPartyMasterId").value;
   const gstin = document.getElementById("pmGstin").value.trim().toUpperCase();
   if (gstin && !/^[0-9A-Z]{15}$/.test(gstin)) { showToast("GSTIN must be 15 alphanumeric chars"); return; }
+  const pmAddrParts = readSplitAddress("pmAddr");
   const rec = {
     id: editId || ("pm_" + Date.now()),
     name: document.getElementById("pmName").value.trim(),
@@ -3448,8 +3742,11 @@ document.getElementById("partyMasterForm").addEventListener("submit", e => {
     email: document.getElementById("pmEmail").value.trim(),
     website: document.getElementById("pmWebsite").value.trim(),
     gstin,
+    creditDays: Math.max(0, parseInt(document.getElementById("pmCreditDays").value, 10) || 0),
     openingBalance: parseFloat(document.getElementById("pmOpeningBal").value) || 0,
-    address: document.getElementById("pmAddress").value.trim(),
+    addressParts: pmAddrParts,
+    state: pmAddrParts.state || "",
+    address: combineSplitAddress(pmAddrParts),
     customFields: collectPartyCustomFields()
   };
   if (!rec.name) return;
@@ -3487,7 +3784,8 @@ function startEditPartyMaster(id) {
   document.getElementById("pmWebsite").value = pm.website || "";
   document.getElementById("pmGstin").value = pm.gstin || "";
   document.getElementById("pmOpeningBal").value = pm.openingBalance || 0;
-  document.getElementById("pmAddress").value = pm.address || "";
+  document.getElementById("pmCreditDays").value = pm.creditDays || 0;
+  fillSplitAddress("pmAddr", pm.addressParts, pm.address);
   document.getElementById("partyCustomFieldsContainer").innerHTML = "";
   (pm.customFields || []).forEach(cf => addPartyCustomFieldRow(cf.label, cf.value));
   document.getElementById("partyMasterFormTitle").textContent = "Edit Party Master — " + pm.name;
@@ -3551,8 +3849,8 @@ function renderPartiesMasterTable() {
         <td>${escapeHtml(p.contactPerson || "-")}</td>
         <td>${escapeHtml(p.phone || "-")}</td>
         <td>${escapeHtml(p.email || "-")}</td>
-        <td>${escapeHtml(p.website || "-")}</td>
         <td>${escapeHtml(p.gstin || "-")}</td>
+        <td>${Number(p.creditDays || 0)} days</td>
         <td>${fmtINR(p.openingBalance || 0)}</td>
         <td>${cfHtml}</td>
         <td style="display:flex;gap:5px;flex-wrap:wrap;">
@@ -3678,7 +3976,7 @@ function resolveCatalogEntry(val) {
 
 function renderSaleCatalogSelects() {
   const opts = getBillableCatalogOptions();
-  ["quoteItemSelect", "soItemSelect", "challanItemSelect"].forEach(id => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = opts; if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; });
+  refreshMultiLineCatalogSelects();
   ["quoteDate", "soDate", "challanDate", "saleDate", "payInDate", "purchaseDate", "payOutDate", "prDate", "poDate", "expDate", "cashAdjDate", "chequeDate"].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = TODAY; });
   const payModeSel = document.getElementById("salePaymentMode"); const prevPayMode = payModeSel.value; payModeSel.innerHTML = getPaymentAccountOptions(true); if (prevPayMode) payModeSel.value = prevPayMode;
   const payInModeSel = document.getElementById("payInMode"); const prevPayInMode = payInModeSel.value; payInModeSel.innerHTML = getPaymentAccountOptions(false); if (prevPayInMode) payInModeSel.value = prevPayInMode;
@@ -3696,156 +3994,387 @@ function updateCustomerAndSupplierDatalists() {
   document.getElementById("supplierSuggestions").innerHTML = supps.map(n => `<option value="${escapeAttr(n)}">`).join("");
 }
 
+/* ============================================================
+   UNIFIED MULTI-ITEM & GST ENGINE (Quote, SO, Challan, Purchase, PR, PO)
+   ============================================================ */
+const MULTI_FORM_CONFIG = {
+  quote: { container: "quoteLines", summary: "quoteSummary", taxMode: "quoteTaxMode", catalog: "billable", priceField: "sell" },
+  so: { container: "soLines", summary: "soSummary", taxMode: "soTaxMode", catalog: "billable", priceField: "sell" },
+  challan: { container: "challanLines", summary: "challanSummary", taxMode: "challanTaxMode", catalog: "billable", priceField: "sell" },
+  purchase: { container: "purchaseLines", summary: "purchaseSummary", taxMode: "purchaseTaxMode", catalog: "product", priceField: "buy", paidId: "purchasePaidNow" },
+  pr: { container: "prLines", summary: "prSummary", taxMode: "prTaxMode", catalog: "product", priceField: "buy" },
+  po: { container: "poLines", summary: "poSummary", taxMode: "poTaxMode", catalog: "product", priceField: "buy" }
+};
+
+function getProductCatalogOptions() {
+  const opts = state.items.map(it => `<option value="prod:${it.id}" data-price="${it.buyPrice}" data-gst="${it.gstRate || 0}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`);
+  return [`<option value="">-- Select Product --</option>`, ...opts].join("");
+}
+
+function addMultiLineRow(key, preset) {
+  const cfg = MULTI_FORM_CONFIG[key];
+  const container = document.getElementById(cfg.container);
+  if (!container) return;
+  const opts = cfg.catalog === "product" ? getProductCatalogOptions() : getBillableCatalogOptions();
+  const row = document.createElement("div");
+  row.className = "invoice-line";
+  const rateVal = preset ? (preset.rate ?? preset.sellPrice ?? preset.buyPrice ?? 0) : 0;
+  row.innerHTML = `
+    <select class="line-item" onchange="onMultiLineItemChange(this, '${key}')">${opts}</select>
+    <input type="number" class="line-qty" min="1" step="1" value="${preset ? (preset.qty || 1) : 1}" oninput="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-rate" min="0" step="0.01" value="${rateVal}" oninput="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcMultiSummary('${key}')" />
+    <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
+    <button type="button" class="btn btn-danger btn-sm" onclick="removeMultiLineRow(this, '${key}')">&times;</button>
+  `;
+  container.appendChild(row);
+  if (preset) {
+    const k = preset.catalogKey || ((preset.kind === "service" ? "svc:" : "prod:") + preset.itemId);
+    row.querySelector(".line-item").value = k;
+  }
+  recalcMultiSummary(key);
+}
+
+function onMultiLineItemChange(sel, key) {
+  const opt = sel.selectedOptions[0];
+  const row = sel.closest(".invoice-line");
+  if (opt && opt.dataset.price !== undefined) {
+    row.querySelector(".line-rate").value = opt.dataset.price;
+    row.querySelector(".line-gst").value = opt.dataset.gst || 0;
+  }
+  recalcMultiSummary(key);
+}
+
+function removeMultiLineRow(btn, key) {
+  const cfg = MULTI_FORM_CONFIG[key];
+  const container = document.getElementById(cfg.container);
+  if (container.children.length <= 1) { showToast("At least one item row required"); return; }
+  btn.closest(".invoice-line").remove();
+  recalcMultiSummary(key);
+}
+
+function getMultiLineComputation(key) {
+  const cfg = MULTI_FORM_CONFIG[key];
+  const container = document.getElementById(cfg.container);
+  const taxModeEl = document.getElementById(cfg.taxMode);
+  const taxMode = taxModeEl ? taxModeEl.value : "none";
+  let discTotal = 0, taxableTotal = 0, gstTotal = 0, total = 0;
+  const lines = [];
+  if (!container) return { taxMode, discTotal, taxableTotal, gstTotal, total, lines };
+  container.querySelectorAll(".invoice-line").forEach(row => {
+    const entry = resolveCatalogEntry(row.querySelector(".line-item").value);
+    const qty = Math.max(0, parseInt(row.querySelector(".line-qty").value, 10) || 0);
+    const rate = Math.max(0, parseFloat(row.querySelector(".line-rate").value) || 0);
+    const discPct = Math.min(100, Math.max(0, parseFloat(row.querySelector(".line-disc").value) || 0));
+    const gstRate = taxMode === "none" ? 0 : Math.max(0, parseFloat(row.querySelector(".line-gst").value) || 0);
+    const grossLine = qty * rate, discAmt = grossLine * (discPct / 100), afterDisc = grossLine - discAmt;
+    let lineTaxable = afterDisc, lineTax = 0, lineTotal = afterDisc;
+    if (taxMode === "add" && gstRate > 0) { lineTax = lineTaxable * (gstRate / 100); lineTotal = lineTaxable + lineTax; }
+    else if (taxMode === "inclusive" && gstRate > 0) { lineTaxable = afterDisc / (1 + gstRate / 100); lineTax = afterDisc - lineTaxable; lineTotal = afterDisc; }
+    row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
+    if (entry && qty > 0) {
+      discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; total += lineTotal;
+      const invItem = entry.kind === "product" ? state.items.find(i => i.id === entry.id) : null;
+      lines.push({
+        kind: entry.kind, itemId: entry.id, name: entry.name, hsn: entry.hsn,
+        unit: invItem ? (invItem.unit || "PCS") : "HR",
+        qty, buyPrice: entry.buyPrice, rate, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal
+      });
+    }
+  });
+  return { taxMode, discTotal, taxableTotal, gstTotal, total, lines };
+}
+
+function recalcMultiSummary(key) {
+  const cfg = MULTI_FORM_CONFIG[key];
+  const sumEl = document.getElementById(cfg.summary);
+  if (!sumEl) return;
+  const { discTotal, taxableTotal, gstTotal, total } = getMultiLineComputation(key);
+  let extra = "";
+  if (cfg.paidId) {
+    const paid = Math.max(0, parseFloat(document.getElementById(cfg.paidId).value) || 0);
+    const due = Math.max(0, total - paid);
+    extra = `<div class="summary-row summary-total"><span>Balance Payable</span><span style="color:${due > 0 ? "var(--danger)" : "var(--success)"};">${fmtINR(due)}</span></div>`;
+  }
+  sumEl.innerHTML = `
+    <div class="summary-row"><span>Discount</span><span style="color:var(--warning);font-weight:600;">&minus; ${fmtINR(discTotal)}</span></div>
+    <div class="summary-row"><span>Taxable Amount</span><strong>${fmtINR(taxableTotal)}</strong></div>
+    <div class="summary-row"><span>GST Amount</span><strong>${fmtINR(gstTotal)}</strong></div>
+    <div class="summary-row summary-total"><span>Grand Total</span><strong>${fmtINR(total)}</strong></div>
+    ${extra}
+  `;
+}
+
+function populateMultiLines(key, lines, fallbackObj) {
+  const cfg = MULTI_FORM_CONFIG[key];
+  const container = document.getElementById(cfg.container);
+  if (!container) return;
+  container.innerHTML = "";
+  if (Array.isArray(lines) && lines.length) {
+    lines.forEach(ln => addMultiLineRow(key, ln));
+  } else if (fallbackObj && fallbackObj.itemId) {
+    addMultiLineRow(key, fallbackObj);
+  } else {
+    addMultiLineRow(key);
+  }
+  recalcMultiSummary(key);
+}
+
+function initAllMultiLineForms() {
+  Object.keys(MULTI_FORM_CONFIG).forEach(k => {
+    const container = document.getElementById(MULTI_FORM_CONFIG[k].container);
+    if (container && !container.children.length) addMultiLineRow(k);
+  });
+}
+
+function refreshMultiLineCatalogSelects() {
+  Object.keys(MULTI_FORM_CONFIG).forEach(key => {
+    const cfg = MULTI_FORM_CONFIG[key];
+    const container = document.getElementById(cfg.container);
+    if (!container) return;
+    const opts = cfg.catalog === "product" ? getProductCatalogOptions() : getBillableCatalogOptions();
+    container.querySelectorAll("select.line-item").forEach(sel => {
+      const prev = sel.value;
+      sel.innerHTML = opts;
+      if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
+  });
+}
+
+function buildTaxSummaryRowsFromLines(lines) {
+  const map = {};
+  (lines || []).forEach(ln => {
+    const rate = Number(ln.gstRate || 0);
+    if (rate <= 0 && Number(ln.taxAmt || 0) <= 0) return;
+    const hsn = ln.hsn || "UNSPECIFIED";
+    const key = hsn + "::" + rate;
+    const taxable = Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0);
+    if (!map[key]) map[key] = { hsn, rate, taxable: 0, gst: 0 };
+    map[key].taxable += taxable;
+    map[key].gst += Number(ln.taxAmt || 0);
+  });
+  return Object.values(map);
+}
+
+function buildStandardItemTableRows(lines, isGst) {
+  const cols = isGst
+    ? ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Taxable/Unit", "GST", "Final Rate", "Amount"]
+    : ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Disc %", "Amount"];
+  let totalQty = 0, totalGst = 0;
+  const rows = (lines || []).map((ln, idx) => {
+    const qty = Number(ln.qty || 1);
+    const rate = Number(ln.sellPrice ?? ln.rate ?? ln.buyPrice ?? 0);
+    const lineTot = Number(ln.lineTotal || (qty * rate));
+    const taxAmt = Number(ln.taxAmt || 0);
+    const taxableLine = lineTot - taxAmt;
+    const taxableUnit = qty > 0 ? taxableLine / qty : rate;
+    const finalRate = qty > 0 ? lineTot / qty : rate;
+    const unit = ln.unit || "PCS";
+    totalQty += qty;
+    totalGst += taxAmt;
+    return isGst
+      ? [String(idx + 1), ln.name, ln.hsn || "-", String(qty), unit, formatPlainINR(rate), formatPlainINR(taxableUnit), `${formatPlainINR(taxAmt)} (${Number(ln.gstRate || 0)}%)`, formatPlainINR(finalRate), formatPlainINR(lineTot)]
+      : [String(idx + 1), ln.name, ln.hsn || "-", String(qty), unit, formatPlainINR(rate), (ln.discPct || 0) + "%", formatPlainINR(lineTot)];
+  });
+  return { cols, rows, totalQty, totalGst };
+}
+
 /* 1. Quotation + Individual CSV/Excel/PDF */
-document.getElementById("quoteItemSelect").addEventListener("change", () => { const opt = document.getElementById("quoteItemSelect").selectedOptions[0]; if (opt && opt.dataset.price !== undefined) { document.getElementById("quoteRate").value = opt.dataset.price; document.getElementById("quoteGstRate").value = opt.dataset.gst || 0; } });
 document.getElementById("quoteForm").addEventListener("submit", e => {
-  e.preventDefault(); const entry = resolveCatalogEntry(document.getElementById("quoteItemSelect").value); const customer = document.getElementById("quoteCustomer").value.trim(); if (!entry || !customer) return;
-  const qty = Math.max(1, parseInt(document.getElementById("quoteQty").value, 10) || 1); const rate = Math.max(0, parseFloat(document.getElementById("quoteRate").value) || 0); const gstRate = Math.max(0, parseFloat(document.getElementById("quoteGstRate").value) || 0);
-  const taxableTotal = qty * rate, gstTotal = taxableTotal * (gstRate / 100); const editId = document.getElementById("editQuoteId").value;
+  e.preventDefault();
+  const customer = document.getElementById("quoteCustomer").value.trim();
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("quote");
+  if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
+  const editId = document.getElementById("editQuoteId").value;
   const docNo = resolveDocNo("quoteDocNo", editId, "QT-", "quotations"); if (!docNo) return;
-  const rec = { id: docNo, date: document.getElementById("quoteDate").value || TODAY, validTill: document.getElementById("quoteValidTill").value || "", customer, phone: document.getElementById("quotePhone").value.trim(), catalogKey: document.getElementById("quoteItemSelect").value, itemId: entry.id, itemName: entry.name, qty, rate, gstRate, taxableTotal, gstTotal, total: taxableTotal + gstTotal, status: "Open", notes: document.getElementById("quoteNotes").value.trim(), terms: document.getElementById("quoteTerms").value.trim() };
-  if (editId) { const idx = state.quotations.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.quotations[idx].status; state.quotations[idx] = rec; } showToast("Quotation updated"); } else { state.quotations.push(rec); showToast("Quotation saved"); }
+  const first = lines[0];
+  const rec = {
+    id: docNo, date: document.getElementById("quoteDate").value || TODAY, validTill: document.getElementById("quoteValidTill").value || "",
+    customer, phone: document.getElementById("quotePhone").value.trim(), taxMode, lines,
+    itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
+    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, gstRate: first.gstRate,
+    discTotal, taxableTotal, gstTotal, total, status: "Open",
+    notes: document.getElementById("quoteNotes").value.trim(), terms: document.getElementById("quoteTerms").value.trim()
+  };
+  if (editId) { const idx = state.quotations.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.quotations[idx].status; state.quotations[idx] = rec; } showToast("Quotation updated"); }
+  else { state.quotations.push(rec); showToast("Quotation saved"); }
   saveState(); resetQuoteForm(); renderAll();
 });
-function resetQuoteForm() { document.getElementById("editQuoteId").value = ""; document.getElementById("quoteForm").reset(); resetDocNoField("quoteDocNo", "quoteDocMode", "QT-", "quotations"); document.getElementById("quoteDate").value = TODAY; document.getElementById("quoteQty").value = 1; document.getElementById("quoteFormTitle").textContent = "Create Quotation"; document.getElementById("saveQuoteBtn").textContent = "Save Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "none"; }
-function startEditQuote(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; document.getElementById("editQuoteId").value = q.id; setDocNoForEdit("quoteDocNo", "quoteDocMode", q.id); document.getElementById("quoteCustomer").value = q.customer; document.getElementById("quotePhone").value = q.phone || ""; document.getElementById("quoteDate").value = q.date; document.getElementById("quoteValidTill").value = q.validTill || ""; document.getElementById("quoteItemSelect").value = q.catalogKey || ("prod:" + q.itemId); document.getElementById("quoteQty").value = q.qty; document.getElementById("quoteRate").value = q.rate; document.getElementById("quoteGstRate").value = q.gstRate || 0; document.getElementById("quoteNotes").value = q.notes || ""; document.getElementById("quoteTerms").value = q.terms || STANDARD_TERMS.quoteTerms; document.getElementById("quoteFormTitle").textContent = "Edit Quotation " + q.id; document.getElementById("saveQuoteBtn").textContent = "Update Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "inline-flex"; openSaleSubtab("quotation"); }
-function convertQuoteToOrder(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; state.saleOrders.push({ id: "SO-" + Math.floor(1000 + Math.random() * 9000), date: TODAY, deliveryDate: "", customer: q.customer, phone: q.phone || "", catalogKey: q.catalogKey || ("prod:" + q.itemId), itemId: q.itemId, itemName: q.itemName, qty: q.qty, rate: q.rate, total: q.qty * q.rate, status: "Confirmed", notes: `From ${q.id}` }); q.status = "Ordered"; saveState(); renderAll(); switchSaleSubtab("order"); showToast(`Converted ${q.id} to Sale Order`); }
-function convertQuoteToInvoice(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; const bill = createSaleFromEntry({ customer: q.customer, phone: q.phone, catalogKey: q.catalogKey || ("prod:" + q.itemId), qty: q.qty, rate: q.rate, gstRate: q.gstRate || 0, mode: "Cash" }); if (!bill) return; q.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id); }
+function resetQuoteForm() { document.getElementById("editQuoteId").value = ""; document.getElementById("quoteForm").reset(); resetDocNoField("quoteDocNo", "quoteDocMode", "QT-", "quotations"); document.getElementById("quoteDate").value = TODAY; document.getElementById("quoteTerms").value = STANDARD_TERMS.quoteTerms; populateMultiLines("quote", []); document.getElementById("quoteFormTitle").textContent = "Create Quotation"; document.getElementById("saveQuoteBtn").textContent = "Save Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "none"; }
+function startEditQuote(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; document.getElementById("editQuoteId").value = q.id; setDocNoForEdit("quoteDocNo", "quoteDocMode", q.id); document.getElementById("quoteCustomer").value = q.customer; document.getElementById("quotePhone").value = q.phone || ""; document.getElementById("quoteDate").value = q.date; document.getElementById("quoteValidTill").value = q.validTill || ""; document.getElementById("quoteTaxMode").value = q.taxMode || (Number(q.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("quote", q.lines, q); document.getElementById("quoteNotes").value = q.notes || ""; document.getElementById("quoteTerms").value = q.terms || STANDARD_TERMS.quoteTerms; document.getElementById("quoteFormTitle").textContent = "Edit Quotation " + q.id; document.getElementById("saveQuoteBtn").textContent = "Update Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "inline-flex"; openSaleSubtab("quotation"); }
+function convertQuoteToOrder(id) {
+  const q = state.quotations.find(x => x.id === id); if (!q) return;
+  const docNo = getNextDocNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders");
+  recordSequenceNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders", docNo);
+  state.saleOrders.push({ id: docNo, date: TODAY, deliveryDate: "", customer: q.customer, phone: q.phone || "", taxMode: q.taxMode || "add", lines: q.lines || [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, rate: q.rate, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }], itemId: q.itemId, itemName: q.itemName, qty: q.qty, rate: q.rate, taxableTotal: q.taxableTotal ?? q.total, gstTotal: q.gstTotal || 0, total: q.total, status: "Confirmed", notes: `From ${q.id}`, terms: q.terms || STANDARD_TERMS.soTerms });
+  q.status = "Ordered"; saveState(); renderAll(); switchSaleSubtab("order"); showToast(`Converted ${q.id} to Sale Order ${docNo}`);
+}
+function convertQuoteToInvoice(id) {
+  const q = state.quotations.find(x => x.id === id); if (!q) return;
+  const lines = (q.lines && q.lines.length) ? q.lines : [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }];
+  const bill = createSaleFromLines({ customer: q.customer, phone: q.phone, lines, taxMode: q.taxMode || "add", terms: q.terms || STANDARD_TERMS.saleTerms });
+  if (!bill) return; q.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id);
+}
 function deleteQuote(id) { openWarningModal("Warning: Delete Quotation", `Delete quotation ${id}?`, () => { state.quotations = state.quotations.filter(x => x.id !== id); saveState(); renderAll(); showToast("Quotation deleted"); }); }
 
 function exportSingleQuoteCsv(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
-  exportSingleRecordCsv("quotation_" + q.id, ["Quote #", "Date", "Valid Till", "Customer", "Phone", "Item", "Qty", "Rate", "GST %", "Taxable", "GST Amt", "Total", "Status", "Notes"], [q.id, q.date, q.validTill || "-", q.customer, q.phone || "-", q.itemName, q.qty, q.rate, q.gstRate || 0, q.taxableTotal ?? (q.qty * q.rate), q.gstTotal || 0, q.total, q.status, q.notes || "-"]);
+  exportSingleRecordCsv("quotation_" + q.id, ["Quote #", "Date", "Valid Till", "Customer", "Phone", "Item Summary", "Qty", "Taxable", "GST", "Total", "Status", "Notes"], [q.id, q.date, q.validTill || "-", q.customer, q.phone || "-", q.itemName, q.qty, q.taxableTotal ?? q.total, q.gstTotal || 0, q.total, q.status, q.notes || "-"]);
 }
 function exportSingleQuoteExcel(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
   const p = state.profile || DEFAULT_PROFILE;
-  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Quotation ${escapeHtml(q.id)}</h3><p><strong>Date:</strong> ${escapeHtml(q.date)} | <strong>Customer:</strong> ${escapeHtml(q.customer)} | <strong>Status:</strong> ${escapeHtml(q.status)}</p><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th><th>Notes</th></tr></thead><tbody><tr><td>${escapeHtml(q.itemName)}</td><td>${q.qty}</td><td>${q.rate}</td><td>${q.gstRate || 0}%</td><td>${q.total}</td><td>${escapeHtml(q.notes || "-")}</td></tr></tbody></table>`, `resaledesk-quotation-${q.id}.xls`);
+  const lines = (q.lines && q.lines.length) ? q.lines : [{ name: q.itemName, qty: q.qty, rate: q.rate, gstRate: q.gstRate || 0, lineTotal: q.total }];
+  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Quotation ${escapeHtml(q.id)}</h3><p><strong>Date:</strong> ${escapeHtml(q.date)} | <strong>Customer:</strong> ${escapeHtml(q.customer)}</p><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.gstRate || 0}%</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-quotation-${q.id}.xls`);
 }
 function exportSingleQuotePdf(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
+  const lines = (q.lines && q.lines.length) ? q.lines : [{ name: q.itemName, qty: q.qty, rate: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }];
+  const isGst = Number(q.gstTotal || 0) > 0 || q.taxMode === "add" || q.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
   printErpHtml(buildErpPrintDocument({
-    docType: "QUOTATION",
-    docSubTitle: "Commercial Estimate / Offer",
-    docNo: q.id,
-    docDate: q.date,
+    docType: "Quotation", docSubTitle: "Commercial Estimate", docNo: q.id, docDate: q.date,
     extraMeta: [["Valid Till", q.validTill || "-"], ["Status", q.status]],
-    partyTitle: "Quotation To",
-    partyName: q.customer,
-    partyPhone: q.phone,
-    columns: ["#", "Item Description", "Qty", "Rate", "Taxable", "GST %", "GST Amt", "Total"],
-    rows: [["1", q.itemName, q.qty, formatPlainINR(q.rate), formatPlainINR(q.taxableTotal ?? (q.qty * q.rate)), (q.gstRate || 0) + "%", formatPlainINR(q.gstTotal || 0), formatPlainINR(q.total)]],
-    summaryRows: [
-      ["Taxable Amount", formatPlainINR(q.taxableTotal ?? (q.qty * q.rate))],
-      ["GST Amount", formatPlainINR(q.gstTotal || 0)],
-      ["Quotation Total", formatPlainINR(q.total), true]
-    ],
-    grandTotal: q.total,
-    notes: q.notes,
-    terms: q.terms
+    partyTitle: "Quotation To", partyName: q.customer, partyPhone: q.phone,
+    columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: q.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    summaryRows: [["Sub Total", formatPlainINR(q.taxableTotal ?? q.total)], ["Total", formatPlainINR(q.total), true]],
+    notes: q.notes, terms: q.terms
   }));
 }
-
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
   tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => `<tr><td><strong>${escapeHtml(q.id)}</strong></td><td>${escapeHtml(q.date)}</td><td>${escapeHtml(q.customer)}</td><td>${escapeHtml(q.itemName)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${q.status === "Open" ? "badge-low" : "badge-ok"}">${escapeHtml(q.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteCsv('${q.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteExcel('${q.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuotePdf('${q.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button><button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No quotations yet.</td></tr>`;
 }
 
-/* 2. Sale Order + Individual CSV/Excel/PDF */
-document.getElementById("soItemSelect").addEventListener("change", () => { const opt = document.getElementById("soItemSelect").selectedOptions[0]; if (opt && opt.dataset.price !== undefined) document.getElementById("soRate").value = opt.dataset.price; });
+/* 2. Sale Order + Multi-Item + GST */
 document.getElementById("saleOrderForm").addEventListener("submit", e => {
-  e.preventDefault(); const entry = resolveCatalogEntry(document.getElementById("soItemSelect").value); const customer = document.getElementById("soCustomer").value.trim(); if (!entry || !customer) return;
-  const qty = Math.max(1, parseInt(document.getElementById("soQty").value, 10) || 1); const rate = Math.max(0, parseFloat(document.getElementById("soRate").value) || 0); const editId = document.getElementById("editSoId").value;
+  e.preventDefault();
+  const customer = document.getElementById("soCustomer").value.trim();
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("so");
+  if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
+  const editId = document.getElementById("editSoId").value;
   const docNo = resolveDocNo("soDocNo", editId, "SO-", "saleOrders"); if (!docNo) return;
-  const rec = { id: docNo, date: document.getElementById("soDate").value || TODAY, deliveryDate: document.getElementById("soDeliveryDate").value || "", customer, phone: document.getElementById("soPhone").value.trim(), catalogKey: document.getElementById("soItemSelect").value, itemId: entry.id, itemName: entry.name, qty, rate, total: qty * rate, status: document.getElementById("soStatus").value, notes: document.getElementById("soNotes").value.trim(), terms: document.getElementById("soTerms").value.trim() };
-  if (editId) { const idx = state.saleOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.saleOrders[idx].status; state.saleOrders[idx] = rec; } showToast("Sale order updated"); } else { state.saleOrders.push(rec); showToast("Sale order saved"); }
+  const first = lines[0];
+  const rec = {
+    id: docNo, date: document.getElementById("soDate").value || TODAY, deliveryDate: document.getElementById("soDeliveryDate").value || "",
+    customer, phone: document.getElementById("soPhone").value.trim(), taxMode, lines,
+    itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
+    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total,
+    status: document.getElementById("soStatus").value, notes: document.getElementById("soNotes").value.trim(), terms: document.getElementById("soTerms").value.trim()
+  };
+  if (editId) { const idx = state.saleOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.saleOrders[idx].status; state.saleOrders[idx] = rec; } showToast("Sale order updated"); }
+  else { state.saleOrders.push(rec); showToast("Sale order saved"); }
   saveState(); resetSoForm(); renderAll();
 });
-function resetSoForm() { document.getElementById("editSoId").value = ""; document.getElementById("saleOrderForm").reset(); resetDocNoField("soDocNo", "soDocMode", "SO-", "saleOrders"); document.getElementById("soDate").value = TODAY; document.getElementById("soQty").value = 1; document.getElementById("soFormTitle").textContent = "Create Sale Order"; document.getElementById("saveSoBtn").textContent = "Save Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "none"; }
-function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; document.getElementById("soItemSelect").value = so.catalogKey || ("prod:" + so.itemId); document.getElementById("soQty").value = so.qty; document.getElementById("soRate").value = so.rate; document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
-function convertOrderToChallan(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; state.challans.push({ id: "DC-" + Math.floor(1000 + Math.random() * 9000), date: TODAY, customer: so.customer, phone: so.phone || "", purpose: "Delivery", catalogKey: so.catalogKey || ("prod:" + so.itemId), itemId: so.itemId, itemName: so.itemName, qty: so.qty, rate: so.rate, total: so.total, address: so.notes || "", status: "Pending Billing" }); so.status = "Challan Sent"; saveState(); renderAll(); switchSaleSubtab("challan"); showToast(`Converted ${so.id} to Delivery Challan`); }
-function convertOrderToInvoice(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; const bill = createSaleFromEntry({ customer: so.customer, phone: so.phone, catalogKey: so.catalogKey || ("prod:" + so.itemId), qty: so.qty, rate: so.rate, gstRate: 0, mode: "Cash" }); if (!bill) return; so.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id); }
+function resetSoForm() { document.getElementById("editSoId").value = ""; document.getElementById("saleOrderForm").reset(); resetDocNoField("soDocNo", "soDocMode", "SO-", "saleOrders"); document.getElementById("soDate").value = TODAY; document.getElementById("soTerms").value = STANDARD_TERMS.soTerms; populateMultiLines("so", []); document.getElementById("soFormTitle").textContent = "Create Sale Order"; document.getElementById("saveSoBtn").textContent = "Save Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "none"; }
+function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; document.getElementById("soTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("so", so.lines, so); document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
+function convertOrderToChallan(id) {
+  const so = state.saleOrders.find(x => x.id === id); if (!so) return;
+  const docNo = getNextDocNumber(getSavedPrefix("challans", "DC-"), "challans");
+  recordSequenceNumber(getSavedPrefix("challans", "DC-"), "challans", docNo);
+  state.challans.push({ id: docNo, date: TODAY, customer: so.customer, phone: so.phone || "", purpose: "Delivery", taxMode: so.taxMode || "none", lines: so.lines || [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }], itemId: so.itemId, itemName: so.itemName, qty: so.qty, rate: so.rate, taxableTotal: so.taxableTotal ?? so.total, gstTotal: so.gstTotal || 0, total: so.total, address: so.notes || "", status: "Pending Billing", terms: STANDARD_TERMS.challanTerms });
+  so.status = "Challan Sent"; saveState(); renderAll(); switchSaleSubtab("challan"); showToast(`Converted ${so.id} to Delivery Challan ${docNo}`);
+}
+function convertOrderToInvoice(id) {
+  const so = state.saleOrders.find(x => x.id === id); if (!so) return;
+  const lines = (so.lines && so.lines.length) ? so.lines : [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, sellPrice: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }];
+  const bill = createSaleFromLines({ customer: so.customer, phone: so.phone, lines, taxMode: so.taxMode || "none", terms: so.terms || STANDARD_TERMS.saleTerms });
+  if (!bill) return; so.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id);
+}
 function deleteSaleOrder(id) { openWarningModal("Warning: Delete Sale Order", `Delete sale order ${id}?`, () => { state.saleOrders = state.saleOrders.filter(x => x.id !== id); saveState(); renderAll(); showToast("Sale order deleted"); }); }
 
 function exportSingleSoCsv(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
-  exportSingleRecordCsv("sale_order_" + so.id, ["Order #", "Date", "Delivery Date", "Customer", "Phone", "Item", "Qty", "Rate", "Total", "Status", "Notes"], [so.id, so.date, so.deliveryDate || "-", so.customer, so.phone || "-", so.itemName, so.qty, so.rate, so.total, so.status, so.notes || "-"]);
+  exportSingleRecordCsv("sale_order_" + so.id, ["Order #", "Date", "Delivery Date", "Customer", "Phone", "Item Summary", "Qty", "Taxable", "GST", "Total", "Status", "Notes"], [so.id, so.date, so.deliveryDate || "-", so.customer, so.phone || "-", so.itemName, so.qty, so.taxableTotal ?? so.total, so.gstTotal || 0, so.total, so.status, so.notes || "-"]);
 }
 function exportSingleSoExcel(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
   const p = state.profile || DEFAULT_PROFILE;
-  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Sale Order ${escapeHtml(so.id)}</h3><p><strong>Date:</strong> ${escapeHtml(so.date)} | <strong>Customer:</strong> ${escapeHtml(so.customer)} | <strong>Status:</strong> ${escapeHtml(so.status)}</p><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th><th>Notes</th></tr></thead><tbody><tr><td>${escapeHtml(so.itemName)}</td><td>${so.qty}</td><td>${so.rate}</td><td>${so.total}</td><td>${escapeHtml(so.notes || "-")}</td></tr></tbody></table>`, `resaledesk-sale-order-${so.id}.xls`);
+  const lines = (so.lines && so.lines.length) ? so.lines : [{ name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, lineTotal: so.total }];
+  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Sale Order ${escapeHtml(so.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.gstRate || 0}%</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-sale-order-${so.id}.xls`);
 }
 function exportSingleSoPdf(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
+  const lines = (so.lines && so.lines.length) ? so.lines : [{ name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }];
+  const isGst = Number(so.gstTotal || 0) > 0 || so.taxMode === "add" || so.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
   printErpHtml(buildErpPrintDocument({
-    docType: "SALE ORDER",
-    docSubTitle: "Confirmed Customer Order",
-    docNo: so.id,
-    docDate: so.date,
+    docType: "Sale Order", docSubTitle: "Confirmed Order", docNo: so.id, docDate: so.date,
     extraMeta: [["Delivery Date", so.deliveryDate || "-"], ["Status", so.status]],
-    partyTitle: "Order From (Customer)",
-    partyName: so.customer,
-    partyPhone: so.phone,
-    columns: ["#", "Item Description", "Qty", "Unit Rate", "Amount"],
-    rows: [["1", so.itemName, so.qty, formatPlainINR(so.rate), formatPlainINR(so.total)]],
-    summaryRows: [["Order Total", formatPlainINR(so.total), true]],
-    grandTotal: so.total,
-    notes: so.notes,
-    terms: so.terms
+    partyTitle: "Order From", partyName: so.customer, partyPhone: so.phone,
+    deliveryDate: so.deliveryDate, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: so.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    summaryRows: [["Sub Total", formatPlainINR(so.taxableTotal ?? so.total)], ["Total", formatPlainINR(so.total), true]],
+    notes: so.notes, terms: so.terms
   }));
 }
-
 function renderSaleOrdersTable() {
   const tbody = document.getElementById("saleOrdersTableBody");
   tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => { const done = so.status === "Invoiced" || so.status === "Challan Sent"; return `<tr><td><strong>${escapeHtml(so.id)}</strong></td><td>${escapeHtml(so.date)}</td><td>${escapeHtml(so.customer)}</td><td>${escapeHtml(so.itemName)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done ? "badge-ok" : "badge-low"}">${escapeHtml(so.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button>${!done ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button><button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="7" class="empty-state">No sale orders yet.</td></tr>`;
 }
 
-/* 3. Delivery Challan + Individual CSV/Excel/PDF */
-document.getElementById("challanItemSelect").addEventListener("change", () => { const opt = document.getElementById("challanItemSelect").selectedOptions[0]; if (opt && opt.dataset.price !== undefined) document.getElementById("challanRate").value = opt.dataset.price; });
+/* 3. Delivery Challan + Split Address + Multi-Item + GST */
 document.getElementById("challanForm").addEventListener("submit", e => {
-  e.preventDefault(); const entry = resolveCatalogEntry(document.getElementById("challanItemSelect").value); const customer = document.getElementById("challanCustomer").value.trim(); if (!entry || !customer) return;
-  const qty = Math.max(1, parseInt(document.getElementById("challanQty").value, 10) || 1); const rate = Math.max(0, parseFloat(document.getElementById("challanRate").value) || 0); const editId = document.getElementById("editChallanId").value;
+  e.preventDefault();
+  const customer = document.getElementById("challanCustomer").value.trim();
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("challan");
+  if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
+  const editId = document.getElementById("editChallanId").value;
   const docNo = resolveDocNo("challanDocNo", editId, "DC-", "challans"); if (!docNo) return;
-  const rec = { id: docNo, date: document.getElementById("challanDate").value || TODAY, customer, phone: document.getElementById("challanPhone").value.trim(), purpose: document.getElementById("challanPurpose").value, catalogKey: document.getElementById("challanItemSelect").value, itemId: entry.id, itemName: entry.name, qty, rate, total: qty * rate, address: document.getElementById("challanAddress").value.trim(), terms: document.getElementById("challanTerms").value.trim(), status: "Pending Billing" };
-  if (editId) { const idx = state.challans.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.challans[idx].status; state.challans[idx] = rec; } showToast("Challan updated"); } else { state.challans.push(rec); showToast("Delivery challan saved"); }
+  const addrParts = readSplitAddress("challanAddr");
+  const first = lines[0];
+  const rec = {
+    id: docNo, date: document.getElementById("challanDate").value || TODAY, customer, phone: document.getElementById("challanPhone").value.trim(),
+    purpose: document.getElementById("challanPurpose").value, taxMode, lines,
+    itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
+    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total,
+    addressParts: addrParts, address: combineSplitAddress(addrParts),
+    transportName: document.getElementById("challanTransport").value.trim(),
+    vehicleNo: document.getElementById("challanVehicle").value.trim(),
+    terms: document.getElementById("challanTerms").value.trim(), status: "Pending Billing"
+  };
+  if (editId) { const idx = state.challans.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.challans[idx].status; state.challans[idx] = rec; } showToast("Challan updated"); }
+  else { state.challans.push(rec); showToast("Delivery challan saved"); }
   saveState(); resetChallanForm(); renderAll();
 });
-function resetChallanForm() { document.getElementById("editChallanId").value = ""; document.getElementById("challanForm").reset(); resetDocNoField("challanDocNo", "challanDocMode", "DC-", "challans"); document.getElementById("challanDate").value = TODAY; document.getElementById("challanQty").value = 1; document.getElementById("challanFormTitle").textContent = "Create Delivery Challan"; document.getElementById("saveChallanBtn").textContent = "Save Challan"; document.getElementById("cancelChallanEditBtn").style.display = "none"; }
-function startEditChallan(id) { const c = state.challans.find(x => x.id === id); if (!c) return; document.getElementById("editChallanId").value = c.id; setDocNoForEdit("challanDocNo", "challanDocMode", c.id); document.getElementById("challanCustomer").value = c.customer; document.getElementById("challanPhone").value = c.phone || ""; document.getElementById("challanDate").value = c.date; document.getElementById("challanPurpose").value = c.purpose; document.getElementById("challanItemSelect").value = c.catalogKey || ("prod:" + c.itemId); document.getElementById("challanQty").value = c.qty; document.getElementById("challanRate").value = c.rate; document.getElementById("challanAddress").value = c.address || ""; document.getElementById("challanTerms").value = c.terms || STANDARD_TERMS.challanTerms; document.getElementById("challanFormTitle").textContent = "Edit Challan " + c.id; document.getElementById("saveChallanBtn").textContent = "Update Challan"; document.getElementById("cancelChallanEditBtn").style.display = "inline-flex"; openSaleSubtab("challan"); }
-function convertChallanToInvoice(id) { const ch = state.challans.find(x => x.id === id); if (!ch) return; const bill = createSaleFromEntry({ customer: ch.customer, phone: ch.phone, catalogKey: ch.catalogKey || ("prod:" + ch.itemId), qty: ch.qty, rate: ch.rate, gstRate: 0, mode: "Cash" }); if (!bill) return; ch.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id); }
+function resetChallanForm() { document.getElementById("editChallanId").value = ""; document.getElementById("challanForm").reset(); resetDocNoField("challanDocNo", "challanDocMode", "DC-", "challans"); document.getElementById("challanDate").value = TODAY; document.getElementById("challanTerms").value = STANDARD_TERMS.challanTerms; fillSplitAddress("challanAddr", null, ""); populateMultiLines("challan", []); document.getElementById("challanFormTitle").textContent = "Create Delivery Challan"; document.getElementById("saveChallanBtn").textContent = "Save Challan"; document.getElementById("cancelChallanEditBtn").style.display = "none"; }
+function startEditChallan(id) { const c = state.challans.find(x => x.id === id); if (!c) return; document.getElementById("editChallanId").value = c.id; setDocNoForEdit("challanDocNo", "challanDocMode", c.id); document.getElementById("challanCustomer").value = c.customer; document.getElementById("challanPhone").value = c.phone || ""; document.getElementById("challanDate").value = c.date; document.getElementById("challanPurpose").value = c.purpose; document.getElementById("challanTaxMode").value = c.taxMode || (Number(c.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("challan", c.lines, c); fillSplitAddress("challanAddr", c.addressParts, c.address); document.getElementById("challanTransport").value = c.transportName || ""; document.getElementById("challanVehicle").value = c.vehicleNo || ""; document.getElementById("challanTerms").value = c.terms || STANDARD_TERMS.challanTerms; document.getElementById("challanFormTitle").textContent = "Edit Challan " + c.id; document.getElementById("saveChallanBtn").textContent = "Update Challan"; document.getElementById("cancelChallanEditBtn").style.display = "inline-flex"; openSaleSubtab("challan"); }
+function convertChallanToInvoice(id) {
+  const ch = state.challans.find(x => x.id === id); if (!ch) return;
+  const lines = (ch.lines && ch.lines.length) ? ch.lines : [{ kind: "product", itemId: ch.itemId, name: ch.itemName, qty: ch.qty, sellPrice: ch.rate, gstRate: 0, taxAmt: 0, lineTotal: ch.total }];
+  const bill = createSaleFromLines({ customer: ch.customer, phone: ch.phone, lines, taxMode: ch.taxMode || "none", transportName: ch.transportName, vehicleNo: ch.vehicleNo, terms: ch.terms || STANDARD_TERMS.saleTerms });
+  if (!bill) return; ch.status = "Invoiced"; saveState(); renderAll(); openBillModal(bill.id);
+}
 function deleteChallan(id) { openWarningModal("Warning: Delete Challan", `Delete delivery challan ${id}?`, () => { state.challans = state.challans.filter(x => x.id !== id); saveState(); renderAll(); showToast("Challan deleted"); }); }
 
 function exportSingleChallanCsv(id) {
   const c = state.challans.find(x => x.id === id); if (!c) return;
-  exportSingleRecordCsv("challan_" + c.id, ["Challan #", "Date", "Customer", "Phone", "Purpose", "Item", "Qty", "Rate", "Amount", "Address", "Status"], [c.id, c.date, c.customer, c.phone || "-", c.purpose, c.itemName, c.qty, c.rate, c.total, c.address || "-", c.status]);
+  exportSingleRecordCsv("challan_" + c.id, ["Challan #", "Date", "Customer", "Phone", "Purpose", "Item Summary", "Qty", "Amount", "Address", "Transport", "Vehicle/LR", "Status"], [c.id, c.date, c.customer, c.phone || "-", c.purpose, c.itemName, c.qty, c.total, c.address || "-", c.transportName || "-", c.vehicleNo || "-", c.status]);
 }
 function exportSingleChallanExcel(id) {
   const c = state.challans.find(x => x.id === id); if (!c) return;
   const p = state.profile || DEFAULT_PROFILE;
-  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Delivery Challan ${escapeHtml(c.id)}</h3><p><strong>Date:</strong> ${escapeHtml(c.date)} | <strong>Customer:</strong> ${escapeHtml(c.customer)} | <strong>Purpose:</strong> ${escapeHtml(c.purpose)}</p><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th><th>Address</th><th>Status</th></tr></thead><tbody><tr><td>${escapeHtml(c.itemName)}</td><td>${c.qty}</td><td>${c.rate}</td><td>${c.total}</td><td>${escapeHtml(c.address || "-")}</td><td>${escapeHtml(c.status)}</td></tr></tbody></table>`, `resaledesk-challan-${c.id}.xls`);
+  const lines = (c.lines && c.lines.length) ? c.lines : [{ name: c.itemName, qty: c.qty, rate: c.rate, gstRate: 0, lineTotal: c.total }];
+  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Delivery Challan ${escapeHtml(c.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-challan-${c.id}.xls`);
 }
 function exportSingleChallanPdf(id) {
   const c = state.challans.find(x => x.id === id); if (!c) return;
+  const lines = (c.lines && c.lines.length) ? c.lines : [{ name: c.itemName, qty: c.qty, rate: c.rate, gstRate: 0, taxAmt: 0, lineTotal: c.total }];
+  const isGst = Number(c.gstTotal || 0) > 0 || c.taxMode === "add" || c.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
   printErpHtml(buildErpPrintDocument({
-    docType: "DELIVERY CHALLAN",
-    docSubTitle: "Goods Dispatch / Approval Note",
-    docNo: c.id,
-    docDate: c.date,
+    docType: "Delivery Challan", docSubTitle: "Goods Dispatch Note", docNo: c.id, docDate: c.date,
     extraMeta: [["Purpose", c.purpose], ["Status", c.status]],
-    partyTitle: "Consignee / Recipient",
-    partyName: c.customer,
-    partyPhone: c.phone,
-    partyAddress: c.address,
-    columns: ["#", "Item Description", "Qty", "Rate", "Amount"],
-    rows: [["1", c.itemName, c.qty, formatPlainINR(c.rate), formatPlainINR(c.total)]],
-    summaryRows: [["Challan Value", formatPlainINR(c.total), true]],
-    grandTotal: c.total,
-    notes: c.address ? "Delivery Address / Transport: " + c.address : "",
+    partyTitle: "Consignee", partyName: c.customer, partyPhone: c.phone, partyAddress: c.address,
+    transportName: c.transportName, vehicleNo: c.vehicleNo, deliveryLoc: c.address,
+    columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: c.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    summaryRows: [["Sub Total", formatPlainINR(c.taxableTotal ?? c.total)], ["Total", formatPlainINR(c.total), true]],
     terms: c.terms
   }));
 }
-
 function renderChallansTable() {
   const tbody = document.getElementById("challansTableBody");
   tbody.innerHTML = state.challans.length ? [...state.challans].reverse().map(c => `<tr><td><strong>${escapeHtml(c.id)}</strong></td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${c.status === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanCsv('${c.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanExcel('${c.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanPdf('${c.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${c.status !== "Invoiced" ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
@@ -3906,6 +4435,25 @@ function recalcSaleSummary() {
   `;
 }
 
+function createSaleFromLines({ customer, phone, lines, taxMode, transportName = "", vehicleNo = "", terms = "" }) {
+  const enriched = [];
+  for (const ln of lines) {
+    const qty = Number(ln.qty || 1);
+    const kind = ln.kind || "product";
+    const inv = kind === "product" ? state.items.find(i => i.id === ln.itemId) : null;
+    if (kind === "product" && (!inv || Number(inv.stock) < qty)) { showToast(`Insufficient stock for ${ln.name}`); return null; }
+    enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: inv ? Number(inv.buyPrice || 0) : 0, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
+  }
+  enriched.forEach(ln => { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - Number(ln.qty || 0); } });
+  const taxableTotal = enriched.reduce((a, b) => a + (Number(b.lineTotal || 0) - Number(b.taxAmt || 0)), 0);
+  const gstTotal = enriched.reduce((a, b) => a + Number(b.taxAmt || 0), 0);
+  const total = enriched.reduce((a, b) => a + Number(b.lineTotal || 0), 0);
+  const profit = enriched.reduce((a, b) => a + ((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)) - Number(b.buyPrice || 0) * Number(b.qty || 0)), 0);
+  const docNo = getNextDocNumber(getSavedPrefix("sales", "BILL-"), "sales");
+  recordSequenceNumber(getSavedPrefix("sales", "BILL-"), "sales", docNo);
+  const bill = { id: docNo, date: TODAY, customer, phone: phone || "", mode: "Cash", taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], lines: enriched, discTotal: 0, taxableTotal, gstTotal, total, profit, paid: total, due: 0 };
+  state.sales.push(bill); return bill;
+}
 function createSaleFromEntry({ customer, phone, catalogKey, qty, rate, gstRate, mode }) {
   const entry = resolveCatalogEntry(catalogKey); if (!entry) return null;
   if (entry.kind === "product" && entry.stock < qty) { showToast(`Insufficient stock for ${entry.name}`); return null; }
@@ -3924,7 +4472,7 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
   for (const ln of lines) { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (!inv || Number(inv.stock) < ln.qty) { if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = state.items.find(i => i.id === ol.itemId); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); } showToast(`Insufficient stock for ${ln.name}`); return; } } }
   lines.forEach(ln => { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - ln.qty; } });
   const serials = document.getElementById("saleSerials").value.split(",").map(s => s.trim()).filter(Boolean);
-  const bill = { id: docNo, date: document.getElementById("saleDate").value || TODAY, terms: document.getElementById("saleTerms").value.trim(), customer: document.getElementById("saleCustomer").value.trim() || "Walk-in Customer", phone: document.getElementById("salePhone").value.trim(), mode: document.getElementById("salePaymentMode").value, taxMode, serials, lines, discTotal, taxableTotal, gstTotal, total, profit, paid, due };
+  const bill = { id: docNo, date: document.getElementById("saleDate").value || TODAY, transportName: document.getElementById("saleTransport").value.trim(), vehicleNo: document.getElementById("saleVehicle").value.trim(), terms: document.getElementById("saleTerms").value.trim(), customer: document.getElementById("saleCustomer").value.trim() || "Walk-in Customer", phone: document.getElementById("salePhone").value.trim(), mode: document.getElementById("salePaymentMode").value, taxMode, serials, lines, discTotal, taxableTotal, gstTotal, total, profit, paid, due };
   if (editId) { const idx = state.sales.findIndex(b => b.id === editId); if (idx !== -1) state.sales[idx] = bill; showToast("Sale invoice updated: " + bill.id); } else { state.sales.push(bill); showToast("Sale invoice saved: " + bill.id); }
   saveState(); resetSaleForm(); renderAll(); openBillModal(bill.id);
 });
@@ -3933,7 +4481,7 @@ function startEditSale(billId) {
   const b = state.sales.find(x => x.id === billId); if (!b) return;
   document.getElementById("editSaleId").value = b.id; setDocNoForEdit("saleDocNo", "saleDocMode", b.id); document.getElementById("saleCustomer").value = b.customer; document.getElementById("salePhone").value = b.phone || "";
   document.getElementById("saleDate").value = b.date; document.getElementById("salePaymentMode").value = b.mode || "Cash"; document.getElementById("saleTaxMode").value = b.taxMode || "none";
-  document.getElementById("saleSerials").value = (b.serials || []).join(", "); document.getElementById("salePaidAmount").value = b.paid || 0; document.getElementById("saleTerms").value = b.terms || STANDARD_TERMS.saleTerms;
+  document.getElementById("saleTransport").value = b.transportName || ""; document.getElementById("saleVehicle").value = b.vehicleNo || ""; document.getElementById("saleSerials").value = (b.serials || []).join(", "); document.getElementById("salePaidAmount").value = b.paid || 0; document.getElementById("saleTerms").value = b.terms || STANDARD_TERMS.saleTerms;
   saleLinesContainer.innerHTML = ""; (b.lines || []).forEach(ln => addSaleRow(ln));
   document.getElementById("saleInvoiceFormTitle").textContent = "Edit Sale Invoice " + b.id; document.getElementById("saveSaleBtn").textContent = "Update Bill";
   recalcSaleSummary(); openSaleSubtab("invoice");
@@ -4043,23 +4591,64 @@ function exportSinglePayInPdf(id) {
 function renderPaymentInsTable() { const tbody = document.getElementById("paymentInsTableBody"); const list = state.paymentIns || []; tbody.innerHTML = list.length ? [...list].reverse().map(pi => `<tr><td><strong>${escapeHtml(pi.id)}</strong></td><td>${escapeHtml(pi.date)}</td><td><strong>${escapeHtml(pi.party)}</strong></td><td><span class="badge badge-ok">${escapeHtml(pi.invoiceId)}</span></td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${escapeHtml(pi.note || "-")}</td><td style="color:var(--success);font-weight:700;">${fmtINR(pi.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${pi.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${pi.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${pi.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${pi.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePayIn('${pi.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries recorded yet.</td></tr>`; }
 
 /* Purchase */
-function renderPurchaseSelects() { const prodOpts = state.items.length ? state.items.map(it => `<option value="${it.id}" data-buy="${it.buyPrice}">${escapeHtml(it.name)} (Stock: ${it.stock})</option>`).join("") : `<option value="">Add product first in Items</option>`; ["purchaseItemSelect", "prItemSelect", "poItemSelect"].forEach(id => { const sel = document.getElementById(id); const prev = sel.value; sel.innerHTML = prodOpts; if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; }); const pOpt = document.getElementById("purchaseItemSelect").selectedOptions[0]; if (pOpt && pOpt.dataset.buy !== undefined && !document.getElementById("purchaseBuyPrice").value) document.getElementById("purchaseBuyPrice").value = pOpt.dataset.buy; const prOpt = document.getElementById("prItemSelect").selectedOptions[0]; if (prOpt && prOpt.dataset.buy !== undefined && !document.getElementById("prRate").value) document.getElementById("prRate").value = prOpt.dataset.buy; const poOpt = document.getElementById("poItemSelect").selectedOptions[0]; if (poOpt && poOpt.dataset.buy !== undefined && !document.getElementById("poRate").value) document.getElementById("poRate").value = poOpt.dataset.buy; }
-document.getElementById("purchaseItemSelect").addEventListener("change", () => { const opt = document.getElementById("purchaseItemSelect").selectedOptions[0]; if (opt && opt.dataset.buy !== undefined) document.getElementById("purchaseBuyPrice").value = opt.dataset.buy; });
+function renderPurchaseSelects() { refreshMultiLineCatalogSelects(); }
 document.getElementById("purchaseForm").addEventListener("submit", e => {
-  e.preventDefault(); const editId = document.getElementById("editPurchaseId").value;
+  e.preventDefault();
+  const editId = document.getElementById("editPurchaseId").value;
   const docNo = resolveDocNo("purchaseDocNo", editId, "PUR-", "purchases"); if (!docNo) return;
-  if (editId) { const oldP = state.purchases.find(x => x.id === editId); if (oldP) { const oldIt = state.items.find(i => i.id === oldP.itemId); if (oldIt) oldIt.stock = Math.max(0, Number(oldIt.stock) - Number(oldP.qty || 0)); } }
-  const item = state.items.find(i => i.id === document.getElementById("purchaseItemSelect").value); const qty = parseInt(document.getElementById("purchaseQty").value, 10) || 0; const buyPrice = parseFloat(document.getElementById("purchaseBuyPrice").value) || 0; if (!item || qty <= 0) return;
-  const total = qty * buyPrice; const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("purchasePaidNow").value) || 0)); const due = Math.max(0, total - paid);
-  item.stock = Number(item.stock || 0) + qty; item.buyPrice = buyPrice;
-  const rec = { id: docNo, date: document.getElementById("purchaseDate").value || TODAY, itemId: item.id, itemName: item.name, supplier: document.getElementById("purchaseSupplier").value.trim() || "Supplier", qty, buyPrice, total, paid, due, mode: document.getElementById("purchaseMode").value || "Cash", terms: document.getElementById("purchaseTerms").value.trim() };
-  if (editId) { const idx = state.purchases.findIndex(x => x.id === editId); if (idx !== -1) state.purchases[idx] = rec; showToast("Purchase updated"); } else { state.purchases.push(rec); showToast("Purchase bill saved"); }
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("purchase");
+  if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
+  if (editId) {
+    const oldP = state.purchases.find(x => x.id === editId);
+    if (oldP) {
+      const oldLines = (oldP.lines && oldP.lines.length) ? oldP.lines : [{ itemId: oldP.itemId, qty: oldP.qty }];
+      oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+    }
+  }
+  lines.forEach(ln => {
+    const it = state.items.find(i => i.id === ln.itemId);
+    if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); it.buyPrice = Number(ln.rate || it.buyPrice || 0); }
+  });
+  const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("purchasePaidNow").value) || 0));
+  const due = Math.max(0, total - paid);
+  const first = lines[0];
+  const rec = {
+    id: docNo, date: document.getElementById("purchaseDate").value || TODAY,
+    supplier: document.getElementById("purchaseSupplier").value.trim() || "Supplier",
+    taxMode, lines, itemId: first.itemId,
+    itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
+    qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate,
+    discTotal, taxableTotal, gstTotal, total, paid, due,
+    mode: document.getElementById("purchaseMode").value || "Cash",
+    transportName: document.getElementById("purchaseTransport").value.trim(),
+    vehicleNo: document.getElementById("purchaseVehicle").value.trim(),
+    terms: document.getElementById("purchaseTerms").value.trim()
+  };
+  if (editId) { const idx = state.purchases.findIndex(x => x.id === editId); if (idx !== -1) state.purchases[idx] = rec; showToast("Purchase updated"); }
+  else { state.purchases.push(rec); showToast("Purchase bill saved"); }
   saveState(); resetPurchaseForm(); renderAll();
 });
-function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); document.getElementById("purchaseDate").value = TODAY; document.getElementById("purchaseQty").value = 1; document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
-function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; document.getElementById("editPurchaseId").value = p.id; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseItemSelect").value = p.itemId; document.getElementById("purchaseQty").value = p.qty; document.getElementById("purchaseBuyPrice").value = p.buyPrice; document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); }
-function deletePurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; openWarningModal("Warning: Delete Purchase Bill", `Delete purchase ${p.id}? Stock will be deducted.`, () => { const it = state.items.find(i => i.id === p.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(p.qty || 0)); state.purchases = state.purchases.filter(x => x.id !== id); saveState(); renderAll(); showToast("Purchase deleted"); }); }
-function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); tbody.innerHTML = state.purchases.length ? [...state.purchases].reverse().map(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); return `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Purchase Bill ${escapeAttr(p.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="8" class="empty-state">No purchase bills yet.</td></tr>`; }
+function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); document.getElementById("purchaseDate").value = TODAY; document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
+function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; document.getElementById("editPurchaseId").value = p.id; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); }
+function deletePurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; openWarningModal("Warning: Delete Purchase Bill", `Delete purchase ${p.id}? Stock will be deducted.`, () => { const oldLines = (p.lines && p.lines.length) ? p.lines : [{ itemId: p.itemId, qty: p.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); }); state.purchases = state.purchases.filter(x => x.id !== id); saveState(); renderAll(); showToast("Purchase deleted"); }); }
+function exportSinglePurchasePdf(id) {
+  const p = state.purchases.find(x => x.id === id); if (!p) return;
+  const lines = (p.lines && p.lines.length) ? p.lines : [{ name: p.itemName, qty: p.qty, rate: p.buyPrice, gstRate: 0, taxAmt: 0, lineTotal: p.total }];
+  const isGst = Number(p.gstTotal || 0) > 0 || p.taxMode === "add" || p.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
+  const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+  printErpHtml(buildErpPrintDocument({
+    docType: "Purchase", docSubTitle: activePrintCopyLabel, docNo: p.id, docDate: p.date,
+    partyTitle: "Bill From", partyName: p.supplier,
+    transportName: p.transportName, vehicleNo: p.vehicleNo,
+    columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: p.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    paymentMode: describeMode(p.mode), paidAmt: Number(p.paid || 0), balanceAmt: bal,
+    summaryRows: [["Sub Total", formatPlainINR(p.taxableTotal ?? p.total)], ["Total", formatPlainINR(p.total), true]],
+    terms: p.terms
+  }));
+}
+function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); tbody.innerHTML = state.purchases.length ? [...state.purchases].reverse().map(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); return `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="8" class="empty-state">No purchase bills yet.</td></tr>`; }
 
 /* Payment Out */
 function renderPayOutSupplierSelect() { const supps = [...new Set(state.purchases.map(p => (p.supplier || "Supplier").trim()).filter(Boolean))]; const sel = document.getElementById("payOutSupplier"); const prev = sel.value; sel.innerHTML = supps.length ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("") : `<option value="">No purchase bills yet</option>`; if (prev && supps.includes(prev)) sel.value = prev; onPayOutSupplierChange(); }
@@ -4084,18 +4673,86 @@ function deletePayOut(id) { const po = state.paymentOuts.find(x => x.id === id);
 function renderPaymentOutAndSuppliers() { const supps = computeSupplierBalances(); document.getElementById("supplierBalancesBody").innerHTML = supps.length ? supps.map(s => `<tr><td><strong>${escapeHtml(s.supplier)}</strong></td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">No supplier balances yet.</td></tr>`; document.getElementById("paymentOutTableBody").innerHTML = state.paymentOuts.length ? [...state.paymentOuts].reverse().map(po => `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong></td><td>${po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-"}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No payment out entries yet.</td></tr>`; }
 
 /* Purchase Return & PO */
-document.getElementById("purchaseReturnForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editPrId").value; const docNo = resolveDocNo("prDocNo", editId, "PRET-", "purchaseReturns"); if (!docNo) return; if (editId) { const oldPr = state.purchaseReturns.find(x => x.id === editId); if (oldPr) { const it = state.items.find(i => i.id === oldPr.itemId); if (it) it.stock = Number(it.stock) + Number(oldPr.qty || 0); } } const item = state.items.find(i => i.id === document.getElementById("prItemSelect").value); const qty = parseInt(document.getElementById("prQty").value, 10) || 0; const rate = parseFloat(document.getElementById("prRate").value) || 0; if (!item || qty <= 0) return; if (Number(item.stock || 0) < qty) { showToast("Return qty exceeds stock"); return; } item.stock = Number(item.stock) - qty; const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", itemId: item.id, itemName: item.name, qty, rate, total: qty * rate, terms: document.getElementById("prTerms").value.trim() }; if (editId) { const idx = state.purchaseReturns.findIndex(x => x.id === editId); if (idx !== -1) state.purchaseReturns[idx] = rec; showToast("Purchase return updated"); } else { state.purchaseReturns.push(rec); showToast("Purchase return saved"); } saveState(); resetPrForm(); renderAll(); });
-function resetPrForm() { document.getElementById("editPrId").value = ""; document.getElementById("purchaseReturnForm").reset(); resetDocNoField("prDocNo", "prDocMode", "PRET-", "purchaseReturns"); document.getElementById("prDate").value = TODAY; document.getElementById("prQty").value = 1; document.getElementById("prFormTitle").textContent = "Record Purchase Return"; document.getElementById("savePrBtn").textContent = "Save Return"; document.getElementById("cancelPrEditBtn").style.display = "none"; }
-function startEditPr(id) { const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return; document.getElementById("editPrId").value = pr.id; setDocNoForEdit("prDocNo", "prDocMode", pr.id); document.getElementById("prItemSelect").value = pr.itemId; document.getElementById("prQty").value = pr.qty; document.getElementById("prRate").value = pr.rate; document.getElementById("prSupplier").value = pr.supplier; document.getElementById("prDate").value = pr.date; document.getElementById("prTerms").value = pr.terms || STANDARD_TERMS.prTerms; document.getElementById("prFormTitle").textContent = "Edit Purchase Return"; document.getElementById("savePrBtn").textContent = "Update Return"; document.getElementById("cancelPrEditBtn").style.display = "inline-flex"; }
-function deletePr(id) { openWarningModal("Warning: Delete Purchase Return", `Delete purchase return ${id}?`, () => { const pr = state.purchaseReturns.find(x => x.id === id); if (pr) { const it = state.items.find(i => i.id === pr.itemId); if (it) it.stock = Number(it.stock) + Number(pr.qty || 0); } state.purchaseReturns = state.purchaseReturns.filter(x => x.id !== id); saveState(); renderAll(); }); }
-function renderPurchaseReturnsTable() { const tbody = document.getElementById("purchaseReturnsTableBody"); tbody.innerHTML = state.purchaseReturns.length ? [...state.purchaseReturns].reverse().map(pr => `<tr><td><strong>${escapeHtml(pr.id)}</strong></td><td>${escapeHtml(pr.date)}</td><td>${escapeHtml(pr.supplier)}</td><td>${escapeHtml(pr.itemName)} &times; ${pr.qty}</td><td>${fmtINR(pr.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Purchase Return ${escapeAttr(pr.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPr('${pr.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePr('${pr.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No purchase returns yet.</td></tr>`; }
+document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const editId = document.getElementById("editPrId").value;
+  const docNo = resolveDocNo("prDocNo", editId, "PRET-", "purchaseReturns"); if (!docNo) return;
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("pr");
+  if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
+  if (editId) {
+    const oldPr = state.purchaseReturns.find(x => x.id === editId);
+    if (oldPr) {
+      const oldLines = (oldPr.lines && oldPr.lines.length) ? oldPr.lines : [{ itemId: oldPr.itemId, qty: oldPr.qty }];
+      oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); });
+    }
+  }
+  for (const ln of lines) {
+    const it = state.items.find(i => i.id === ln.itemId);
+    if (!it || Number(it.stock || 0) < ln.qty) { showToast(`Return qty exceeds stock for ${ln.name}`); return; }
+  }
+  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) it.stock = Number(it.stock) - Number(ln.qty || 0); });
+  const first = lines[0];
+  const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total, terms: document.getElementById("prTerms").value.trim() };
+  if (editId) { const idx = state.purchaseReturns.findIndex(x => x.id === editId); if (idx !== -1) state.purchaseReturns[idx] = rec; showToast("Purchase return updated"); }
+  else { state.purchaseReturns.push(rec); showToast("Purchase return saved"); }
+  saveState(); resetPrForm(); renderAll();
+});
+function resetPrForm() { document.getElementById("editPrId").value = ""; document.getElementById("purchaseReturnForm").reset(); resetDocNoField("prDocNo", "prDocMode", "PRET-", "purchaseReturns"); document.getElementById("prDate").value = TODAY; document.getElementById("prTerms").value = STANDARD_TERMS.prTerms; populateMultiLines("pr", []); document.getElementById("prFormTitle").textContent = "Record Purchase Return"; document.getElementById("savePrBtn").textContent = "Save Return"; document.getElementById("cancelPrEditBtn").style.display = "none"; }
+function startEditPr(id) { const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return; document.getElementById("editPrId").value = pr.id; setDocNoForEdit("prDocNo", "prDocMode", pr.id); document.getElementById("prSupplier").value = pr.supplier; document.getElementById("prDate").value = pr.date; document.getElementById("prTaxMode").value = pr.taxMode || (Number(pr.gstTotal || 0) > 0 ? "add" : "none"); document.getElementById("prTerms").value = pr.terms || STANDARD_TERMS.prTerms; populateMultiLines("pr", pr.lines, { itemId: pr.itemId, qty: pr.qty, rate: pr.rate }); document.getElementById("prFormTitle").textContent = "Edit Purchase Return"; document.getElementById("savePrBtn").textContent = "Update Return"; document.getElementById("cancelPrEditBtn").style.display = "inline-flex"; }
+function deletePr(id) { openWarningModal("Warning: Delete Purchase Return", `Delete purchase return ${id}?`, () => { const pr = state.purchaseReturns.find(x => x.id === id); if (pr) { const oldLines = (pr.lines && pr.lines.length) ? pr.lines : [{ itemId: pr.itemId, qty: pr.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } state.purchaseReturns = state.purchaseReturns.filter(x => x.id !== id); saveState(); renderAll(); }); }
+function exportSinglePrPdf(id) {
+  const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return;
+  const lines = (pr.lines && pr.lines.length) ? pr.lines : [{ name: pr.itemName, qty: pr.qty, rate: pr.rate, gstRate: 0, taxAmt: 0, lineTotal: pr.total }];
+  const isGst = Number(pr.gstTotal || 0) > 0 || pr.taxMode === "add" || pr.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
+  printErpHtml(buildErpPrintDocument({
+    docType: "Purchase Return / Debit Note", docSubTitle: activePrintCopyLabel, docNo: pr.id, docDate: pr.date,
+    partyTitle: "Supplier", partyName: pr.supplier, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: pr.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    summaryRows: [["Sub Total", formatPlainINR(pr.taxableTotal ?? pr.total)], ["Total", formatPlainINR(pr.total), true]], terms: pr.terms
+  }));
+}
+function renderPurchaseReturnsTable() { const tbody = document.getElementById("purchaseReturnsTableBody"); tbody.innerHTML = state.purchaseReturns.length ? [...state.purchaseReturns].reverse().map(pr => `<tr><td><strong>${escapeHtml(pr.id)}</strong></td><td>${escapeHtml(pr.date)}</td><td>${escapeHtml(pr.supplier)}</td><td>${escapeHtml(pr.itemName)} &times; ${pr.qty}</td><td>${fmtINR(pr.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePrPdf('${pr.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPr('${pr.id}')">Edit</button><button class="btn btn-danger btn-sm" onclick="deletePr('${pr.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No purchase returns yet.</td></tr>`; }
 
-document.getElementById("poForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editPoId").value; const docNo = resolveDocNo("poDocNo", editId, "PO-", "purchaseOrders"); if (!docNo) return; const item = state.items.find(i => i.id === document.getElementById("poItemSelect").value); const qty = parseInt(document.getElementById("poQty").value, 10) || 0; const buyPrice = parseFloat(document.getElementById("poRate").value) || 0; if (!item || qty <= 0) return; const rec = { id: docNo, date: document.getElementById("poDate").value || TODAY, supplier: document.getElementById("poSupplier").value.trim() || "Supplier", itemId: item.id, itemName: item.name, qty, buyPrice, total: qty * buyPrice, status: document.getElementById("poStatus").value, notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim() }; if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.purchaseOrders[idx].status; state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); } saveState(); resetPoForm(); renderAll(); });
-function resetPoForm() { document.getElementById("editPoId").value = ""; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); document.getElementById("poDate").value = TODAY; document.getElementById("poQty").value = 5; document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
-function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; document.getElementById("poDate").value = po.date; document.getElementById("poItemSelect").value = po.itemId; document.getElementById("poQty").value = po.qty; document.getElementById("poRate").value = po.buyPrice; document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; }
-function receivePurchaseOrder(poId) { const po = state.purchaseOrders.find(p => p.id === poId); if (!po || po.status === "Received") return; const item = state.items.find(i => i.id === po.itemId); if (item) { item.stock = Number(item.stock || 0) + Number(po.qty || 0); item.buyPrice = Number(po.buyPrice || item.buyPrice || 0); } state.purchases.push({ id: "PUR-" + Math.floor(1000 + Math.random() * 9000), date: TODAY, itemId: po.itemId, itemName: po.itemName, supplier: po.supplier, qty: po.qty, buyPrice: po.buyPrice, total: po.total, paid: 0, due: po.total, mode: "Cash" }); po.status = "Received"; saveState(); renderAll(); showToast(`${po.id} received`); }
+document.getElementById("poForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const editId = document.getElementById("editPoId").value;
+  const docNo = resolveDocNo("poDocNo", editId, "PO-", "purchaseOrders"); if (!docNo) return;
+  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("po");
+  if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
+  const first = lines[0];
+  const rec = { id: docNo, date: document.getElementById("poDate").value || TODAY, supplier: document.getElementById("poSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, total, status: document.getElementById("poStatus").value, notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim() };
+  if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.purchaseOrders[idx].status; state.purchaseOrders[idx] = rec; } showToast("PO updated"); }
+  else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
+  saveState(); resetPoForm(); renderAll();
+});
+function resetPoForm() { document.getElementById("editPoId").value = ""; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); document.getElementById("poDate").value = TODAY; document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
+function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; document.getElementById("poDate").value = po.date; document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; }
+function receivePurchaseOrder(poId) {
+  const po = state.purchaseOrders.find(p => p.id === poId); if (!po || po.status === "Received") return;
+  const lines = (po.lines && po.lines.length) ? po.lines : [{ itemId: po.itemId, name: po.itemName, qty: po.qty, rate: po.buyPrice, gstRate: 0, taxAmt: 0, lineTotal: po.total }];
+  lines.forEach(ln => { const item = state.items.find(i => i.id === ln.itemId); if (item) { item.stock = Number(item.stock || 0) + Number(ln.qty || 0); item.buyPrice = Number(ln.rate || item.buyPrice || 0); } });
+  const purNo = getNextDocNumber(getSavedPrefix("purchases", "PUR-"), "purchases");
+  recordSequenceNumber(getSavedPrefix("purchases", "PUR-"), "purchases", purNo);
+  state.purchases.push({ id: purNo, date: TODAY, itemId: po.itemId, itemName: po.itemName, supplier: po.supplier, taxMode: po.taxMode || "none", lines, qty: po.qty, buyPrice: po.buyPrice, taxableTotal: po.taxableTotal ?? po.total, gstTotal: po.gstTotal || 0, total: po.total, paid: 0, due: po.total, mode: "Cash", terms: STANDARD_TERMS.purchaseTerms });
+  po.status = "Received"; saveState(); renderAll(); showToast(`${po.id} received as ${purNo}`);
+}
 function deletePo(poId) { openWarningModal("Warning: Delete Purchase Order", `Delete purchase order ${poId}?`, () => { state.purchaseOrders = state.purchaseOrders.filter(p => p.id !== poId); saveState(); renderAll(); }); }
-function renderPoTable() { const tbody = document.getElementById("poTableBody"); tbody.innerHTML = state.purchaseOrders.length ? [...state.purchaseOrders].reverse().map(po => `<tr><td><strong>${escapeHtml(po.id)}</strong></td><td>${escapeHtml(po.date)}</td><td>${escapeHtml(po.supplier)}</td><td>${escapeHtml(po.itemName)} &times; ${po.qty}</td><td><strong>${fmtINR(po.total)}</strong></td><td><span class="badge badge-ok">${escapeHtml(po.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Purchase Order ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPo('${po.id}')">Edit</button>${po.status !== "Received" ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${po.id}')">Receive</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deletePo('${po.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No purchase orders yet.</td></tr>`; }
+function exportSinglePoPdf(id) {
+  const po = state.purchaseOrders.find(x => x.id === id); if (!po) return;
+  const lines = (po.lines && po.lines.length) ? po.lines : [{ name: po.itemName, qty: po.qty, rate: po.buyPrice, gstRate: 0, taxAmt: 0, lineTotal: po.total }];
+  const isGst = Number(po.gstTotal || 0) > 0 || po.taxMode === "add" || po.taxMode === "inclusive";
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
+  printErpHtml(buildErpPrintDocument({
+    docType: "Purchase Order", docSubTitle: activePrintCopyLabel, docNo: po.id, docDate: po.date,
+    extraMeta: [["Status", po.status]], partyTitle: "Order To (Supplier)", partyName: po.supplier,
+    columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: po.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
+    summaryRows: [["Sub Total", formatPlainINR(po.taxableTotal ?? po.total)], ["Total", formatPlainINR(po.total), true]],
+    notes: po.notes, terms: po.terms
+  }));
+}
+function renderPoTable() { const tbody = document.getElementById("poTableBody"); tbody.innerHTML = state.purchaseOrders.length ? [...state.purchaseOrders].reverse().map(po => `<tr><td><strong>${escapeHtml(po.id)}</strong></td><td>${escapeHtml(po.date)}</td><td>${escapeHtml(po.supplier)}</td><td>${escapeHtml(po.itemName)} &times; ${po.qty}</td><td><strong>${fmtINR(po.total)}</strong></td><td><span class="badge badge-ok">${escapeHtml(po.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePoPdf('${po.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPo('${po.id}')">Edit</button>${po.status !== "Received" ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${po.id}')">Receive</button>` : ""}<button class="btn btn-danger btn-sm" onclick="deletePo('${po.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No purchase orders yet.</td></tr>`; }
 
 /* Expense */
 function renderExpenseSelects() { const catSel = document.getElementById("expCategory"); const prevCat = catSel.value; catSel.innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join("") : `<option value="General">General</option>`; if (prevCat) catSel.value = prevCat; const itemSel = document.getElementById("expItemSelect"); const prevItem = itemSel.value; itemSel.innerHTML = [`<option value="">-- Custom / None --</option>`].concat(state.expenseItems.map(x => `<option value="${x.id}" data-rate="${x.defaultRate || 0}" data-name="${escapeAttr(x.name)}">${escapeHtml(x.name)}</option>`)).join(""); if (prevItem) itemSel.value = prevItem; }
@@ -4476,37 +5133,32 @@ modalBackdrop.addEventListener("click", e => { if (e.target === modalBackdrop) m
 
 function buildSaleErpHtml(b) {
   const isGst = Number(b.gstTotal || 0) > 0 || b.taxMode === "add" || b.taxMode === "inclusive";
-  const cols = isGst
-    ? ["#", "Item Description", "HSN/SAC", "Qty", "Rate", "Disc %", "Taxable", "GST %", "GST Amt", "Total"]
-    : ["#", "Item Description", "HSN/SAC", "Qty", "Rate", "Disc %", "Total"];
-  const rows = (b.lines || []).map((ln, idx) => {
-    const taxable = Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0);
-    return isGst
-      ? [String(idx + 1), ln.name, ln.hsn || "-", ln.qty, formatPlainINR(ln.sellPrice), (ln.discPct || 0) + "%", formatPlainINR(taxable), (ln.gstRate || 0) + "%", formatPlainINR(ln.taxAmt || 0), formatPlainINR(ln.lineTotal)]
-      : [String(idx + 1), ln.name, ln.hsn || "-", ln.qty, formatPlainINR(ln.sellPrice), (ln.discPct || 0) + "%", formatPlainINR(ln.lineTotal)];
-  });
-  const sumRows = [];
-  if (Number(b.discTotal || 0) > 0) sumRows.push(["Total Discount", "- " + formatPlainINR(b.discTotal)]);
-  if (isGst) {
-    sumRows.push(["Taxable Amount", formatPlainINR(b.taxableTotal ?? b.total)]);
-    sumRows.push(["CGST (" + formatPlainINR((b.gstTotal || 0) / 2) + ") + SGST", formatPlainINR(b.gstTotal || 0)]);
-  }
-  sumRows.push(["Grand Total", formatPlainINR(b.total), true]);
-  sumRows.push(["Amount Paid", formatPlainINR(b.paid || 0)]);
-  sumRows.push(["Balance Due", formatPlainINR(b.due || 0)]);
+  const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(b.lines || [], isGst);
+  const sumRows = [
+    ["Sub Total", formatPlainINR(b.taxableTotal ?? b.total)],
+    ["Total", formatPlainINR(b.total), true]
+  ];
   return buildErpPrintDocument({
-    docType: isGst ? "TAX INVOICE" : "INVOICE / BILL OF SUPPLY",
-    docSubTitle: "Original for Recipient",
+    docType: isGst ? "Tax Invoice" : "Bill of Supply",
+    docSubTitle: activePrintCopyLabel,
     docNo: b.id,
     docDate: b.date,
-    extraMeta: [["Payment Mode", describeMode(b.mode)], ["Serials / IMEI", (b.serials || []).join(", ") || "-"]],
+    extraMeta: (b.serials && b.serials.length) ? [["Serials", b.serials.join(", ")]] : [],
     partyTitle: "Bill To",
     partyName: b.customer,
     partyPhone: b.phone,
+    transportName: b.transportName,
+    vehicleNo: b.vehicleNo,
     columns: cols,
     rows,
-    summaryRows: sumRows,
+    totalQty,
+    totalGst: isGst ? totalGst : null,
     grandTotal: b.total,
+    taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(b.lines || []) : [],
+    paymentMode: describeMode(b.mode),
+    paidAmt: Number(b.paid || 0),
+    balanceAmt: Number(b.due || 0),
+    summaryRows: sumRows,
     terms: b.terms
   });
 }
@@ -4545,7 +5197,7 @@ function renderCompanyAndBrochure() {
   document.getElementById("compName").value = p.name || ""; document.getElementById("compTagline").value = p.tagline || "";
   document.getElementById("compGstin").value = p.gstin || ""; document.getElementById("compPhone").value = p.phone || "";
   document.getElementById("compEmail").value = p.email || ""; document.getElementById("compWebsite").value = p.website || "";
-  document.getElementById("compAddress").value = p.address || "";
+  fillSplitAddress("compAddr", p.addressParts, p.address);
   document.getElementById("profileLogoPreview").innerHTML = getBrandLogoHtml(56);
 
   document.getElementById("visitingCardBox").innerHTML = `
@@ -4634,6 +5286,7 @@ function renderAll() {
 }
 
 initSaleLines();
+initAllMultiLineForms();
 renderAll();
 initPinLock();
 </script>
