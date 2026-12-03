@@ -2059,7 +2059,7 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" class="btn btn-primary" onclick="saveAndConnectFirebaseSync()">Save &amp; Connect Live Sync</button>
           <button type="button" class="btn btn-success btn-sm" onclick="pushToFirebaseNow()">Push Now (Upload)</button>
-          <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromFirebaseNow()">Pull Now (Download)</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="pullFromFirebaseNow(false, true)">Pull Now (Download)</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="testFirebaseConnection()">Test Connection</button>
           <button type="button" class="btn btn-danger btn-sm owner-only" onclick="disconnectFirebaseSync()">Disconnect</button>
         </div>
@@ -6586,7 +6586,7 @@ function openCloudSyncSettings() {
 function buildFirebaseEndpoint(cfg) {
   let base = String(cfg.dbUrl || "").trim();
   try { base = new URL(base).origin; } catch (_) { base = base.replace(/\/+$/, ""); }
-  const syncId = String(cfg.syncId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_");
+  const syncId = String(cfg.syncId || "").trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_");
   if (!base || !syncId) return null;
   const authQ = (cfg.auth && cfg.auth.trim()) ? `?auth=${encodeURIComponent(cfg.auth.trim())}` : "";
   return `${base}/resaledesk_stores/${encodeURIComponent(syncId)}.json${authQ}`;
@@ -6669,10 +6669,12 @@ function buildCloudSyncPayload() {
   };
 }
 
-function applyCloudSyncPayload(data, silent = false) {
+function applyCloudSyncPayload(data, silent = false, force = false) {
   if (!data || !data.states || !Array.isArray(data.companies) || !data.companies.length) return false;
-  if (data.deviceId === getLocalDeviceId()) return false;
-  if (data.updatedAt && data.updatedAt <= lastSyncedTimestamp) return false;
+  if (!force) {
+    if (data.deviceId === getLocalDeviceId()) return false;
+    if (data.updatedAt && data.updatedAt <= lastSyncedTimestamp) return false;
+  }
 
   lastSyncedTimestamp = data.updatedAt || Date.now();
   lsSet(COMPANIES_META_KEY, JSON.stringify(data.companies));
@@ -6691,7 +6693,9 @@ function applyCloudSyncPayload(data, silent = false) {
     lsSet(ACTIVE_COMP_KEY, activeCompanyId);
   }
   state = loadCompanyState(activeCompanyId);
+  resetSaleForm(); resetPayInForm(); resetPayOutForm(); resetPartyMasterForm(); resetCnForm();
   renderAll();
+  setSyncDebugMsg(`Synced (${state.sales.length} bills, ${state.items.length} items) at ${new Date().toLocaleTimeString()}`, false);
   if (!silent) showToast("Synced latest data from other device");
   return true;
 }
@@ -6724,19 +6728,35 @@ async function pushToFirebaseNow() {
   }
 }
 
-async function pullFromFirebaseNow(silent = false) {
+async function pullFromFirebaseNow(silent = false, force = false) {
   const cfg = getFirebaseSyncConfig();
   const url = cfg && buildFirebaseEndpoint(cfg);
-  if (!url) return;
+  if (!url) { if (!silent) showToast("Save & Connect Firebase URL and Sync ID first"); return; }
   if (!navigator.onLine) { updateSyncStatusUI("Offline", "warn"); return; }
   try {
     const res = await fetch(url);
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      const errTxt = await res.text().catch(() => "");
+      throw new Error(`HTTP ${res.status} ${errTxt}`);
+    }
     const data = await res.json();
-    if (data) applyCloudSyncPayload(data, silent);
+    if (!data) {
+      if (force) {
+        setSyncDebugMsg("Cloud store is empty for this Sync ID. Click 'Push Now' on your main device first!", true);
+        showToast("Cloud store is empty—Push from main device first");
+      }
+      updateSyncStatusUI("Live", "ok");
+      return;
+    }
+    applyCloudSyncPayload(data, silent, force);
     updateSyncStatusUI("Live", "ok");
   } catch (err) {
     updateSyncStatusUI("Error", "err");
+    if (!silent) {
+      const msg = err && err.message ? err.message : "Pull failed";
+      setSyncDebugMsg("Pull failed: " + msg, true);
+      showToast("Pull failed: " + msg);
+    }
   }
 }
 
