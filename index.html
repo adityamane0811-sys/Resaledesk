@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6563,23 +6562,46 @@ function togglePoExpand(poId) {
 
 function getPoFulfillmentSummary(po) {
   const lines = getDocLinesNormalized(po, "buyPrice");
-  const recMap = po.receivedMap || {};
-  const isFullLegacy = po.status === "Received" && !po.receivedMap;
+  const linkedIdSet = new Set([
+    ...(Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : []),
+    ...(po.linkedPurchaseId ? [po.linkedPurchaseId] : [])
+  ]);
+  const linkedPurDocs = state.purchases.filter(p => p.sourcePoId === po.id || linkedIdSet.has(p.id));
+  const linkedPurs = linkedPurDocs.map(p => p.id);
+
+  const actualRecMap = {};
+  const itemPurIdsMap = {};
+  linkedPurDocs.forEach(p => {
+    getDocLinesNormalized(p, "buyPrice").forEach(pl => {
+      const k = (pl.itemId || pl.name || "").toLowerCase();
+      actualRecMap[k] = (actualRecMap[k] || 0) + Number(pl.qty || 0);
+      if (!itemPurIdsMap[k]) itemPurIdsMap[k] = [];
+      if (!itemPurIdsMap[k].includes(p.id)) itemPurIdsMap[k].push(p.id);
+    });
+  });
+
+  const hasLinkedBills = linkedPurDocs.length > 0;
+  const fallbackRecMap = po.receivedMap || {};
+  const isFullLegacy = !hasLinkedBills && po.status === "Received" && !po.receivedMap;
+
   let totalOrd = 0, totalRec = 0;
   const itemDetails = lines.map(l => {
     const key = (l.itemId || l.name || "").toLowerCase();
     const ord = Number(l.qty || 0);
-    const rec = isFullLegacy ? ord : Math.min(ord, Number(recMap[key] || 0));
+    const rawRec = hasLinkedBills ? Number(actualRecMap[key] || 0) : (isFullLegacy ? ord : Number(fallbackRecMap[key] || 0));
+    const rec = Math.min(ord, rawRec);
     const pend = Math.max(0, ord - rec);
+    const itemStatus = pend === 0 && ord > 0 ? "Received" : (rec > 0 ? "Partial" : "Pending");
     totalOrd += ord;
     totalRec += rec;
-    return { ...l, key, ord, rec, pend };
+    return { ...l, key, ord, rec, pend, itemStatus, purIds: itemPurIdsMap[key] || [] };
   });
   const totalPend = Math.max(0, totalOrd - totalRec);
-  const linkedPurs = Array.isArray(po.linkedPurchaseIds) && po.linkedPurchaseIds.length
-    ? po.linkedPurchaseIds
-    : (po.linkedPurchaseId ? [po.linkedPurchaseId] : state.purchases.filter(p => p.sourcePoId === po.id).map(p => p.id));
-  return { itemDetails, totalOrd, totalRec, totalPend, linkedPurs };
+  let computedStatus = po.status || "Draft";
+  if (totalOrd > 0 && totalRec >= totalOrd) computedStatus = "Received";
+  else if (totalRec > 0 && totalPend > 0) computedStatus = "Partial";
+  else if (computedStatus === "Received" || computedStatus === "Partial") computedStatus = "Sent";
+  return { itemDetails, totalOrd, totalRec, totalPend, linkedPurs, computedStatus };
 }
 
 function receivePurchaseOrder(poId) {
@@ -6740,11 +6762,11 @@ function renderPoTable() {
   const q = (document.getElementById("poListSearch") && document.getElementById("poListSearch").value || "").trim();
   const list = [...state.purchaseOrders].reverse().filter(po => {
     const dueDt = resolveDueDateForRecord(po, po.supplier);
-    const isOverdue = po.status !== "Received" && dueDt && dueDt < TODAY;
+    const { itemDetails, linkedPurs, computedStatus } = getPoFulfillmentSummary(po);
+    const isOverdue = computedStatus !== "Received" && dueDt && dueDt < TODAY;
     if (activePoStatusFilter === "Overdue") { if (!isOverdue) return false; }
-    else if (activePoStatusFilter !== "all" && po.status !== activePoStatusFilter) return false;
+    else if (activePoStatusFilter !== "all" && computedStatus !== activePoStatusFilter) return false;
     if (q) {
-      const { itemDetails, linkedPurs } = getPoFulfillmentSummary(po);
       const hay = `${po.id} ${po.supplier} ${po.sourceSaleOrderId || ""} ${linkedPurs.join(" ")} ${itemDetails.map(i => i.name).join(" ")}`;
       if (!matchesCaseInsensitiveTokens(hay, q)) return false;
     }
@@ -6755,12 +6777,12 @@ function renderPoTable() {
 
   tbody.innerHTML = list.map(po => {
     const dueDt = resolveDueDateForRecord(po, po.supplier);
-    const isOverdue = po.status !== "Received" && dueDt && dueDt < TODAY;
-    const { itemDetails, totalOrd, totalRec, totalPend, linkedPurs } = getPoFulfillmentSummary(po);
+    const { itemDetails, totalOrd, totalRec, totalPend, linkedPurs, computedStatus } = getPoFulfillmentSummary(po);
+    const isOverdue = computedStatus !== "Received" && dueDt && dueDt < TODAY;
     const isMulti = itemDetails.length > 1;
     const isExpanded = expandedPoIds.has(po.id);
     const first = itemDetails[0] || { name: po.itemName, qty: po.qty, rate: po.buyPrice };
-    const statusBadgeClass = po.status === "Received" ? "badge-ok" : (po.status === "Partial" ? "badge-low" : (isOverdue ? "badge-out" : "badge-low"));
+    const statusBadgeClass = computedStatus === "Received" ? "badge-ok" : (computedStatus === "Partial" ? "badge-low" : (isOverdue ? "badge-out" : "badge-low"));
 
     const mainRow = `<tr>
       <td>
@@ -6778,7 +6800,7 @@ function renderPoTable() {
       <td>${linkedPurs.length ? linkedPurs.map(pId => `<span class="badge badge-ok">${escapeHtml(pId)}</span>`).join(" ") : "-"}</td>
       <td style="color:var(--success);font-weight:600;">${totalRec}</td>
       <td style="color:${totalPend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${totalPend}</td>
-      <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && po.status !== "Received" ? po.status + " (Overdue)" : po.status)}</span></td>
+      <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && computedStatus !== "Received" ? computedStatus + " (Overdue)" : computedStatus)}</span></td>
       <td style="display:flex;gap:4px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button>
         <button class="btn btn-secondary btn-sm" onclick="exportSinglePoPdf('${escapeAttr(po.id)}')">PDF</button>
@@ -6793,17 +6815,21 @@ function renderPoTable() {
 
     if (!isMulti || !isExpanded) return mainRow;
 
-    const subRows = itemDetails.map((it, idx) => `<tr class="po-subrow">
-      <td colspan="5" style="text-align:right;color:var(--muted);">Item #${idx + 1} &rarr;</td>
-      <td><strong>${escapeHtml(it.name)}</strong></td>
-      <td>${it.ord}</td>
-      <td>${fmtINR(it.rate)}</td>
-      <td>${fmtINR(it.total)}</td>
-      <td>-</td>
-      <td style="color:var(--success);font-weight:600;">${it.rec}</td>
-      <td style="color:${it.pend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${it.pend}</td>
-      <td colspan="2"></td>
-    </tr>`).join("");
+    const subRows = itemDetails.map((it, idx) => {
+      const itBadge = it.itemStatus === "Received" ? "badge-ok" : (it.itemStatus === "Partial" ? "badge-low" : "badge-out");
+      return `<tr class="po-subrow">
+        <td colspan="5" style="text-align:right;color:var(--muted);">Item #${idx + 1} &rarr;</td>
+        <td><strong>${escapeHtml(it.name)}</strong></td>
+        <td>${it.ord}</td>
+        <td>${fmtINR(it.rate)}</td>
+        <td>${fmtINR(it.total)}</td>
+        <td>${it.purIds.length ? it.purIds.map(pid => `<span class="badge badge-ok">${escapeHtml(pid)}</span>`).join(" ") : "-"}</td>
+        <td style="color:var(--success);font-weight:600;">${it.rec}</td>
+        <td style="color:${it.pend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${it.pend}</td>
+        <td><span class="badge ${itBadge}">${escapeHtml(it.itemStatus)}</span></td>
+        <td></td>
+      </tr>`;
+    }).join("");
 
     return mainRow + subRows;
   }).join("");
