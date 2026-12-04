@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1528,7 +1529,7 @@
             <input type="hidden" id="editPayOutId" />
             <div class="form-group"><label for="payOutDocNo">Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payOutDocMode" class="doc-mode-sel" onchange="onDocModeChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payOutDocPrefix" class="doc-prefix-inp" value="POUT-" placeholder="Prefix" oninput="onDocPrefixChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')" /><input type="text" id="payOutDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payOutSupplier">Select Supplier *</label><select id="payOutSupplier" onchange="onPayOutSupplierChange()" required></select></div>
-            <div class="form-group"><label for="payOutBillSelect">Against Purchase Bill *</label><select id="payOutBillSelect" onchange="onPayOutBillChange()" required></select></div>
+            <div class="form-group"><label for="payOutBillTrigger">Against Purchase Bill(s) *</label><select id="payOutBillSelect" multiple style="display:none;"></select><div class="ss-wrap" id="payOutBillMultiWrap"><button type="button" class="ss-trigger" id="payOutBillTrigger" onclick="togglePayOutBillDropdown(event)">-- Select Pending Purchase Bill(s) --</button><div class="ss-dropdown" id="payOutBillDropdown"><div class="ss-search-box"><input type="text" class="ss-search-input" id="payOutBillSearch" placeholder="Type to search bills (case-insensitive)..." oninput="renderPayOutBillOptions()" /></div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface-alt);font-size:11px;gap:6px;"><div style="display:flex;gap:6px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="selectAllPayOutBills(true)">Select All</button><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="selectAllPayOutBills(false)">Clear</button></div><span id="payOutBillSelMeta" style="color:var(--muted);font-weight:600;">0 selected</span></div><div class="ss-list" id="payOutBillList"></div></div></div></div>
             <div class="form-group"><label for="payOutAmount">Amount Paid (&#8377;) *</label><input type="number" id="payOutAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="payOutMode">Paid From</label><select id="payOutMode"></select></div>
             <div class="form-group"><label for="payOutDate">Date</label><input type="date" id="payOutDate" /></div>
@@ -2984,7 +2985,7 @@ function enhancePartyInputWithSearch(inp) {
 }
 
 function initAllSearchableControls() {
-  const skipSelectIds = new Set(["dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
+  const skipSelectIds = new Set(["payOutBillSelect", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
   document.querySelectorAll("#appShell select").forEach(sel => {
     if (sel.classList.contains("doc-mode-sel") || skipSelectIds.has(sel.id)) return;
     if (!sel._ssEnhanced) enhanceSelectWithSearch(sel);
@@ -6325,13 +6326,21 @@ function resetPurchaseForm() { document.getElementById("editPurchaseId").value =
 function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; document.getElementById("editPurchaseId").value = p.id; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); }
 function deletePurchase(id) {
   const p = state.purchases.find(x => x.id === id); if (!p) return;
-  const linked = state.paymentOuts.filter(po => po.billId === id);
-  openWarningModal("Warning: Delete Purchase Bill", `Move purchase ${p.id} to Trash? Stock will be deducted.${linked.length ? ` Also removes ${linked.length} Payment Out entry(s).` : ""}`, () => {
+  const linked = state.paymentOuts.filter(po => payOutLinksBill(po, id));
+  openWarningModal("Warning: Delete Purchase Bill", `Move purchase ${p.id} to Trash? Stock will be deducted.${linked.length ? ` Also updates/removes ${linked.length} linked Payment Out entry(s).` : ""}`, () => {
     const oldLines = (p.lines && p.lines.length) ? p.lines : [{ itemId: p.itemId, qty: p.qty }];
     oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     moveToTrash("purchases", `Purchase ${p.id} (${p.supplier})`, p);
     state.purchases = state.purchases.filter(x => x.id !== id);
-    if (linked.length) state.paymentOuts = state.paymentOuts.filter(po => po.billId !== id);
+    if (linked.length) {
+      state.paymentOuts = state.paymentOuts.map(po => {
+        if (!payOutLinksBill(po, id)) return po;
+        const allocs = getPayOutAllocations(po).filter(a => a.billId !== id);
+        if (!allocs.length) return null;
+        const newAmt = Number(allocs.reduce((s, a) => s + Number(a.amount || 0), 0).toFixed(2));
+        return { ...po, billAllocations: allocs, billIds: allocs.map(a => a.billId), billId: allocs.map(a => a.billId).join(", "), amount: newAmt };
+      }).filter(Boolean);
+    }
     saveState(); renderAll(); showToast("Purchase moved to Trash");
   });
 }
@@ -6362,9 +6371,195 @@ function renderPurchasesTable() { const tbody = document.getElementById("purchas
   }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; }
 
 /* Payment Out */
-function renderPayOutSupplierSelect() { const supps = [...new Set(state.purchases.map(p => (p.supplier || "Supplier").trim()).filter(Boolean))]; const sel = document.getElementById("payOutSupplier"); const prev = sel.value; sel.innerHTML = supps.length ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("") : `<option value="">No purchase bills yet</option>`; if (prev && supps.includes(prev)) sel.value = prev; onPayOutSupplierChange(); }
-function onPayOutSupplierChange() { const supplier = document.getElementById("payOutSupplier").value; const billSel = document.getElementById("payOutBillSelect"); const editId = document.getElementById("editPayOutId").value; const editingRec = editId ? state.paymentOuts.find(x => x.id === editId) : null; const supBills = state.purchases.filter(p => { if ((p.supplier || "Supplier").trim() !== supplier) return false; const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); return bal > 0 || (editingRec && editingRec.billId === p.id); }); billSel.innerHTML = supBills.length ? supBills.map(b => { const bal = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0)); return `<option value="${escapeAttr(b.id)}" data-due="${bal}">${escapeHtml(b.id)} (${escapeHtml(b.date)}) — Due: ${formatPlainINR(bal)}${resolveDueDateForRecord(b, supplier) ? " (Due Dt: " + formatSlashDate(resolveDueDateForRecord(b, supplier)) + ")" : ""}</option>`; }).join("") : `<option value="">No pending bills for this supplier</option>`; onPayOutBillChange(); }
-function onPayOutBillChange() { if (document.getElementById("editPayOutId").value) return; const opt = document.getElementById("payOutBillSelect").selectedOptions[0]; if (opt && opt.dataset.due !== undefined) document.getElementById("payOutAmount").value = Number(opt.dataset.due || 0); }
+let selectedPayOutBillIds = [];
+let payOutAvailableBills = [];
+
+function getPayOutAllocations(po) {
+  if (!po) return [];
+  if (Array.isArray(po.billAllocations) && po.billAllocations.length) {
+    return po.billAllocations.map(a => ({ billId: String(a.billId), amount: Number(a.amount || 0) })).filter(a => a.billId);
+  }
+  if (Array.isArray(po.billIds) && po.billIds.length) {
+    const each = po.billIds.length === 1 ? Number(po.amount || 0) : 0;
+    return po.billIds.map(bid => ({ billId: String(bid), amount: each }));
+  }
+  if (po.billId) {
+    return [{ billId: String(po.billId), amount: Number(po.amount || 0) }];
+  }
+  return [];
+}
+
+function payOutLinksBill(po, targetBillId) {
+  return getPayOutAllocations(po).some(a => a.billId === targetBillId);
+}
+
+function renderPayOutSupplierSelect() {
+  const supps = [...new Set(state.purchases.map(p => (p.supplier || "Supplier").trim()).filter(Boolean))];
+  const sel = document.getElementById("payOutSupplier");
+  const prev = sel.value;
+  sel.innerHTML = supps.length
+    ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("")
+    : `<option value="">No purchase bills yet</option>`;
+  if (prev && supps.includes(prev)) sel.value = prev;
+  onPayOutSupplierChange();
+}
+
+function onPayOutSupplierChange(preserveSelection = false) {
+  const supplier = document.getElementById("payOutSupplier").value;
+  const editId = document.getElementById("editPayOutId").value;
+  const editingRec = editId ? state.paymentOuts.find(x => x.id === editId) : null;
+  const editAllocMap = {};
+  if (editingRec) {
+    getPayOutAllocations(editingRec).forEach(a => { editAllocMap[a.billId] = (editAllocMap[a.billId] || 0) + Number(a.amount || 0); });
+  }
+
+  payOutAvailableBills = state.purchases.filter(p => {
+    if ((p.supplier || "Supplier").trim() !== supplier) return false;
+    const rawBal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+    const availDue = rawBal + (editAllocMap[p.id] || 0);
+    return availDue > 0.005 || Boolean(editAllocMap[p.id]);
+  }).map(b => {
+    const rawBal = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+    const availDue = Number((rawBal + (editAllocMap[b.id] || 0)).toFixed(2));
+    return { bill: b, availDue, dueDt: resolveDueDateForRecord(b, supplier) };
+  });
+
+  if (preserveSelection) {
+    const validSet = new Set(payOutAvailableBills.map(x => x.bill.id));
+    selectedPayOutBillIds = selectedPayOutBillIds.filter(id => validSet.has(id));
+  } else {
+    selectedPayOutBillIds = [];
+    if (!editId) document.getElementById("payOutAmount").value = "";
+  }
+
+  const searchEl = document.getElementById("payOutBillSearch");
+  if (searchEl) searchEl.value = "";
+  renderPayOutBillOptions();
+  updatePayOutBillTrigger();
+}
+
+function renderPayOutBillOptions() {
+  const listEl = document.getElementById("payOutBillList");
+  if (!listEl) return;
+  const query = (document.getElementById("payOutBillSearch")?.value || "").trim();
+  const filtered = payOutAvailableBills.filter(item => {
+    if (!query) return true;
+    const label = `${item.bill.id} ${item.bill.date} ${formatPlainINR(item.availDue)} ${item.dueDt ? formatSlashDate(item.dueDt) : ""}`;
+    return matchesCaseInsensitiveTokens(label, query);
+  });
+
+  if (!payOutAvailableBills.length) {
+    listEl.innerHTML = `<div class="ss-empty">No pending bills for this supplier</div>`;
+  } else if (!filtered.length) {
+    listEl.innerHTML = `<div class="ss-empty">No matching pending bills</div>`;
+  } else {
+    listEl.innerHTML = filtered.map(item => {
+      const b = item.bill;
+      const checked = selectedPayOutBillIds.includes(b.id);
+      const dueStr = item.dueDt ? ` · Due Dt: ${formatSlashDate(item.dueDt)}` : "";
+      return `<label class="ss-opt ${checked ? "ss-opt-selected" : ""}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <span style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <input type="checkbox" ${checked ? "checked" : ""} onchange="togglePayOutBillSelection('${escapeAttr(b.id)}', this.checked)" style="width:15px;height:15px;accent-color:var(--primary);cursor:pointer;flex:0 0 auto;" />
+          <span style="overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(b.id)}</strong> <span class="ss-sub-meta">(${escapeHtml(b.date)}${escapeHtml(dueStr)})</span></span>
+        </span>
+        <span style="font-weight:700;white-space:nowrap;font-size:12px;">${formatPlainINR(item.availDue)}</span>
+      </label>`;
+    }).join("");
+  }
+
+  const metaEl = document.getElementById("payOutBillSelMeta");
+  if (metaEl) {
+    const totalSel = getSelectedPayOutBillsTotal();
+    metaEl.textContent = `${selectedPayOutBillIds.length} selected${selectedPayOutBillIds.length ? " · " + formatPlainINR(totalSel) : ""}`;
+  }
+}
+
+function getSelectedPayOutBillsTotal() {
+  return Number(payOutAvailableBills
+    .filter(x => selectedPayOutBillIds.includes(x.bill.id))
+    .reduce((sum, x) => sum + Number(x.availDue || 0), 0)
+    .toFixed(2));
+}
+
+function updatePayOutBillTrigger() {
+  const trig = document.getElementById("payOutBillTrigger");
+  if (!trig) return;
+  const selItems = payOutAvailableBills.filter(x => selectedPayOutBillIds.includes(x.bill.id));
+  if (!payOutAvailableBills.length) {
+    trig.textContent = "-- No pending bills for this supplier --";
+    trig.classList.remove("has-value");
+  } else if (!selItems.length) {
+    trig.textContent = `-- Select Pending Purchase Bill(s) (${payOutAvailableBills.length} pending) --`;
+    trig.classList.remove("has-value");
+  } else if (selItems.length === 1) {
+    const x = selItems[0];
+    trig.textContent = `${x.bill.id} (${x.bill.date}) — Due: ${formatPlainINR(x.availDue)}`;
+    trig.classList.add("has-value");
+  } else {
+    const totalSel = getSelectedPayOutBillsTotal();
+    const idPreview = selItems.length <= 3 ? ` (${selItems.map(x => x.bill.id).join(", ")})` : "";
+    trig.textContent = `${selItems.length} bills selected${idPreview} — Total: ${formatPlainINR(totalSel)}`;
+    trig.classList.add("has-value");
+  }
+  const hiddenSel = document.getElementById("payOutBillSelect");
+  if (hiddenSel) {
+    hiddenSel.innerHTML = selItems.map(x => `<option value="${escapeAttr(x.bill.id)}" selected>${escapeHtml(x.bill.id)}</option>`).join("");
+  }
+}
+
+function togglePayOutBillDropdown(e) {
+  if (e) e.stopPropagation();
+  const dd = document.getElementById("payOutBillDropdown");
+  if (!dd) return;
+  const willOpen = !dd.classList.contains("open");
+  document.querySelectorAll(".ss-dropdown.open").forEach(el => el.classList.remove("open"));
+  if (willOpen) {
+    dd.classList.add("open");
+    setTimeout(() => { const inp = document.getElementById("payOutBillSearch"); if (inp) inp.focus(); }, 20);
+  }
+}
+
+function togglePayOutBillSelection(billId, isChecked) {
+  if (isChecked) {
+    if (!selectedPayOutBillIds.includes(billId)) selectedPayOutBillIds.push(billId);
+  } else {
+    selectedPayOutBillIds = selectedPayOutBillIds.filter(id => id !== billId);
+  }
+  onPayOutBillChange();
+}
+
+function selectAllPayOutBills(selectAll) {
+  if (selectAll) {
+    const query = (document.getElementById("payOutBillSearch")?.value || "").trim();
+    const targets = payOutAvailableBills.filter(item => {
+      if (!query) return true;
+      const label = `${item.bill.id} ${item.bill.date} ${formatPlainINR(item.availDue)} ${item.dueDt ? formatSlashDate(item.dueDt) : ""}`;
+      return matchesCaseInsensitiveTokens(label, query);
+    });
+    targets.forEach(item => {
+      if (!selectedPayOutBillIds.includes(item.bill.id)) selectedPayOutBillIds.push(item.bill.id);
+    });
+  } else {
+    selectedPayOutBillIds = [];
+  }
+  onPayOutBillChange();
+}
+
+function onPayOutBillChange() {
+  const totalSel = getSelectedPayOutBillsTotal();
+  document.getElementById("payOutAmount").value = selectedPayOutBillIds.length ? totalSel : "";
+  renderPayOutBillOptions();
+  updatePayOutBillTrigger();
+}
+
+document.addEventListener("click", e => {
+  const wrap = document.getElementById("payOutBillMultiWrap");
+  const dd = document.getElementById("payOutBillDropdown");
+  if (wrap && dd && dd.classList.contains("open") && !wrap.contains(e.target)) {
+    dd.classList.remove("open");
+  }
+});
+
 function computeSupplierBalances() {
   const map = {};
   (state.partiesMaster || []).forEach(pm => {
@@ -6385,22 +6580,174 @@ function computeSupplierBalances() {
   });
   return Object.values(map);
 }
+
 document.getElementById("paymentOutForm").addEventListener("submit", e => {
-  e.preventDefault(); const editId = document.getElementById("editPayOutId").value; const docNo = resolveDocNo("payOutDocNo", editId, "POUT-", "paymentOuts"); if (!docNo) return; const supplier = document.getElementById("payOutSupplier").value; const billId = document.getElementById("payOutBillSelect").value; const amount = parseFloat(document.getElementById("payOutAmount").value) || 0; const mode = document.getElementById("payOutMode").value || "Cash"; const date = document.getElementById("payOutDate").value || TODAY; const note = document.getElementById("payOutNote").value.trim();
-  if (!supplier || !billId || amount <= 0) { showToast("Select supplier, purchase bill, and valid amount"); return; }
-  const bill = state.purchases.find(p => p.id === billId); if (!bill) { showToast("Purchase bill not found"); return; }
-  if (editId) { const oldPo = state.paymentOuts.find(x => x.id === editId); if (oldPo) { const oldBill = state.purchases.find(p => p.id === oldPo.billId); if (oldBill) { oldBill.paid = Math.max(0, Number(oldBill.paid || 0) - Number(oldPo.amount || 0)); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } }
-  const currentDue = bill.due !== undefined ? Number(bill.due) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-  if (amount > currentDue + 0.01) { if (editId) { const oldPo = state.paymentOuts.find(x => x.id === editId); if (oldPo) { const oldBill = state.purchases.find(p => p.id === oldPo.billId); if (oldBill) { oldBill.paid = Number(oldBill.paid || 0) + Number(oldPo.amount || 0); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } } showToast("Amount exceeds bill due (" + formatPlainINR(currentDue) + ")"); return; }
-  bill.paid = Number(bill.paid || 0) + amount; bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-  const rec = { id: docNo, date, supplier, billId, amount, mode, note, terms: document.getElementById("payOutTerms").value.trim(), stdTerms: document.getElementById("payOutStdTerms").value.trim() };
-  if (editId) { const idx = state.paymentOuts.findIndex(x => x.id === editId); if (idx !== -1) state.paymentOuts[idx] = rec; showToast("Payment out updated"); } else { state.paymentOuts.push(rec); showToast(`Released ${formatPlainINR(amount)} against ${billId}`); }
+  e.preventDefault();
+  const editId = document.getElementById("editPayOutId").value;
+  const docNo = resolveDocNo("payOutDocNo", editId, "POUT-", "paymentOuts");
+  if (!docNo) return;
+  const supplier = document.getElementById("payOutSupplier").value;
+  const amount = parseFloat(document.getElementById("payOutAmount").value) || 0;
+  const mode = document.getElementById("payOutMode").value || "Cash";
+  const date = document.getElementById("payOutDate").value || TODAY;
+  const note = document.getElementById("payOutNote").value.trim();
+
+  if (!supplier || !selectedPayOutBillIds.length || amount <= 0) {
+    showToast("Select supplier, at least one purchase bill, and valid amount");
+    return;
+  }
+
+  const orderedSelectedBills = payOutAvailableBills
+    .filter(x => selectedPayOutBillIds.includes(x.bill.id))
+    .map(x => x.bill);
+  if (!orderedSelectedBills.length) {
+    showToast("Selected purchase bill(s) not found");
+    return;
+  }
+
+  let oldAllocBackup = [];
+  if (editId) {
+    const oldPo = state.paymentOuts.find(x => x.id === editId);
+    if (oldPo) {
+      oldAllocBackup = getPayOutAllocations(oldPo);
+      oldAllocBackup.forEach(a => {
+        const oldBill = state.purchases.find(p => p.id === a.billId);
+        if (oldBill) {
+          oldBill.paid = Math.max(0, Number((Number(oldBill.paid || 0) - Number(a.amount || 0)).toFixed(2)));
+          oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
+        }
+      });
+    }
+  }
+
+  const totalCurrentDue = Number(orderedSelectedBills.reduce((sum, bill) => {
+    const due = bill.due !== undefined ? Number(bill.due) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+    return sum + due;
+  }, 0).toFixed(2));
+
+  if (amount > totalCurrentDue + 0.01) {
+    if (editId && oldAllocBackup.length) {
+      oldAllocBackup.forEach(a => {
+        const oldBill = state.purchases.find(p => p.id === a.billId);
+        if (oldBill) {
+          oldBill.paid = Number((Number(oldBill.paid || 0) + Number(a.amount || 0)).toFixed(2));
+          oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
+        }
+      });
+    }
+    showToast("Amount exceeds selected bills' due (" + formatPlainINR(totalCurrentDue) + ")");
+    return;
+  }
+
+  let remaining = amount;
+  const billAllocations = [];
+  orderedSelectedBills.forEach(bill => {
+    if (remaining <= 0.0001) return;
+    const currentDue = bill.due !== undefined ? Number(bill.due) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+    if (currentDue <= 0.0001) return;
+    const alloc = Number(Math.min(remaining, currentDue).toFixed(2));
+    if (alloc > 0) {
+      bill.paid = Number((Number(bill.paid || 0) + alloc).toFixed(2));
+      bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+      billAllocations.push({ billId: bill.id, amount: alloc });
+      remaining = Number((remaining - alloc).toFixed(2));
+    }
+  });
+
+  const billIds = billAllocations.map(a => a.billId);
+  const rec = {
+    id: docNo,
+    date,
+    supplier,
+    billId: billIds.join(", "),
+    billIds,
+    billAllocations,
+    amount,
+    mode,
+    note,
+    terms: document.getElementById("payOutTerms").value.trim(),
+    stdTerms: document.getElementById("payOutStdTerms").value.trim()
+  };
+
+  if (editId) {
+    const idx = state.paymentOuts.findIndex(x => x.id === editId);
+    if (idx !== -1) state.paymentOuts[idx] = rec;
+    showToast("Payment out updated");
+  } else {
+    state.paymentOuts.push(rec);
+    showToast(`Released ${formatPlainINR(amount)} against ${billIds.join(", ")}`);
+  }
   saveState(); resetPayOutForm(); renderAll();
 });
-function resetPayOutForm() { document.getElementById("editPayOutId").value = ""; document.getElementById("paymentOutForm").reset(); resetDocNoField("payOutDocNo", "payOutDocMode", "POUT-", "paymentOuts"); document.getElementById("payOutDate").value = TODAY; document.getElementById("payOutFormTitle").textContent = "Record Payment Out (Against Purchase Bill)"; document.getElementById("savePayOutBtn").textContent = "Save Payment Out"; document.getElementById("cancelPayOutEditBtn").style.display = "none"; renderPayOutSupplierSelect(); }
-function startEditPayOut(id) { const po = state.paymentOuts.find(x => x.id === id); if (!po) return; document.getElementById("editPayOutId").value = po.id; setDocNoForEdit("payOutDocNo", "payOutDocMode", po.id); document.getElementById("payOutSupplier").value = po.supplier; onPayOutSupplierChange(); if (po.billId) document.getElementById("payOutBillSelect").value = po.billId; document.getElementById("payOutAmount").value = po.amount; document.getElementById("payOutMode").value = po.mode || "Cash"; document.getElementById("payOutDate").value = po.date; document.getElementById("payOutNote").value = po.note || ""; document.getElementById("payOutTerms").value = po.terms || STANDARD_TERMS.payOutTerms; document.getElementById("payOutStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("payOutFormTitle").textContent = "Edit Payment Out " + po.id; document.getElementById("savePayOutBtn").textContent = "Update Payment Out"; document.getElementById("cancelPayOutEditBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("paymentout"); initAllSearchableControls(); }
-function deletePayOut(id) { const po = state.paymentOuts.find(x => x.id === id); if (!po) return; openWarningModal("Warning: Delete Payment Out", `Delete payment out ${po.id}? Bill due will increase.`, () => { if (po.billId) { const bill = state.purchases.find(p => p.id === po.billId); if (bill) { bill.paid = Math.max(0, Number(bill.paid || 0) - Number(po.amount || 0)); bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0)); } } state.paymentOuts = state.paymentOuts.filter(x => x.id !== id); saveState(); renderAll(); showToast("Payment out deleted"); }); }
-function renderPaymentOutAndSuppliers() { const supps = computeSupplierBalances(); document.getElementById("supplierBalancesBody").innerHTML = supps.length ? supps.map(s => `<tr><td><strong>${escapeHtml(s.supplier)}</strong></td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`).join("") : `<tr><td colspan="5" class="empty-state">No supplier balances yet.</td></tr>`; document.getElementById("paymentOutTableBody").innerHTML = state.paymentOuts.length ? [...state.paymentOuts].reverse().map(po => `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong></td><td>${po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-"}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No payment out entries yet.</td></tr>`; }
+
+function resetPayOutForm() {
+  document.getElementById("editPayOutId").value = "";
+  document.getElementById("paymentOutForm").reset();
+  selectedPayOutBillIds = [];
+  const dd = document.getElementById("payOutBillDropdown");
+  if (dd) dd.classList.remove("open");
+  resetDocNoField("payOutDocNo", "payOutDocMode", "POUT-", "paymentOuts");
+  document.getElementById("payOutDate").value = TODAY;
+  document.getElementById("payOutFormTitle").textContent = "Record Payment Out (Against Purchase Bill)";
+  document.getElementById("savePayOutBtn").textContent = "Save Payment Out";
+  document.getElementById("cancelPayOutEditBtn").style.display = "none";
+  renderPayOutSupplierSelect();
+}
+
+function startEditPayOut(id) {
+  const po = state.paymentOuts.find(x => x.id === id);
+  if (!po) return;
+  document.getElementById("editPayOutId").value = po.id;
+  setDocNoForEdit("payOutDocNo", "payOutDocMode", po.id);
+  document.getElementById("payOutSupplier").value = po.supplier;
+  selectedPayOutBillIds = getPayOutAllocations(po).map(a => a.billId);
+  onPayOutSupplierChange(true);
+  document.getElementById("payOutAmount").value = po.amount;
+  document.getElementById("payOutMode").value = po.mode || "Cash";
+  document.getElementById("payOutDate").value = po.date;
+  document.getElementById("payOutNote").value = po.note || "";
+  document.getElementById("payOutTerms").value = po.terms || STANDARD_TERMS.payOutTerms;
+  document.getElementById("payOutStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS;
+  document.getElementById("payOutFormTitle").textContent = "Edit Payment Out " + po.id;
+  document.getElementById("savePayOutBtn").textContent = "Update Payment Out";
+  document.getElementById("cancelPayOutEditBtn").style.display = "inline-flex";
+  switchView("purchase");
+  switchPurchaseSubtab("paymentout");
+  initAllSearchableControls();
+}
+
+function deletePayOut(id) {
+  const po = state.paymentOuts.find(x => x.id === id);
+  if (!po) return;
+  openWarningModal("Warning: Delete Payment Out", `Delete payment out ${po.id}? Linked bill due will increase.`, () => {
+    getPayOutAllocations(po).forEach(a => {
+      const bill = state.purchases.find(p => p.id === a.billId);
+      if (bill) {
+        bill.paid = Math.max(0, Number((Number(bill.paid || 0) - Number(a.amount || 0)).toFixed(2)));
+        bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+      }
+    });
+    state.paymentOuts = state.paymentOuts.filter(x => x.id !== id);
+    saveState(); renderAll(); showToast("Payment out deleted");
+  });
+}
+
+function renderPaymentOutAndSuppliers() {
+  const supps = computeSupplierBalances();
+  document.getElementById("supplierBalancesBody").innerHTML = supps.length
+    ? supps.map(s => `<tr><td><strong>${escapeHtml(s.supplier)}</strong></td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`).join("")
+    : `<tr><td colspan="5" class="empty-state">No supplier balances yet.</td></tr>`;
+
+  document.getElementById("paymentOutTableBody").innerHTML = state.paymentOuts.length
+    ? [...state.paymentOuts].reverse().map(po => {
+        const allocs = getPayOutAllocations(po);
+        const billsHtml = allocs.length
+          ? allocs.map(a => `<span class="badge badge-ok" title="Allocated: ${formatPlainINR(a.amount)}">${escapeHtml(a.billId)}</span>`).join(" ")
+          : (po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-");
+        return `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong></td><td style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
+      }).join("")
+    : `<tr><td colspan="7" class="empty-state">No payment out entries yet.</td></tr>`;
+}
 
 /* Purchase Return & PO */
 document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
@@ -7168,7 +7515,7 @@ function buildLinkedDocumentChains() {
     const linkedPos = state.purchaseOrders.filter(po => linkedSos.some(so => getSoRefForPo(po) === so.id));
     const linkedPurs = state.purchases.filter(p => linkedPos.some(po => p.sourcePoId === po.id || po.linkedPurchaseId === p.id) || linkedSos.some(so => p.sourceSaleOrderId === so.id));
     const linkedPayIns = (state.paymentIns || []).filter(pi => linkedBills.some(b => b.id === pi.invoiceId));
-    const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => p.id === po.billId));
+    const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => payOutLinksBill(po, p.id)));
     const linkedCns = (state.creditNotes || []).filter(cn => linkedBills.some(b => b.id === cn.invoiceRef));
 
     linkedSos.forEach(x => usedSos.add(x.id));
@@ -7189,7 +7536,7 @@ function buildLinkedDocumentChains() {
     const linkedPos = state.purchaseOrders.filter(po => getSoRefForPo(po) === so.id);
     const linkedPurs = state.purchases.filter(p => p.sourceSaleOrderId === so.id || linkedPos.some(po => p.sourcePoId === po.id || po.linkedPurchaseId === p.id));
     const linkedPayIns = (state.paymentIns || []).filter(pi => linkedBills.some(b => b.id === pi.invoiceId));
-    const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => p.id === po.billId));
+    const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => payOutLinksBill(po, p.id)));
     const linkedCns = (state.creditNotes || []).filter(cn => linkedBills.some(b => b.id === cn.invoiceRef));
 
     linkedDcs.forEach(x => usedChallans.add(x.id));
@@ -7225,7 +7572,7 @@ function buildLinkedDocumentChains() {
     if (usedPos.has(po.id) || !inDateRange(po.date)) return;
     usedPos.add(po.id);
     const linkedPurs = state.purchases.filter(p => p.sourcePoId === po.id || po.linkedPurchaseId === p.id);
-    const linkedPayOuts = state.paymentOuts.filter(pOut => linkedPurs.some(p => p.id === pOut.billId));
+    const linkedPayOuts = state.paymentOuts.filter(pOut => linkedPurs.some(p => payOutLinksBill(pOut, p.id)));
     linkedPurs.forEach(x => usedPurs.add(x.id));
     chains.push({ startType: "Purchase Order", startDate: po.date, party: po.supplier, quotes: [], saleOrders: [], challans: [], bills: [], purchaseOrders: [po], purchases: linkedPurs, paymentIns: [], paymentOuts: linkedPayOuts, creditNotes: [] });
   });
@@ -7233,7 +7580,7 @@ function buildLinkedDocumentChains() {
   state.purchases.forEach(p => {
     if (usedPurs.has(p.id) || !inDateRange(p.date)) return;
     usedPurs.add(p.id);
-    const linkedPayOuts = state.paymentOuts.filter(pOut => pOut.billId === p.id);
+    const linkedPayOuts = state.paymentOuts.filter(pOut => payOutLinksBill(pOut, p.id));
     chains.push({ startType: "Purchase Bill", startDate: p.date, party: p.supplier, quotes: [], saleOrders: [], challans: [], bills: [], purchaseOrders: [], purchases: [p], paymentIns: [], paymentOuts: linkedPayOuts, creditNotes: [] });
   });
 
