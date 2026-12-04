@@ -2233,6 +2233,7 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('linkedReportCard','csv','linked_route_trail')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('linkedReportCard','pdf','Linked Route Trail')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('linkedReportCard','print','Linked Route Trail')">All Print</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="linkedUnbilledBtn" onclick="toggleLinkedUnbilledFilter()">Unbilled Items</button>
             </div>
           </div>
           <div class="stats-grid" id="linkedReportStats"></div>
@@ -4593,6 +4594,7 @@ function turnOffPinLock() {
 }
 
 function switchView(viewName) {
+  if (viewName !== "reports") resetLinkedUnbilledFilter();
   currentActiveView = viewName;
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + viewName);
@@ -6550,7 +6552,7 @@ function quickSettleParty(name) { switchView("sale"); switchSaleSubtab("paymenti
 
 /* Reports Engine + 5. Linked Route Trail */
 let activeReportSec = "transaction", activeTxReport = "sale_report", activePartyReport = "party_statement", activeGstReport = "gstr1", activeItemStockReport = "item_detail", activeLinkedReport = "full_route";
-function switchReportSubsection(sec) { activeReportSec = sec; document.querySelectorAll(".subtab-btn[data-rptsec]").forEach(b => b.classList.toggle("active", b.dataset.rptsec === sec)); document.querySelectorAll("#view-reports .subpanel").forEach(p => p.classList.toggle("active", p.id === "rptsec-" + sec)); document.getElementById("rptPartyFilterWrap").style.display = sec === "party" ? "flex" : "none"; renderReportsSection(); }
+function switchReportSubsection(sec) { if (sec !== "linked") resetLinkedUnbilledFilter(); activeReportSec = sec; document.querySelectorAll(".subtab-btn[data-rptsec]").forEach(b => b.classList.toggle("active", b.dataset.rptsec === sec)); document.querySelectorAll("#view-reports .subpanel").forEach(p => p.classList.toggle("active", p.id === "rptsec-" + sec)); document.getElementById("rptPartyFilterWrap").style.display = sec === "party" ? "flex" : "none"; renderReportsSection(); }
 function onReportPeriodChange() { const p = document.getElementById("rptPeriod").value, fromEl = document.getElementById("rptFromDate"), toEl = document.getElementById("rptToDate"), now = new Date(), toStr = TODAY; if (p === "all") { fromEl.value = ""; toEl.value = ""; } else if (p === "today") { fromEl.value = toStr; toEl.value = toStr; } else if (p === "this_week") { const d = new Date(now); d.setDate(now.getDate() - now.getDay()); fromEl.value = d.toISOString().slice(0, 10); toEl.value = toStr; } else if (p === "this_month") { fromEl.value = toStr.slice(0, 8) + "01"; toEl.value = toStr; } else if (p === "this_quarter") { const qStartMonth = Math.floor(now.getMonth() / 3) * 3; fromEl.value = new Date(now.getFullYear(), qStartMonth, 1).toISOString().slice(0, 10); toEl.value = toStr; } else if (p === "fy") { const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1; fromEl.value = `${fyStartYear}-04-01`; toEl.value = `${fyStartYear + 1}-03-31`; } renderReportsSection(); }
 function inDateRange(dateStr) { const from = document.getElementById("rptFromDate").value, to = document.getElementById("rptToDate").value; if (!dateStr) return true; if (from && dateStr < from) return false; if (to && dateStr > to) return false; return true; }
 function populateReportPartySelect() { const sel = document.getElementById("rptPartySelect"); const prev = sel.value; const names = [...new Set([...state.sales.map(s => s.customer), ...state.purchases.map(p => p.supplier), ...state.paymentOuts.map(p => p.supplier), ...(state.paymentIns || []).map(p => p.party)].map(x => (x || "").trim()).filter(Boolean))]; sel.innerHTML = [`<option value="">All Parties</option>`].concat(names.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join(""); if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; }
@@ -6775,13 +6777,43 @@ function renderChainRouteBadgesHtml(c) {
   return `<div class="route-chain">${steps.join(`<span class="route-arrow">&rarr;</span>`)}</div>`;
 }
 
+let linkedUnbilledOnly = false;
+
+function updateLinkedUnbilledBtnUI() {
+  const btn = document.getElementById("linkedUnbilledBtn");
+  if (!btn) return;
+  btn.classList.toggle("btn-primary", linkedUnbilledOnly);
+  btn.classList.toggle("btn-secondary", !linkedUnbilledOnly);
+  btn.textContent = linkedUnbilledOnly ? "Unbilled Items (ON)" : "Unbilled Items";
+}
+
+function resetLinkedUnbilledFilter() {
+  if (!linkedUnbilledOnly) return;
+  linkedUnbilledOnly = false;
+  updateLinkedUnbilledBtnUI();
+}
+
+function toggleLinkedUnbilledFilter() {
+  linkedUnbilledOnly = !linkedUnbilledOnly;
+  updateLinkedUnbilledBtnUI();
+  renderReportsSection();
+}
+
 function getItemPurchaseAndSaleDetails(itemId, itemName, c) {
   const matchLine = (doc, fallbackRateKey = "rate") => {
     const lines = getDocLinesNormalized(doc, fallbackRateKey);
     return lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase()) || null;
   };
-  let purRate = 0, saleRate = 0, qty = 1;
-  // Find Purchase Bill rate first, then PO rate, then Item Master buyPrice
+  let qtRate = null, soRate = null, purRate = 0, saleRate = null, qty = 1, hasSaleBill = false;
+
+  for (const qt of c.quotes) {
+    const l = matchLine(qt, "rate");
+    if (l) { qtRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+  }
+  for (const so of c.saleOrders) {
+    const l = matchLine(so, "rate");
+    if (l) { soRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+  }
   for (const p of c.purchases) {
     const l = matchLine(p, "buyPrice");
     if (l) { purRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
@@ -6796,25 +6828,14 @@ function getItemPurchaseAndSaleDetails(itemId, itemName, c) {
     const inv = state.items.find(i => i.id === itemId);
     if (inv) purRate = Number(inv.buyPrice || 0);
   }
-  // Find Sale Bill rate first, then Sale Order, then Quotation
   for (const b of c.bills) {
     const l = matchLine(b, "sellPrice");
-    if (l) { saleRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+    if (l) { saleRate = Number(l.rate || 0); qty = Number(l.qty || qty); hasSaleBill = true; break; }
   }
-  if (!saleRate) {
-    for (const so of c.saleOrders) {
-      const l = matchLine(so, "rate");
-      if (l) { saleRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
-    }
-  }
-  if (!saleRate) {
-    for (const qt of c.quotes) {
-      const l = matchLine(qt, "rate");
-      if (l) { saleRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
-    }
-  }
-  const profit = (saleRate - purRate) * qty;
-  return { purRate, saleRate, qty, profit };
+
+  const profit = hasSaleBill ? (saleRate - purRate) * qty : null;
+  const unbilledCost = !hasSaleBill ? (purRate * qty) : 0;
+  return { qtRate, soRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill };
 }
 
 function buildLinkedItemRouteRows(chains, q) {
@@ -6833,7 +6854,7 @@ function buildLinkedItemRouteRows(chains, q) {
     c.bills.forEach(d => getDocLinesNormalized(d, "sellPrice").forEach(l => ensureItem(l.name, l.itemId).billDocs.push({ id: d.id, date: d.date, qty: l.qty, rate: l.rate })));
 
     itemMap.forEach(rec => {
-      const { purRate, saleRate, qty, profit } = getItemPurchaseAndSaleDetails(rec.itemId, rec.name, c);
+      const { qtRate, soRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill } = getItemPurchaseAndSaleDetails(rec.itemId, rec.name, c);
       const searchHay = [
         c.party, rec.name,
         ...rec.qtDocs.map(x => `${x.id} ${x.date}`),
@@ -6858,9 +6879,13 @@ function buildLinkedItemRouteRows(chains, q) {
         purDate: rec.purDocs.map(x => formatSlashDate(x.date)).join(", ") || "-",
         billNo: rec.billDocs.map(x => x.id).join(", ") || "-",
         billDate: rec.billDocs.map(x => formatSlashDate(x.date)).join(", ") || "-",
+        qtRate,
+        soRate,
         purRate,
         saleRate,
-        profit
+        profit,
+        unbilledCost,
+        hasSaleBill
       });
     });
   });
@@ -6872,6 +6897,7 @@ function renderLinkedRouteReportSection() {
   const statsEl = document.getElementById("linkedReportStats");
   const contentEl = document.getElementById("linkedReportContent");
   const q = (document.getElementById("rptLinkedSearch") && document.getElementById("rptLinkedSearch").value || "").trim();
+  updateLinkedUnbilledBtnUI();
 
   const chains = buildLinkedDocumentChains();
   const rawItemRows = buildLinkedItemRouteRows(chains, q);
@@ -6885,12 +6911,13 @@ function renderLinkedRouteReportSection() {
   const lSort = (document.getElementById("rptLinkedSort") && document.getElementById("rptLinkedSort").value) || "default";
 
   let itemRows = rawItemRows.filter(r => {
+    if (linkedUnbilledOnly && r.hasSaleBill) return false;
     if (lMode === "party_wise" && lParty && r.party !== lParty) return false;
     if (lMode === "item_wise" && lItem && r.itemName !== lItem) return false;
     if (lMode === "profit_wise") {
-      if (lProfit === "profit_only" && r.profit <= 0) return false;
-      if (lProfit === "loss_only" && r.profit >= 0) return false;
-      if (lProfit === "zero_only" && Math.abs(r.profit) > 0.001) return false;
+      if (lProfit === "profit_only" && (r.profit === null || r.profit <= 0)) return false;
+      if (lProfit === "loss_only" && (r.profit === null || r.profit >= 0)) return false;
+      if (lProfit === "zero_only" && (r.profit === null || Math.abs(r.profit) > 0.001)) return false;
     }
     if (lMode === "doc_wise") {
       if (lStage === "has_qt" && r.qtNo === "-") return false;
@@ -6902,31 +6929,36 @@ function renderLinkedRouteReportSection() {
     return true;
   });
 
-  if (lSort === "profit_desc") itemRows.sort((a, b) => b.profit - a.profit);
-  else if (lSort === "profit_asc") itemRows.sort((a, b) => a.profit - b.profit);
-  else if (lSort === "sale_rate_desc") itemRows.sort((a, b) => b.saleRate - a.saleRate);
+  if (lSort === "profit_desc") itemRows.sort((a, b) => (b.profit ?? -Infinity) - (a.profit ?? -Infinity));
+  else if (lSort === "profit_asc") itemRows.sort((a, b) => (a.profit ?? Infinity) - (b.profit ?? Infinity));
+  else if (lSort === "sale_rate_desc") itemRows.sort((a, b) => (b.saleRate ?? -1) - (a.saleRate ?? -1));
   else if (lSort === "pur_rate_desc") itemRows.sort((a, b) => b.purRate - a.purRate);
   else if (lSort === "party_asc") itemRows.sort((a, b) => a.party.localeCompare(b.party));
   else if (lSort === "item_asc") itemRows.sort((a, b) => a.itemName.localeCompare(b.itemName));
 
   const totalBilled = chains.reduce((s, c) => s + c.bills.reduce((a, b) => a + Number(b.total || 0), 0), 0);
+  const totalReceivable = chains.reduce((s, c) => s + c.bills.reduce((a, b) => a + Number(b.due || 0), 0), 0);
   const totalPurchased = chains.reduce((s, c) => s + c.purchases.reduce((a, p) => a + Number(p.total || 0), 0), 0);
-  const totalProfit = itemRows.reduce((s, r) => s + Number(r.profit || 0), 0);
+  const totalPayable = chains.reduce((s, c) => s + c.purchases.reduce((a, p) => a + (p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0))), 0), 0);
+  const totalProfit = itemRows.reduce((s, r) => s + (r.profit !== null ? Number(r.profit) : 0), 0);
 
   statsEl.innerHTML = `
-    <div class="stat-card"><div class="stat-label">Linked Item Entries</div><div class="stat-value">${itemRows.length}</div></div>
+    <div class="stat-card"><div class="stat-label">${linkedUnbilledOnly ? "Unbilled Item Entries" : "Linked Item Entries"}</div><div class="stat-value">${itemRows.length}</div></div>
     <div class="stat-card"><div class="stat-label">Sale Billed Value</div><div class="stat-value" style="color:var(--success);">${fmtINR(totalBilled)}</div></div>
+    <div class="stat-card"><div class="stat-label">Receivable Value</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totalReceivable)}</div></div>
     <div class="stat-card"><div class="stat-label">Purchase Value</div><div class="stat-value">${fmtINR(totalPurchased)}</div></div>
+    <div class="stat-card"><div class="stat-label">Payable Value</div><div class="stat-value" style="color:var(--warning);">${fmtINR(totalPayable)}</div></div>
     <div class="stat-card owner-only"><div class="stat-label">Total Item Profit</div><div class="stat-value" style="color:${totalProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(totalProfit)}</div></div>
   `;
 
   if (activeLinkedReport === "full_route" || activeLinkedReport === "item_route") {
-    titleEl.textContent = "Linked Route Report (Quotation \u2192 Sale Order \u2192 Purchase Order \u2192 Purchase Bill \u2192 Sale Invoice)";
+    titleEl.textContent = (linkedUnbilledOnly ? "Unbilled Items — " : "") + "Linked Route Report (Quotation \u2192 Sale Order \u2192 Purchase Order \u2192 Purchase Bill \u2192 Sale Invoice)";
     contentEl.innerHTML = `<table class="erp-linked-table">
       <thead>
         <tr>
           <th>Party</th>
-          <th>Item Name &amp; Qty</th>
+          <th>Item Name</th>
+          <th>Qty</th>
           <th>Quotation #</th>
           <th>Quotation Date</th>
           <th>Sale Order #</th>
@@ -6937,15 +6969,19 @@ function renderLinkedRouteReportSection() {
           <th>Purchase Bill Date</th>
           <th>Sale Invoice #</th>
           <th>Sale Invoice Date</th>
+          <th>Quotation Rate</th>
+          <th>Sale Order Rate</th>
           <th class="owner-only">Purchase Rate</th>
           <th>Sale Rate</th>
           <th class="owner-only">Item Profit</th>
+          <th class="owner-only">Pending / Unbilled Cost</th>
         </tr>
       </thead>
       <tbody>
         ${itemRows.length ? itemRows.map(r => `<tr>
           <td><strong>${escapeHtml(r.party)}</strong></td>
-          <td><strong>${escapeHtml(r.itemName)}</strong> &times; ${r.qty}</td>
+          <td><strong>${escapeHtml(r.itemName)}</strong></td>
+          <td>${r.qty}</td>
           <td>${escapeHtml(r.qtNo)}</td>
           <td>${escapeHtml(r.qtDate)}</td>
           <td>${escapeHtml(r.soNo)}</td>
@@ -6956,15 +6992,18 @@ function renderLinkedRouteReportSection() {
           <td>${escapeHtml(r.purDate)}</td>
           <td>${escapeHtml(r.billNo)}</td>
           <td>${escapeHtml(r.billDate)}</td>
+          <td>${r.qtRate !== null ? fmtINR(r.qtRate) : "-"}</td>
+          <td>${r.soRate !== null ? fmtINR(r.soRate) : "-"}</td>
           <td class="owner-only">${fmtINR(r.purRate)}</td>
-          <td>${fmtINR(r.saleRate)}</td>
-          <td class="owner-only" style="color:${r.profit >= 0 ? "var(--success)" : "var(--danger)"};font-weight:700;">${fmtINR(r.profit)}</td>
-        </tr>`).join("") : `<tr><td colspan="15" class="empty-state">No linked route entries found for the selected filter.</td></tr>`}
+          <td>${r.saleRate !== null ? fmtINR(r.saleRate) : "-"}</td>
+          <td class="owner-only" style="color:${r.profit === null ? "var(--muted)" : (r.profit >= 0 ? "var(--success)" : "var(--danger)")};font-weight:700;">${r.profit !== null ? fmtINR(r.profit) : "-"}</td>
+          <td class="owner-only" style="color:${r.unbilledCost > 0 ? "var(--warning)" : "var(--muted)"};font-weight:600;">${r.unbilledCost > 0 ? fmtINR(r.unbilledCost) : "-"}</td>
+        </tr>`).join("") : `<tr><td colspan="19" class="empty-state">No linked route entries found for the selected filter.</td></tr>`}
       </tbody>
     </table>`;
   } else {
-    titleEl.textContent = "Sale Order vs Purchase Order, Purchase Bill & Sale Invoice";
-    const soChains = chains.filter(c => c.saleOrders.length > 0 && (!q || matchesCaseInsensitiveTokens(`${c.party} ${c.saleOrders.map(x=>x.id).join(" ")} ${c.purchaseOrders.map(x=>x.id).join(" ")} ${c.purchases.map(x=>x.id).join(" ")} ${c.bills.map(x=>x.id).join(" ")}`, q)));
+    titleEl.textContent = (linkedUnbilledOnly ? "Unbilled — " : "") + "Sale Order vs Purchase Order, Purchase Bill & Sale Invoice";
+    const soChains = chains.filter(c => c.saleOrders.length > 0 && (!linkedUnbilledOnly || c.bills.length === 0) && (!q || matchesCaseInsensitiveTokens(`${c.party} ${c.saleOrders.map(x=>x.id).join(" ")} ${c.purchaseOrders.map(x=>x.id).join(" ")} ${c.purchases.map(x=>x.id).join(" ")} ${c.bills.map(x=>x.id).join(" ")}`, q)));
     contentEl.innerHTML = `<table class="erp-linked-table">
       <thead><tr><th>Sale Order #</th><th>SO Date</th><th>Customer</th><th>Quotation #</th><th>QT Date</th><th>Purchase Order #</th><th>PO Date</th><th>Purchase Bill #</th><th>Purchase Date</th><th>Sale Invoice #</th><th>Sale Date</th><th>Status</th></tr></thead>
       <tbody>
