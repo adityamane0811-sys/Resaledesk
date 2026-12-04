@@ -1159,7 +1159,7 @@
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Invoice #</th><th>Date</th><th>Due Date</th><th>Customer</th><th>Mode</th><th>Discount</th><th>Total</th><th>Paid</th><th>Due</th><th>Actions &amp; Export</th></tr></thead>
+              <thead><tr><th>Invoice #</th><th>Date</th><th>Due Date</th><th>Customer</th><th>Items</th><th>Mode</th><th>Discount</th><th>Total</th><th>Paid</th><th>Due</th><th>Actions &amp; Export</th></tr></thead>
               <tbody id="saleInvoicesTableBody"></tbody>
             </table>
           </div>
@@ -5724,9 +5724,37 @@ function exportSingleQuotePdf(id) {
     notes: q.notes, terms: q.terms, stdTerms: q.stdTerms
   }));
 }
+
+let expandedDocRows = new Set();
+function toggleDocExpand(docKey) {
+  if (expandedDocRows.has(docKey)) expandedDocRows.delete(docKey);
+  else expandedDocRows.add(docKey);
+  renderAll();
+}
+function renderDocExpandBtn(docKey, count) {
+  if (count <= 1) return "";
+  const isExp = expandedDocRows.has(docKey);
+  return `<div style="margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="toggleDocExpand('${escapeAttr(docKey)}')">${isExp ? `&#9652; Hide (${count})` : `&#9662; Show All (${count})`}</button></div>`;
+}
+function buildDocItemSubRows(lines, leadCols, trailCols) {
+  return lines.map((ln, idx) => `<tr class="po-subrow">
+    <td colspan="${leadCols}" style="text-align:right;color:var(--muted);">Item #${idx + 1} &rarr;</td>
+    <td><strong>${escapeHtml(ln.name)}</strong>${ln.desc ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(ln.desc)}</div>` : ""} &times; ${ln.qty} @ ${fmtINR(ln.rate)}${ln.discPct > 0 ? ` (${ln.discPct}% disc)` : ""}${ln.gstRate > 0 ? ` + ${ln.gstRate}% GST` : ""}</td>
+    <td><strong>${fmtINR(ln.total)}</strong></td>
+    ${trailCols > 0 ? `<td colspan="${trailCols}"></td>` : ""}
+  </tr>`).join("");
+}
+
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
-  tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => { const dueDt = resolveDueDateForRecord(q, q.customer); return `<tr><td><strong>${escapeHtml(q.id)}</strong></td><td>${escapeHtml(formatSlashDate(q.date))}</td><td>${dueDt ? `<span class="badge badge-low">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td><td>${escapeHtml(q.customer)}</td><td>${escapeHtml(q.itemName)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${q.status === "Open" ? "badge-low" : "badge-ok"}">${escapeHtml(q.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteCsv('${q.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteExcel('${q.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuotePdf('${q.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('quote','${q.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button><button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="8" class="empty-state">No quotations yet.</td></tr>`;
+  tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => {
+    const dueDt = resolveDueDateForRecord(q, q.customer);
+    const lines = getDocLinesNormalized(q, "rate");
+    const docKey = "qt:" + q.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(q.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(q.date))}</td><td>${dueDt ? `<span class="badge badge-low">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td><td>${escapeHtml(q.customer)}</td><td>${escapeHtml(q.itemName)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${q.status === "Open" ? "badge-low" : "badge-ok"}">${escapeHtml(q.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteCsv('${q.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteExcel('${q.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuotePdf('${q.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('quote','${q.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button><button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2) : mainRow;
+  }).join("") : `<tr><td colspan="8" class="empty-state">No quotations yet.</td></tr>`;
 }
 
 /* 2. Sale Order */
@@ -5802,7 +5830,15 @@ function exportSingleSoPdf(id) {
 }
 function renderSaleOrdersTable() {
   const tbody = document.getElementById("saleOrdersTableBody");
-  tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => { const done = so.status === "Invoiced" || so.status === "Challan Sent"; const dueDt = resolveDueDateForRecord(so, so.customer); return `<tr><td><strong>${escapeHtml(so.id)}</strong></td><td>${escapeHtml(formatSlashDate(so.date))}</td><td>${dueDt ? `<span class="badge badge-low">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td><td>${escapeHtml(so.customer)}</td><td>${escapeHtml(so.itemName)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done ? "badge-ok" : "badge-low"}">${escapeHtml(so.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">To PO</button>${!done ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button><button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="8" class="empty-state">No sale orders yet.</td></tr>`;
+  tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => {
+    const done = so.status === "Invoiced" || so.status === "Challan Sent";
+    const dueDt = resolveDueDateForRecord(so, so.customer);
+    const lines = getDocLinesNormalized(so, "rate");
+    const docKey = "so:" + so.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(so.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(so.date))}</td><td>${dueDt ? `<span class="badge badge-low">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td><td>${escapeHtml(so.customer)}</td><td>${escapeHtml(so.itemName)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done ? "badge-ok" : "badge-low"}">${escapeHtml(so.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">To PO</button>${!done ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button><button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2) : mainRow;
+  }).join("") : `<tr><td colspan="8" class="empty-state">No sale orders yet.</td></tr>`;
 }
 
 /* 3. Delivery Challan */
@@ -5856,7 +5892,13 @@ function exportSingleChallanPdf(id) {
 }
 function renderChallansTable() {
   const tbody = document.getElementById("challansTableBody");
-  tbody.innerHTML = state.challans.length ? [...state.challans].reverse().map(c => `<tr><td><strong>${escapeHtml(c.id)}</strong></td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${c.status === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanCsv('${c.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanExcel('${c.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanPdf('${c.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${c.status !== "Invoiced" ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
+  tbody.innerHTML = state.challans.length ? [...state.challans].reverse().map(c => {
+    const lines = getDocLinesNormalized(c, "rate");
+    const docKey = "dc:" + c.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(c.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${c.status === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(c.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanCsv('${c.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanExcel('${c.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanPdf('${c.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${c.status !== "Invoiced" ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2) : mainRow;
+  }).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
 }
 
 /* 4. Sale Invoice */
@@ -6102,13 +6144,19 @@ function renderSaleInvoicesTable() {
     return mTxt && mF;
   });
   const tbody = document.getElementById("saleInvoicesTableBody");
-  if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No sale invoices found.</td></tr>`; return; }
+  if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No sale invoices found.</td></tr>`; return; }
   tbody.innerHTML = list.map(s => {
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const isOverdue = Number(s.due || 0) > 0 && dueDt && dueDt < TODAY;
-    return `
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    const first = lines[0] || { name: "-", qty: 0 };
+    const totalQty = lines.reduce((a, b) => a + Number(b.qty || 0), 0);
+    const itemSummary = lines.length > 1 ? `${first.name} (+${lines.length - 1} more) × ${totalQty}` : `${first.name} × ${totalQty}`;
+    const docKey = "sale:" + s.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `
     <tr>
-      <td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
+      <td><strong>${escapeHtml(s.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(itemSummary)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
       <td style="color:${Number(s.due || 0) > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due || 0)}</td>
       <td style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openBillModal('${s.id}')">Bill</button>
@@ -6119,7 +6167,9 @@ function renderSaleInvoicesTable() {
         <button class="btn btn-secondary btn-sm" onclick="startEditSale('${s.id}')">Edit</button>
         <button class="btn btn-danger btn-sm owner-only" onclick="deleteSale('${s.id}')">Delete</button>
       </td>
-    </tr>`; }).join("");
+    </tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 5) : mainRow;
+  }).join("");
 }
 
 /* 5. Payment In */
@@ -6225,7 +6275,13 @@ function exportSingleCnPdf(id) {
 function renderCreditNotesTable() {
   const tbody = document.getElementById("creditNotesTableBody"); if (!tbody) return;
   const list = state.creditNotes || [];
-  tbody.innerHTML = list.length ? [...list].reverse().map(cn => `<tr><td><strong>${escapeHtml(cn.id)}</strong></td><td>${escapeHtml(cn.date)}</td><td>${escapeHtml(cn.customer)}</td><td>${escapeHtml(cn.invoiceRef || "-")}</td><td>${escapeHtml(cn.itemName)} &times; ${cn.qty}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(cn.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleCnPdf('${cn.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCn('${cn.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCn('${cn.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No sales returns / credit notes yet.</td></tr>`;
+  tbody.innerHTML = list.length ? [...list].reverse().map(cn => {
+    const lines = getDocLinesNormalized(cn, "rate");
+    const docKey = "cn:" + cn.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(cn.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(cn.date)}</td><td>${escapeHtml(cn.customer)}</td><td>${escapeHtml(cn.invoiceRef || "-")}</td><td>${escapeHtml(cn.itemName)} &times; ${cn.qty}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(cn.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleCnPdf('${cn.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCn('${cn.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCn('${cn.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 1) : mainRow;
+  }).join("") : `<tr><td colspan="7" class="empty-state">No sales returns / credit notes yet.</td></tr>`;
 }
 
 /* Purchase */
@@ -6294,7 +6350,16 @@ function exportSinglePurchasePdf(id) {
     summaryRows: [["Sub Total", formatPlainINR(p.taxableTotal ?? p.total)], ["Total", formatPlainINR(p.total), true]], terms: p.terms, stdTerms: p.stdTerms
   }));
 }
-function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const list = [...state.purchases].reverse().filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const isOverdue = bal > 0 && dueDt && dueDt < TODAY; return `<tr><td><strong>${escapeHtml(p.id)}</strong></td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; }
+function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const list = [...state.purchases].reverse().filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
+    const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+    const dueDt = resolveDueDateForRecord(p, p.supplier);
+    const isOverdue = bal > 0 && dueDt && dueDt < TODAY;
+    const lines = getDocLinesNormalized(p, "buyPrice");
+    const docKey = "pur:" + p.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(p.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
+  }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; }
 
 /* Payment Out */
 function renderPayOutSupplierSelect() { const supps = [...new Set(state.purchases.map(p => (p.supplier || "Supplier").trim()).filter(Boolean))]; const sel = document.getElementById("payOutSupplier"); const prev = sel.value; sel.innerHTML = supps.length ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("") : `<option value="">No purchase bills yet</option>`; if (prev && supps.includes(prev)) sel.value = prev; onPayOutSupplierChange(); }
@@ -6365,7 +6430,16 @@ function exportSinglePrPdf(id) {
     summaryRows: [["Sub Total", formatPlainINR(pr.taxableTotal ?? pr.total)], ["Total", formatPlainINR(pr.total), true]], terms: pr.terms, stdTerms: pr.stdTerms
   }));
 }
-function renderPurchaseReturnsTable() { const tbody = document.getElementById("purchaseReturnsTableBody"); tbody.innerHTML = state.purchaseReturns.length ? [...state.purchaseReturns].reverse().map(pr => `<tr><td><strong>${escapeHtml(pr.id)}</strong></td><td>${escapeHtml(pr.date)}</td><td>${escapeHtml(pr.supplier)}</td><td>${escapeHtml(pr.itemName)} &times; ${pr.qty}</td><td>${fmtINR(pr.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePrPdf('${pr.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPr('${pr.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePr('${pr.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No purchase returns yet.</td></tr>`; }
+function renderPurchaseReturnsTable() {
+  const tbody = document.getElementById("purchaseReturnsTableBody");
+  tbody.innerHTML = state.purchaseReturns.length ? [...state.purchaseReturns].reverse().map(pr => {
+    const lines = getDocLinesNormalized(pr, "rate");
+    const docKey = "pr:" + pr.id;
+    const isExp = expandedDocRows.has(docKey);
+    const mainRow = `<tr><td><strong>${escapeHtml(pr.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(pr.date)}</td><td>${escapeHtml(pr.supplier)}</td><td>${escapeHtml(pr.itemName)} &times; ${pr.qty}</td><td>${fmtINR(pr.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePrPdf('${pr.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPr('${pr.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePr('${pr.id}')">Delete</button></td></tr>`;
+    return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 3, 1) : mainRow;
+  }).join("") : `<tr><td colspan="6" class="empty-state">No purchase returns yet.</td></tr>`;
+}
 
 document.getElementById("poForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editPoId").value; const docNo = resolveDocNo("poDocNo", editId, "PO-", "purchaseOrders"); if (!docNo) return;
@@ -6398,7 +6472,21 @@ function getLastBuyRateForItem(itemId, itemName) {
     const p = state.purchases[i];
     const lines = getDocLinesNormalized(p, "buyPrice");
     const match = lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase());
-    if (match) return { rate: Number(match.rate || 0), supplier: p.supplier, date: p.date, docId: p.id };
+    if (match) {
+      const qty = Math.max(1, Number(match.qty || 1));
+      const basicRate = Number(match.rate || 0);
+      const discPct = Number(match.discPct || 0);
+      let netRate = basicRate;
+      if (discPct > 0) {
+        netRate = Number((basicRate * (1 - discPct / 100)).toFixed(2));
+      } else if (match.total > 0) {
+        const taxableLine = match.total - Number(match.taxAmt || 0);
+        if (taxableLine > 0 && Math.abs((taxableLine / qty) - basicRate) > 0.01 && (taxableLine / qty) < basicRate) {
+          netRate = Number((taxableLine / qty).toFixed(2));
+        }
+      }
+      return { rate: netRate, basicRate, discPct, supplier: p.supplier, date: p.date, docId: p.id };
+    }
   }
   return null;
 }
@@ -6428,7 +6516,8 @@ function updateRowRateHint(row, formKey) {
     const higher = curRate > lastBuy.rate && lastBuy.rate > 0;
     hintBar.classList.toggle("warn", higher);
     hintBar.classList.add("show");
-    hintBar.innerHTML = `<span>${higher ? "&#9888; Higher than last buy rate! " : ""}Last bought: <strong>${fmtINR(lastBuy.rate)}</strong> from ${escapeHtml(lastBuy.supplier)} (${escapeHtml(lastBuy.docId)}, ${escapeHtml(formatSlashDate(lastBuy.date))})</span>
+    const discNote = lastBuy.discPct > 0 ? ` (net after ${lastBuy.discPct}% disc on ${formatPlainINR(lastBuy.basicRate)})` : (lastBuy.rate < lastBuy.basicRate ? ` (net of basic ${formatPlainINR(lastBuy.basicRate)})` : "");
+    hintBar.innerHTML = `<span>${higher ? "&#9888; Higher than last buy rate! " : ""}Last bought: <strong>${fmtINR(lastBuy.rate)}</strong>${escapeHtml(discNote)} from ${escapeHtml(lastBuy.supplier)} (${escapeHtml(lastBuy.docId)}, ${escapeHtml(formatSlashDate(lastBuy.date))})</span>
       <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="applyHintRate(this, ${lastBuy.rate}, '${formKey}')">Apply ${escapeHtml(formatPlainINR(lastBuy.rate))}</button>`;
   }
 }
@@ -6503,7 +6592,7 @@ function receivePurchaseOrder(poId) {
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Item</th><th>Ordered</th><th>Already Received</th><th>Pending</th><th>Receive Now Qty</th><th>Buy Rate (&#8377;)</th></tr></thead>
+          <thead><tr><th>Item</th><th>Ordered</th><th>Already Received</th><th>Pending</th><th>Receive Qty</th><th>Buy Rate (&#8377;)</th><th>Disc %</th><th>GST %</th></tr></thead>
           <tbody>
             ${itemDetails.map((it, idx) => `
               <tr>
@@ -6511,8 +6600,10 @@ function receivePurchaseOrder(poId) {
                 <td>${it.ord}</td>
                 <td>${it.rec}</td>
                 <td style="color:var(--danger);font-weight:700;">${it.pend}</td>
-                <td><input type="number" class="rcv-qty-inp" data-idx="${idx}" min="0" max="${it.pend}" step="1" value="${it.pend}" style="max-width:90px;" /></td>
-                <td><input type="number" class="rcv-rate-inp" data-idx="${idx}" min="0" step="0.01" value="${it.rate}" style="max-width:110px;" /></td>
+                <td><input type="number" class="rcv-qty-inp" data-idx="${idx}" min="0" max="${it.pend}" step="1" value="${it.pend}" style="max-width:80px;" /></td>
+                <td><input type="number" class="rcv-rate-inp" data-idx="${idx}" min="0" step="0.01" value="${it.rate}" style="max-width:100px;" /></td>
+                <td><input type="number" class="rcv-disc-inp" data-idx="${idx}" min="0" max="100" step="0.1" value="${it.discPct || 0}" style="max-width:75px;" /></td>
+                <td><input type="number" class="rcv-gst-inp" data-idx="${idx}" min="0" max="28" step="0.1" value="${it.gstRate || 0}" style="max-width:75px;" /></td>
               </tr>`).join("")}
           </tbody>
         </table>
@@ -6531,21 +6622,27 @@ function confirmReceivePurchaseOrder(poId) {
   const { itemDetails } = getPoFulfillmentSummary(po);
   const qtyInputs = [...document.querySelectorAll(".rcv-qty-inp")];
   const rateInputs = [...document.querySelectorAll(".rcv-rate-inp")];
+  const discInputs = [...document.querySelectorAll(".rcv-disc-inp")];
+  const gstInputs = [...document.querySelectorAll(".rcv-gst-inp")];
   const receivedLines = [];
   if (!po.receivedMap) po.receivedMap = {};
 
   itemDetails.forEach((it, idx) => {
     const q = Math.min(it.pend, Math.max(0, parseInt(qtyInputs[idx].value, 10) || 0));
     const r = Math.max(0, parseFloat(rateInputs[idx].value) || 0);
+    const discPct = Math.min(100, Math.max(0, parseFloat(discInputs[idx].value) || 0));
+    const gstRate = Math.max(0, parseFloat(gstInputs[idx].value) || 0);
     if (q > 0) {
       const inv = it.itemId ? state.items.find(i => i.id === it.itemId) : null;
-      const gstRate = inv ? Number(inv.gstRate || 0) : 0;
-      const taxMode = po.taxMode || "none";
-      let taxable = q * r, taxAmt = 0, lineTotal = taxable;
+      const taxMode = po.taxMode && po.taxMode !== "none" ? po.taxMode : (gstRate > 0 ? "add" : "none");
+      const gross = q * r;
+      const discAmt = gross * (discPct / 100);
+      const afterDisc = gross - discAmt;
+      let taxable = afterDisc, taxAmt = 0, lineTotal = afterDisc;
       if (taxMode === "add" && gstRate > 0) { taxAmt = taxable * (gstRate / 100); lineTotal = taxable + taxAmt; }
-      else if (taxMode === "inclusive" && gstRate > 0) { taxable = lineTotal / (1 + gstRate / 100); taxAmt = lineTotal - taxable; }
-      receivedLines.push({ kind: "product", itemId: it.itemId, name: it.name, hsn: (inv && inv.hsn) || "", unit: (inv && inv.unit) || "PCS", qty: q, rate: r, buyPrice: r, discPct: 0, gstRate, taxAmt, lineTotal });
-      if (inv) { inv.stock = Number(inv.stock || 0) + q; inv.buyPrice = r; }
+      else if (taxMode === "inclusive" && gstRate > 0) { taxable = afterDisc / (1 + gstRate / 100); taxAmt = afterDisc - taxable; lineTotal = afterDisc; }
+      receivedLines.push({ kind: it.kind || "product", itemId: it.itemId, name: it.name, desc: it.desc || "", hsn: it.hsn || (inv && inv.hsn) || "", unit: it.unit || (inv && inv.unit) || "PCS", qty: q, rate: r, buyPrice: r, discPct, discAmt, gstRate, taxAmt, lineTotal });
+      if (inv) { inv.stock = Number(inv.stock || 0) + q; inv.buyPrice = Number((q > 0 ? taxable / q : r).toFixed(2)); }
       po.receivedMap[it.key] = Number(po.receivedMap[it.key] || 0) + q;
     }
   });
@@ -6553,9 +6650,11 @@ function confirmReceivePurchaseOrder(poId) {
   if (!receivedLines.length) { showToast("Enter at least 1 quantity to receive"); return; }
   const purNo = getNextDocNumber(getSavedPrefix("purchases", "PUR-"), "purchases");
   recordSequenceNumber(getSavedPrefix("purchases", "PUR-"), "purchases", purNo);
+  const discTotal = receivedLines.reduce((a, b) => a + Number(b.discAmt || 0), 0);
   const total = receivedLines.reduce((a, b) => a + b.lineTotal, 0);
   const taxableTotal = receivedLines.reduce((a, b) => a + (b.lineTotal - b.taxAmt), 0);
   const gstTotal = receivedLines.reduce((a, b) => a + b.taxAmt, 0);
+  const effTaxMode = po.taxMode && po.taxMode !== "none" ? po.taxMode : (gstTotal > 0 ? "add" : "none");
   const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("rcvPurPaid").value) || 0));
   const mode = document.getElementById("rcvPurMode").value || "Cash";
   const date = document.getElementById("rcvPurDate").value || TODAY;
@@ -6563,10 +6662,10 @@ function confirmReceivePurchaseOrder(poId) {
 
   state.purchases.push({
     id: purNo, sourcePoId: po.id, sourceSaleOrderId: po.sourceSaleOrderId || "", date, supplier: po.supplier,
-    taxMode: po.taxMode || "none", lines: receivedLines, itemId: first.itemId,
+    taxMode: effTaxMode, lines: receivedLines, itemId: first.itemId,
     itemName: receivedLines.length > 1 ? `${first.name} (+${receivedLines.length - 1} more)` : first.name,
-    qty: receivedLines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, taxableTotal, gstTotal, total, paid, due: Math.max(0, total - paid),
-    mode, terms: STANDARD_TERMS.purchaseTerms
+    qty: receivedLines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, total, paid, due: Math.max(0, total - paid),
+    mode, terms: po.terms || STANDARD_TERMS.purchaseTerms
   });
 
   if (!Array.isArray(po.linkedPurchaseIds)) po.linkedPurchaseIds = po.linkedPurchaseId ? [po.linkedPurchaseId] : [];
@@ -6982,18 +7081,34 @@ function renderReportsSection() {
 function getDocLinesNormalized(doc, fallbackRateKey = "rate") {
   if (Array.isArray(doc.lines) && doc.lines.length) {
     return doc.lines.map(l => ({
+      kind: l.kind || "product",
       itemId: l.itemId || "",
       name: l.name || doc.itemName || "Item",
+      desc: l.desc || "",
+      hsn: l.hsn || "",
+      unit: l.unit || "PCS",
       qty: Number(l.qty || 1),
       rate: Number(l.sellPrice ?? l.rate ?? l.buyPrice ?? 0),
+      discPct: Number(l.discPct || 0),
+      discAmt: Number(l.discAmt || 0),
+      gstRate: Number(l.gstRate || 0),
+      taxAmt: Number(l.taxAmt || 0),
       total: Number(l.lineTotal || (Number(l.qty || 1) * Number(l.sellPrice ?? l.rate ?? l.buyPrice ?? 0)))
     }));
   }
   return [{
+    kind: "product",
     itemId: doc.itemId || "",
     name: doc.itemName || "Item",
+    desc: "",
+    hsn: "",
+    unit: "PCS",
     qty: Number(doc.qty || 1),
     rate: Number(doc[fallbackRateKey] ?? doc.rate ?? doc.sellPrice ?? doc.buyPrice ?? 0),
+    discPct: 0,
+    discAmt: 0,
+    gstRate: Number(doc.gstRate || 0),
+    taxAmt: Number(doc.gstTotal || 0),
     total: Number(doc.total || 0)
   }];
 }
