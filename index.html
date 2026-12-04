@@ -882,6 +882,7 @@
             <div class="form-group"><label for="quotePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="quotePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateDocDuePreview('quote')" /><div id="quoteDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
             <div class="form-group"><label for="quoteValidTill">Valid Till (Optional)</label><input type="date" id="quoteValidTill" /></div>
             <div class="form-group"><label for="quoteTaxMode">GST Mode</label><select id="quoteTaxMode" onchange="recalcMultiSummary('quote')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="quoteRoundOff" checked onchange="recalcMultiSummary('quote')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="quoteLines"></div>
@@ -952,6 +953,7 @@
             <div class="form-group"><label for="soDeliveryDate">Delivery Date (Optional)</label><input type="date" id="soDeliveryDate" /></div>
             <div class="form-group"><label for="soStatus">Status</label><select id="soStatus"><option value="Confirmed">Confirmed</option><option value="In Progress">In Progress</option></select></div>
             <div class="form-group"><label for="soTaxMode">GST Mode</label><select id="soTaxMode" onchange="recalcMultiSummary('so')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="soRoundOff" checked onchange="recalcMultiSummary('so')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="soLines"></div>
@@ -1015,6 +1017,7 @@
             <div class="form-group"><label for="challanDate">Date</label><input type="date" id="challanDate" /></div>
             <div class="form-group"><label for="challanPurpose">Purpose</label><select id="challanPurpose"><option value="Delivery">Delivery</option><option value="For Approval">For Approval</option><option value="Sample / Dispatch">Sample / Dispatch</option></select></div>
             <div class="form-group"><label for="challanTaxMode">GST Mode</label><select id="challanTaxMode" onchange="recalcMultiSummary('challan')"><option value="none">No GST</option><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="challanRoundOff" checked onchange="recalcMultiSummary('challan')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="challanLines"></div>
@@ -1218,6 +1221,7 @@
             <div class="form-group"><label for="cnInvoiceRef">Against Invoice (Optional)</label><select id="cnInvoiceRef"></select></div>
             <div class="form-group"><label for="cnDate">Date</label><input type="date" id="cnDate" /></div>
             <div class="form-group"><label for="cnTaxMode">GST Mode</label><select id="cnTaxMode" onchange="recalcMultiSummary('cn')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="cnRoundOff" checked onchange="recalcMultiSummary('cn')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Returned Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="cnLines"></div>
@@ -1471,6 +1475,7 @@
             <div class="form-group"><label for="purchasePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="purchasePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updatePurchaseDueDatePreview()" /><div id="purchaseDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
             <div class="form-group"><label for="purchaseMode">Payment Account</label><select id="purchaseMode"></select></div>
             <div class="form-group"><label for="purchaseTaxMode">GST Mode</label><select id="purchaseTaxMode" onchange="recalcMultiSummary('purchase')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="purchaseRoundOff" checked onchange="recalcMultiSummary('purchase')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div class="form-group"><label for="purchasePaidNow">Paid Now (&#8377;)</label><input type="number" id="purchasePaidNow" min="0" step="0.01" value="0" oninput="recalcMultiSummary('purchase')" /></div>
             <div class="form-group"><label for="purchaseTransport">Transport Name</label><input type="text" id="purchaseTransport" placeholder="Transporter" /></div>
             <div class="form-group"><label for="purchaseVehicle">Vehicle / LR No.</label><input type="text" id="purchaseVehicle" placeholder="Vehicle / LR No." /></div>
@@ -1553,10 +1558,10 @@
             </div>
           </div>
           <div class="table-wrap" style="margin-bottom:14px;">
-            <table><thead><tr><th>Supplier</th><th>Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Export</th></tr></thead><tbody id="supplierBalancesBody"></tbody></table>
+            <table><thead><tr><th>Supplier</th><th>Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Payment Due Date</th><th>Export</th></tr></thead><tbody id="supplierBalancesBody"></tbody></table>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Supplier</th><th>Purchase Bill #</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="paymentOutTableBody"></tbody></table>
+            <table><thead><tr><th>Date</th><th>Supplier</th><th>Purchase Bill #</th><th>Payment Due Date</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="paymentOutTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -1570,6 +1575,7 @@
             <div class="form-group"><label for="prSupplier">Supplier Name *</label><input type="text" id="prSupplier" class="party-autocomplete" data-party-kind="supplier" placeholder="Search or type supplier..." autocomplete="off" required /></div>
             <div class="form-group"><label for="prDate">Date</label><input type="date" id="prDate" /></div>
             <div class="form-group"><label for="prTaxMode">GST Mode</label><select id="prTaxMode" onchange="recalcMultiSummary('pr')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="prRoundOff" checked onchange="recalcMultiSummary('pr')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="prLines"></div>
@@ -1631,6 +1637,7 @@
             <div class="form-group"><label for="poPaymentTermsDays">Payment Terms (Days)</label><input type="number" id="poPaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateDocDuePreview('po')" /><div id="poDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
             <div class="form-group"><label for="poStatus">Status</label><select id="poStatus"><option value="Draft">Draft</option><option value="Sent">Sent</option></select></div>
             <div class="form-group"><label for="poTaxMode">GST Mode</label><select id="poTaxMode" onchange="recalcMultiSummary('po')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
+            <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="poRoundOff" checked onchange="recalcMultiSummary('po')" style="width:auto;" /><span>Auto Round-Off (Nearest &#8377;1)</span></label></div>
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="poLines"></div>
@@ -5494,13 +5501,13 @@ function renderPoSaleOrderRefSelect() {
 
 /* Multi-Item & GST Engine */
 const MULTI_FORM_CONFIG = {
-  quote: { container: "quoteLines", summary: "quoteSummary", taxMode: "quoteTaxMode", catalog: "billable" },
-  so: { container: "soLines", summary: "soSummary", taxMode: "soTaxMode", catalog: "billable" },
-  challan: { container: "challanLines", summary: "challanSummary", taxMode: "challanTaxMode", catalog: "billable" },
-  cn: { container: "cnLines", summary: "cnSummary", taxMode: "cnTaxMode", catalog: "product" },
-  purchase: { container: "purchaseLines", summary: "purchaseSummary", taxMode: "purchaseTaxMode", catalog: "product", paidId: "purchasePaidNow" },
-  pr: { container: "prLines", summary: "prSummary", taxMode: "prTaxMode", catalog: "product" },
-  po: { container: "poLines", summary: "poSummary", taxMode: "poTaxMode", catalog: "product" }
+  quote: { container: "quoteLines", summary: "quoteSummary", taxMode: "quoteTaxMode", roundOffId: "quoteRoundOff", catalog: "billable" },
+  so: { container: "soLines", summary: "soSummary", taxMode: "soTaxMode", roundOffId: "soRoundOff", catalog: "billable" },
+  challan: { container: "challanLines", summary: "challanSummary", taxMode: "challanTaxMode", roundOffId: "challanRoundOff", catalog: "billable" },
+  cn: { container: "cnLines", summary: "cnSummary", taxMode: "cnTaxMode", roundOffId: "cnRoundOff", catalog: "product" },
+  purchase: { container: "purchaseLines", summary: "purchaseSummary", taxMode: "purchaseTaxMode", roundOffId: "purchaseRoundOff", catalog: "product", paidId: "purchasePaidNow" },
+  pr: { container: "prLines", summary: "prSummary", taxMode: "prTaxMode", roundOffId: "prRoundOff", catalog: "product" },
+  po: { container: "poLines", summary: "poSummary", taxMode: "poTaxMode", roundOffId: "poRoundOff", catalog: "product" }
 };
 
 function getProductCatalogOptions() {
@@ -5587,13 +5594,25 @@ function getMultiLineComputation(key) {
       lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, desc, hsn: entry.hsn, unit: invItem ? (invItem.unit || "PCS") : "HR", qty, buyPrice: entry.buyPrice, rate, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
     }
   });
-  return { taxMode, discTotal, taxableTotal, gstTotal, total, lines };
+  const roundEl = cfg.roundOffId ? document.getElementById(cfg.roundOffId) : null;
+  const doRound = roundEl ? roundEl.checked : false;
+  const rawTotal = total;
+  const finalTotal = doRound ? Math.round(rawTotal) : Number(rawTotal.toFixed(2));
+  const roundOff = Number((finalTotal - rawTotal).toFixed(2));
+  return { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff: doRound, total: finalTotal, lines };
+}
+
+function buildSummaryRowsWithRoundOff(subTotal, roundOff, total, totalLabel = "Total") {
+  const rows = [["Sub Total", formatPlainINR(subTotal)]];
+  if (Number(roundOff || 0) !== 0) rows.push(["Round-Off", (Number(roundOff) > 0 ? "+" : "") + Number(roundOff).toFixed(2)]);
+  rows.push([totalLabel, formatPlainINR(total), true]);
+  return rows;
 }
 
 function recalcMultiSummary(key) {
   refreshAllHintsForForm(key);
   const cfg = MULTI_FORM_CONFIG[key], sumEl = document.getElementById(cfg.summary); if (!sumEl) return;
-  const { discTotal, taxableTotal, gstTotal, total } = getMultiLineComputation(key);
+  const { discTotal, taxableTotal, gstTotal, roundOff, total } = getMultiLineComputation(key);
   let extra = "";
   if (cfg.paidId) {
     const paid = Math.max(0, parseFloat(document.getElementById(cfg.paidId).value) || 0);
@@ -5611,6 +5630,7 @@ function recalcMultiSummary(key) {
     <div class="summary-row"><span>Discount</span><span style="color:var(--warning);font-weight:600;">&minus; ${fmtINR(discTotal)}</span></div>
     <div class="summary-row"><span>Taxable Amount</span><strong>${fmtINR(taxableTotal)}</strong></div>
     <div class="summary-row"><span>GST Amount</span><strong>${fmtINR(gstTotal)}</strong></div>
+    ${roundOff !== 0 ? `<div class="summary-row"><span>Round-Off</span><span>${roundOff > 0 ? "+" : ""}${roundOff.toFixed(2)}</span></div>` : ""}
     ${marginRow}
     <div class="summary-row summary-total"><span>Grand Total</span><strong>${fmtINR(total)}</strong></div>
     ${extra}`;
@@ -5673,7 +5693,7 @@ function buildStandardItemTableRows(lines, isGst) {
 document.getElementById("quoteForm").addEventListener("submit", e => {
   e.preventDefault();
   const customer = document.getElementById("quoteCustomer").value.trim();
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("quote");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("quote");
   if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
   const editId = document.getElementById("editQuoteId").value;
   const docNo = resolveDocNo("quoteDocNo", editId, "QT-", "quotations"); if (!docNo) return;
@@ -5685,7 +5705,7 @@ document.getElementById("quoteForm").addEventListener("submit", e => {
     customer, phone: document.getElementById("quotePhone").value.trim(), taxMode, lines,
     itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
     qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, gstRate: first.gstRate,
-    discTotal, taxableTotal, gstTotal, total, status: "Open",
+    discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, status: "Open",
     ...readShipTo("quoteShip"), notes: document.getElementById("quoteNotes").value.trim(), terms: document.getElementById("quoteTerms").value.trim(), stdTerms: document.getElementById("quoteStdTerms").value.trim()
   };
   if (editId) { const idx = state.quotations.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.quotations[idx].status; rec.linkedOrderId = state.quotations[idx].linkedOrderId; rec.linkedInvoiceId = state.quotations[idx].linkedInvoiceId; state.quotations[idx] = rec; } showToast("Quotation updated"); }
@@ -5693,7 +5713,7 @@ document.getElementById("quoteForm").addEventListener("submit", e => {
   saveState(); resetQuoteForm(); renderAll();
 });
 function resetQuoteForm() { document.getElementById("editQuoteId").value = ""; document.getElementById("quoteForm").reset(); resetDocNoField("quoteDocNo", "quoteDocMode", "QT-", "quotations"); fillShipTo("quoteShip", null); document.getElementById("quoteDate").value = TODAY; document.getElementById("quotePaymentTermsDays").value = 0; updateDocDuePreview("quote"); document.getElementById("quoteTerms").value = STANDARD_TERMS.quoteTerms; populateMultiLines("quote", []); document.getElementById("quoteFormTitle").textContent = "Create Quotation"; document.getElementById("saveQuoteBtn").textContent = "Save Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "none"; }
-function startEditQuote(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; document.getElementById("editQuoteId").value = q.id; setDocNoForEdit("quoteDocNo", "quoteDocMode", q.id); document.getElementById("quoteCustomer").value = q.customer; document.getElementById("quotePhone").value = q.phone || ""; document.getElementById("quoteDate").value = q.date; document.getElementById("quotePaymentTermsDays").value = q.paymentTermsDays || 0; updateDocDuePreview("quote"); document.getElementById("quoteValidTill").value = q.validTill || ""; document.getElementById("quoteTaxMode").value = q.taxMode || (Number(q.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("quote", q.lines, q); fillShipTo("quoteShip", q); document.getElementById("quoteNotes").value = q.notes || ""; document.getElementById("quoteTerms").value = q.terms || STANDARD_TERMS.quoteTerms; document.getElementById("quoteStdTerms").value = q.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("quoteFormTitle").textContent = "Edit Quotation " + q.id; document.getElementById("saveQuoteBtn").textContent = "Update Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "inline-flex"; openSaleSubtab("quotation"); }
+function startEditQuote(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; document.getElementById("editQuoteId").value = q.id; setDocNoForEdit("quoteDocNo", "quoteDocMode", q.id); document.getElementById("quoteCustomer").value = q.customer; document.getElementById("quotePhone").value = q.phone || ""; document.getElementById("quoteDate").value = q.date; document.getElementById("quotePaymentTermsDays").value = q.paymentTermsDays || 0; updateDocDuePreview("quote"); document.getElementById("quoteValidTill").value = q.validTill || ""; document.getElementById("quoteTaxMode").value = q.taxMode || (Number(q.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("quoteRoundOff")) document.getElementById("quoteRoundOff").checked = q.autoRoundOff !== undefined ? Boolean(q.autoRoundOff) : Number(q.roundOff || 0) !== 0; populateMultiLines("quote", q.lines, q); fillShipTo("quoteShip", q); document.getElementById("quoteNotes").value = q.notes || ""; document.getElementById("quoteTerms").value = q.terms || STANDARD_TERMS.quoteTerms; document.getElementById("quoteStdTerms").value = q.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("quoteFormTitle").textContent = "Edit Quotation " + q.id; document.getElementById("saveQuoteBtn").textContent = "Update Quotation"; document.getElementById("cancelQuoteEditBtn").style.display = "inline-flex"; openSaleSubtab("quotation"); }
 function convertQuoteToOrder(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
   const docNo = getNextDocNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders");
@@ -5721,7 +5741,7 @@ function exportSingleQuotePdf(id) {
     partyTitle: "Quotation To", partyName: q.customer, partyPhone: q.phone, shipToName: q.shipToName, shipToAddress: q.shipToAddress,
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: q.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: [["Sub Total", formatPlainINR(q.taxableTotal ?? q.total)], ["Total", formatPlainINR(q.total), true]],
+    summaryRows: buildSummaryRowsWithRoundOff(q.taxableTotal ?? q.total, q.roundOff, q.total),
     notes: q.notes, terms: q.terms, stdTerms: q.stdTerms
   }));
 }
@@ -5762,7 +5782,7 @@ function renderQuotationsTable() {
 document.getElementById("saleOrderForm").addEventListener("submit", e => {
   e.preventDefault();
   const customer = document.getElementById("soCustomer").value.trim();
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("so");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("so");
   if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
   const editId = document.getElementById("editSoId").value;
   const docNo = resolveDocNo("soDocNo", editId, "SO-", "saleOrders"); if (!docNo) return;
@@ -5774,7 +5794,7 @@ document.getElementById("saleOrderForm").addEventListener("submit", e => {
     id: docNo, sourceQuoteId: srcQt, date: soDateVal, paymentTermsDays: soTermsDays, dueDate: getEffectiveDueDate(soDateVal, soTermsDays), deliveryDate: document.getElementById("soDeliveryDate").value || "",
     customer, phone: document.getElementById("soPhone").value.trim(), taxMode, lines,
     itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
-    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total,
+    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total,
     status: document.getElementById("soStatus").value, ...readShipTo("soShip"), notes: document.getElementById("soNotes").value.trim(), terms: document.getElementById("soTerms").value.trim(), stdTerms: document.getElementById("soStdTerms").value.trim()
   };
   if (editId) { const idx = state.saleOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.saleOrders[idx].status; rec.sourceQuoteId = state.saleOrders[idx].sourceQuoteId; rec.linkedChallanId = state.saleOrders[idx].linkedChallanId; rec.linkedInvoiceId = state.saleOrders[idx].linkedInvoiceId; state.saleOrders[idx] = rec; } showToast("Sale order updated"); }
@@ -5782,7 +5802,7 @@ document.getElementById("saleOrderForm").addEventListener("submit", e => {
   saveState(); resetSoForm(); renderAll();
 });
 function resetSoForm() { document.getElementById("editSoId").value = ""; if (document.getElementById("soSourceQuoteId")) document.getElementById("soSourceQuoteId").value = ""; if (document.getElementById("soSourceLinkBadge")) document.getElementById("soSourceLinkBadge").textContent = "Direct Sale Order (or pull pending items from a Quotation)"; document.getElementById("saleOrderForm").reset(); resetDocNoField("soDocNo", "soDocMode", "SO-", "saleOrders"); fillShipTo("soShip", null); document.getElementById("soDate").value = TODAY; document.getElementById("soPaymentTermsDays").value = 0; updateDocDuePreview("so"); document.getElementById("soTerms").value = STANDARD_TERMS.soTerms; populateMultiLines("so", []); document.getElementById("soFormTitle").textContent = "Create Sale Order"; document.getElementById("saveSoBtn").textContent = "Save Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "none"; }
-function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soPaymentTermsDays").value = so.paymentTermsDays || 0; updateDocDuePreview("so"); document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; document.getElementById("soTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("so", so.lines, so); fillShipTo("soShip", so); document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soStdTerms").value = so.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
+function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soPaymentTermsDays").value = so.paymentTermsDays || 0; updateDocDuePreview("so"); document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; document.getElementById("soTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("soRoundOff")) document.getElementById("soRoundOff").checked = so.autoRoundOff !== undefined ? Boolean(so.autoRoundOff) : Number(so.roundOff || 0) !== 0; populateMultiLines("so", so.lines, so); fillShipTo("soShip", so); document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soStdTerms").value = so.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
 function convertOrderToChallan(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
   const docNo = getNextDocNumber(getSavedPrefix("challans", "DC-"), "challans");
@@ -5825,7 +5845,7 @@ function exportSingleSoPdf(id) {
     partyTitle: "Order From", partyName: so.customer, partyPhone: so.phone, shipToName: so.shipToName, shipToAddress: so.shipToAddress,
     deliveryDate: so.deliveryDate, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: so.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: [["Sub Total", formatPlainINR(so.taxableTotal ?? so.total)], ["Total", formatPlainINR(so.total), true]],
+    summaryRows: buildSummaryRowsWithRoundOff(so.taxableTotal ?? so.total, so.roundOff, so.total),
     notes: so.notes, terms: so.terms, stdTerms: so.stdTerms
   }));
 }
@@ -5846,7 +5866,7 @@ function renderSaleOrdersTable() {
 document.getElementById("challanForm").addEventListener("submit", e => {
   e.preventDefault();
   const customer = document.getElementById("challanCustomer").value.trim();
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("challan");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("challan");
   if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one item"); return; }
   const editId = document.getElementById("editChallanId").value;
   const docNo = resolveDocNo("challanDocNo", editId, "DC-", "challans"); if (!docNo) return;
@@ -5855,7 +5875,7 @@ document.getElementById("challanForm").addEventListener("submit", e => {
     id: docNo, date: document.getElementById("challanDate").value || TODAY, customer, phone: document.getElementById("challanPhone").value.trim(),
     purpose: document.getElementById("challanPurpose").value, taxMode, lines,
     itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
-    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total,
+    qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total,
     shipToName: (document.getElementById("challanAddrName") ? document.getElementById("challanAddrName").value.trim() : ""), shipToAddress: combineSplitAddress(addrParts), addressParts: addrParts, address: combineSplitAddress(addrParts),
     transportName: document.getElementById("challanTransport").value.trim(), vehicleNo: document.getElementById("challanVehicle").value.trim(),
     terms: document.getElementById("challanTerms").value.trim(), stdTerms: document.getElementById("challanStdTerms").value.trim(), status: "Pending Billing"
@@ -5865,7 +5885,7 @@ document.getElementById("challanForm").addEventListener("submit", e => {
   saveState(); resetChallanForm(); renderAll();
 });
 function resetChallanForm() { document.getElementById("editChallanId").value = ""; document.getElementById("challanForm").reset(); resetDocNoField("challanDocNo", "challanDocMode", "DC-", "challans"); document.getElementById("challanDate").value = TODAY; document.getElementById("challanTerms").value = STANDARD_TERMS.challanTerms; fillSplitAddress("challanAddr", null, ""); populateMultiLines("challan", []); document.getElementById("challanFormTitle").textContent = "Create Delivery Challan"; document.getElementById("saveChallanBtn").textContent = "Save Challan"; document.getElementById("cancelChallanEditBtn").style.display = "none"; }
-function startEditChallan(id) { const c = state.challans.find(x => x.id === id); if (!c) return; document.getElementById("editChallanId").value = c.id; setDocNoForEdit("challanDocNo", "challanDocMode", c.id); document.getElementById("challanCustomer").value = c.customer; document.getElementById("challanPhone").value = c.phone || ""; document.getElementById("challanDate").value = c.date; document.getElementById("challanPurpose").value = c.purpose; document.getElementById("challanTaxMode").value = c.taxMode || (Number(c.gstTotal || 0) > 0 ? "add" : "none"); populateMultiLines("challan", c.lines, c); fillSplitAddress("challanAddr", c.addressParts, c.address, c.shipToName || ""); document.getElementById("challanTransport").value = c.transportName || ""; document.getElementById("challanVehicle").value = c.vehicleNo || ""; document.getElementById("challanTerms").value = c.terms || STANDARD_TERMS.challanTerms; document.getElementById("challanStdTerms").value = c.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("challanFormTitle").textContent = "Edit Challan " + c.id; document.getElementById("saveChallanBtn").textContent = "Update Challan"; document.getElementById("cancelChallanEditBtn").style.display = "inline-flex"; openSaleSubtab("challan"); }
+function startEditChallan(id) { const c = state.challans.find(x => x.id === id); if (!c) return; document.getElementById("editChallanId").value = c.id; setDocNoForEdit("challanDocNo", "challanDocMode", c.id); document.getElementById("challanCustomer").value = c.customer; document.getElementById("challanPhone").value = c.phone || ""; document.getElementById("challanDate").value = c.date; document.getElementById("challanPurpose").value = c.purpose; document.getElementById("challanTaxMode").value = c.taxMode || (Number(c.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("challanRoundOff")) document.getElementById("challanRoundOff").checked = c.autoRoundOff !== undefined ? Boolean(c.autoRoundOff) : Number(c.roundOff || 0) !== 0; populateMultiLines("challan", c.lines, c); fillSplitAddress("challanAddr", c.addressParts, c.address, c.shipToName || ""); document.getElementById("challanTransport").value = c.transportName || ""; document.getElementById("challanVehicle").value = c.vehicleNo || ""; document.getElementById("challanTerms").value = c.terms || STANDARD_TERMS.challanTerms; document.getElementById("challanStdTerms").value = c.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("challanFormTitle").textContent = "Edit Challan " + c.id; document.getElementById("saveChallanBtn").textContent = "Update Challan"; document.getElementById("cancelChallanEditBtn").style.display = "inline-flex"; openSaleSubtab("challan"); }
 function convertChallanToInvoice(id) {
   const ch = state.challans.find(x => x.id === id); if (!ch) return;
   const lines = (ch.lines && ch.lines.length) ? ch.lines : [{ kind: "product", itemId: ch.itemId, name: ch.itemName, qty: ch.qty, sellPrice: ch.rate, gstRate: 0, taxAmt: 0, lineTotal: ch.total }];
@@ -5887,7 +5907,7 @@ function exportSingleChallanPdf(id) {
     transportName: c.transportName, vehicleNo: c.vehicleNo,
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: c.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: [["Sub Total", formatPlainINR(c.taxableTotal ?? c.total)], ["Total", formatPlainINR(c.total), true]],
+    summaryRows: buildSummaryRowsWithRoundOff(c.taxableTotal ?? c.total, c.roundOff, c.total),
     terms: c.terms, stdTerms: c.stdTerms
   }));
 }
@@ -6221,7 +6241,7 @@ document.getElementById("creditNoteForm").addEventListener("submit", e => {
   const docNo = resolveDocNo("cnDocNo", editId, "CN-", "creditNotes"); if (!docNo) return;
   const customer = document.getElementById("cnCustomer").value.trim();
   const invoiceRef = document.getElementById("cnInvoiceRef").value;
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("cn");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("cn");
   if (!customer || !lines.length || total <= 0) { showToast("Enter customer and at least one returned item"); return; }
 
   if (!Array.isArray(state.creditNotes)) state.creditNotes = [];
@@ -6241,7 +6261,7 @@ document.getElementById("creditNoteForm").addEventListener("submit", e => {
   const rec = {
     id: docNo, date: document.getElementById("cnDate").value || TODAY, customer, invoiceRef, taxMode, lines,
     itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
-    qty: lines.reduce((a, b) => a + b.qty, 0), discTotal, taxableTotal, gstTotal, total,
+    qty: lines.reduce((a, b) => a + b.qty, 0), discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total,
     reason: document.getElementById("cnReason").value.trim()
   };
   if (editId) { const idx = state.creditNotes.findIndex(x => x.id === editId); if (idx !== -1) state.creditNotes[idx] = rec; showToast("Credit Note updated"); }
@@ -6250,7 +6270,7 @@ document.getElementById("creditNoteForm").addEventListener("submit", e => {
 });
 
 function resetCnForm() { document.getElementById("editCnId").value = ""; document.getElementById("creditNoteForm").reset(); resetDocNoField("cnDocNo", "cnDocMode", "CN-", "creditNotes"); document.getElementById("cnDate").value = TODAY; populateMultiLines("cn", []); document.getElementById("cnFormTitle").textContent = "Record Sales Return / Credit Note"; document.getElementById("saveCnBtn").textContent = "Save Credit Note & Restock"; document.getElementById("cancelCnEditBtn").style.display = "none"; }
-function startEditCn(id) { const cn = (state.creditNotes || []).find(x => x.id === id); if (!cn) return; document.getElementById("editCnId").value = cn.id; setDocNoForEdit("cnDocNo", "cnDocMode", cn.id); document.getElementById("cnCustomer").value = cn.customer; populateCnInvoiceOptions(); document.getElementById("cnInvoiceRef").value = cn.invoiceRef || ""; document.getElementById("cnDate").value = cn.date; document.getElementById("cnTaxMode").value = cn.taxMode || "add"; document.getElementById("cnReason").value = cn.reason || ""; populateMultiLines("cn", cn.lines, cn); document.getElementById("cnFormTitle").textContent = "Edit Credit Note " + cn.id; document.getElementById("saveCnBtn").textContent = "Update Credit Note"; document.getElementById("cancelCnEditBtn").style.display = "inline-flex"; openSaleSubtab("creditnote"); initAllSearchableControls(); }
+function startEditCn(id) { const cn = (state.creditNotes || []).find(x => x.id === id); if (!cn) return; document.getElementById("editCnId").value = cn.id; setDocNoForEdit("cnDocNo", "cnDocMode", cn.id); document.getElementById("cnCustomer").value = cn.customer; populateCnInvoiceOptions(); document.getElementById("cnInvoiceRef").value = cn.invoiceRef || ""; document.getElementById("cnDate").value = cn.date; document.getElementById("cnTaxMode").value = cn.taxMode || "add"; if (document.getElementById("cnRoundOff")) document.getElementById("cnRoundOff").checked = cn.autoRoundOff !== undefined ? Boolean(cn.autoRoundOff) : Number(cn.roundOff || 0) !== 0; document.getElementById("cnReason").value = cn.reason || ""; populateMultiLines("cn", cn.lines, cn); document.getElementById("cnFormTitle").textContent = "Edit Credit Note " + cn.id; document.getElementById("saveCnBtn").textContent = "Update Credit Note"; document.getElementById("cancelCnEditBtn").style.display = "inline-flex"; openSaleSubtab("creditnote"); initAllSearchableControls(); }
 function deleteCn(id) {
   const cn = (state.creditNotes || []).find(x => x.id === id); if (!cn) return;
   openWarningModal("Warning: Delete Credit Note", `Move Credit Note ${cn.id} to Trash? Restocked quantities will be reversed.`, () => {
@@ -6269,7 +6289,7 @@ function exportSingleCnPdf(id) {
     extraMeta: cn.invoiceRef ? [["Against Invoice", cn.invoiceRef]] : [],
     partyTitle: "Credit To (Customer)", partyName: cn.customer, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: cn.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(cn.lines || []) : [],
-    summaryRows: [["Sub Total", formatPlainINR(cn.taxableTotal ?? cn.total)], ["Credit Total", formatPlainINR(cn.total), true]],
+    summaryRows: buildSummaryRowsWithRoundOff(cn.taxableTotal ?? cn.total, cn.roundOff, cn.total, "Credit Total"),
     notes: cn.reason
   }));
 }
@@ -6291,7 +6311,7 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   e.preventDefault();
   const editId = document.getElementById("editPurchaseId").value;
   const docNo = resolveDocNo("purchaseDocNo", editId, "PUR-", "purchases"); if (!docNo) return;
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("purchase");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("purchase");
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
   let oldLinks = {};
   if (editId) {
@@ -6313,7 +6333,7 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   const rec = {
     id: docNo, ...oldLinks, date: pDateVal, paymentTermsDays: pTermsDays, dueDate: getEffectiveDueDate(pDateVal, pTermsDays), supplier: document.getElementById("purchaseSupplier").value.trim() || "Supplier",
     taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
-    qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, total, paid, due,
+    qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, paid, due,
     mode: document.getElementById("purchaseMode").value || "Cash", ...readShipTo("purchaseShip"),
     transportName: document.getElementById("purchaseTransport").value.trim(), vehicleNo: document.getElementById("purchaseVehicle").value.trim(),
     terms: document.getElementById("purchaseTerms").value.trim(), stdTerms: document.getElementById("purchaseStdTerms").value.trim()
@@ -6323,7 +6343,7 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   saveState(); resetPurchaseForm(); renderAll();
 });
 function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; ["purchaseSourceSaleOrderId","purchaseSourcePoId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("purchaseSourceLinkBadge")) document.getElementById("purchaseSourceLinkBadge").textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)"; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); fillShipTo("purchaseShip", null); document.getElementById("purchaseDate").value = TODAY; document.getElementById("purchasePaymentTermsDays").value = 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
-function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; document.getElementById("editPurchaseId").value = p.id; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); }
+function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; document.getElementById("editPurchaseId").value = p.id; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("purchaseRoundOff")) document.getElementById("purchaseRoundOff").checked = p.autoRoundOff !== undefined ? Boolean(p.autoRoundOff) : Number(p.roundOff || 0) !== 0; fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); }
 function deletePurchase(id) {
   const p = state.purchases.find(x => x.id === id); if (!p) return;
   const linked = state.paymentOuts.filter(po => payOutLinksBill(po, id));
@@ -6356,7 +6376,7 @@ function exportSinglePurchasePdf(id) {
     transportName: p.transportName, vehicleNo: p.vehicleNo, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: p.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
     paymentMode: describeMode(p.mode), paidAmt: Number(p.paid || 0), balanceAmt: bal,
-    summaryRows: [["Sub Total", formatPlainINR(p.taxableTotal ?? p.total)], ["Total", formatPlainINR(p.total), true]], terms: p.terms, stdTerms: p.stdTerms
+    summaryRows: buildSummaryRowsWithRoundOff(p.taxableTotal ?? p.total, p.roundOff, p.total), terms: p.terms, stdTerms: p.stdTerms
   }));
 }
 function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const list = [...state.purchases].reverse().filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
@@ -6735,35 +6755,90 @@ function deletePayOut(id) {
 function renderPaymentOutAndSuppliers() {
   const supps = computeSupplierBalances();
   document.getElementById("supplierBalancesBody").innerHTML = supps.length
-    ? supps.map(s => `<tr><td><strong>${escapeHtml(s.supplier)}</strong></td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`).join("")
-    : `<tr><td colspan="5" class="empty-state">No supplier balances yet.</td></tr>`;
+    ? supps.map(s => {
+        const supBills = state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier);
+        const docKey = "supbal:" + s.supplier;
+        const isExp = expandedDocRows.has(docKey);
+        const unpaidDueDates = supBills
+          .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+          .map(b => resolveDueDateForRecord(b, s.supplier))
+          .filter(Boolean)
+          .sort();
+        let dueDateCell = `<span style="color:var(--success);font-weight:600;">Paid</span>`;
+        if (s.due > 0.005) {
+          if (unpaidDueDates.length) {
+            const earliest = unpaidDueDates[0];
+            const isOverdue = earliest < TODAY;
+            const extraCnt = unpaidDueDates.length > 1 ? ` <span style="font-size:11px;color:var(--muted);">(${unpaidDueDates.length} bills)</span>` : "";
+            dueDateCell = `<span style="${isOverdue ? "color:var(--danger);font-weight:700;" : "font-weight:600;"}">${escapeHtml(formatSlashDate(earliest))}</span>${isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}${extraCnt}`;
+          } else {
+            dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
+          }
+        }
+        const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length)}</div>` : "";
+        const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`;
+        if (supBills.length > 1 && isExp) {
+          const subRows = supBills.map(b => {
+            const bDue = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+            const bDueDate = resolveDueDateForRecord(b, s.supplier);
+            const bOverdue = bDue > 0.005 && bDueDate && bDueDate < TODAY;
+            const bDueHtml = bDue <= 0.005
+              ? `<span style="color:var(--success);">Paid</span>`
+              : (bDueDate ? `<span style="${bOverdue ? "color:var(--danger);font-weight:700;" : ""}">${escapeHtml(formatSlashDate(bDueDate))}</span>${bOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}` : `<span style="color:var(--muted);">On Receipt</span>`);
+            return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
+          }).join("");
+          return mainRow + subRows;
+        }
+        return mainRow;
+      }).join("")
+    : `<tr><td colspan="6" class="empty-state">No supplier balances yet.</td></tr>`;
 
   document.getElementById("paymentOutTableBody").innerHTML = state.paymentOuts.length
     ? [...state.paymentOuts].reverse().map(po => {
         const allocs = getPayOutAllocations(po);
+        const docKey = "pout:" + po.id;
+        const isExp = expandedDocRows.has(docKey);
         const billsHtml = allocs.length
           ? allocs.map(a => `<span class="badge badge-ok" title="Allocated: ${formatPlainINR(a.amount)}">${escapeHtml(a.billId)}</span>`).join(" ")
           : (po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-");
-        return `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong></td><td style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
+        const dueDateList = [...new Set(allocs.map(a => {
+          const b = state.purchases.find(p => p.id === a.billId);
+          return b ? (resolveDueDateForRecord(b, po.supplier) || "On Receipt") : "";
+        }).filter(Boolean))];
+        const dueDateHtml = dueDateList.length
+          ? dueDateList.map(d => d === "On Receipt" ? `<span style="color:var(--muted);">On Receipt</span>` : escapeHtml(formatSlashDate(d))).join(", ")
+          : "-";
+        const expandHtml = allocs.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, allocs.length)}</div>` : "";
+        const mainRow = `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
+        if (allocs.length > 1 && isExp) {
+          const subRows = allocs.map(a => {
+            const b = state.purchases.find(p => p.id === a.billId);
+            const bDueDt = b ? resolveDueDateForRecord(b, po.supplier) : "";
+            const bDueStr = b ? (bDueDt ? formatSlashDate(bDueDt) : "On Receipt") : "-";
+            return `<tr class="doc-sub-row"><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${b ? "(" + escapeHtml(b.date) + ")" : ""}</td><td><span class="badge badge-ok">${escapeHtml(a.billId)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
+          }).join("");
+          return mainRow + subRows;
+        }
+        return mainRow;
       }).join("")
-    : `<tr><td colspan="7" class="empty-state">No payment out entries yet.</td></tr>`;
+    : `<tr><td colspan="8" class="empty-state">No payment out entries yet.</td></tr>`;
 }
 
 /* Purchase Return & PO */
 document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editPrId").value; const docNo = resolveDocNo("prDocNo", editId, "PRET-", "purchaseReturns"); if (!docNo) return;
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("pr");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("pr");
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
   if (editId) { const oldPr = state.purchaseReturns.find(x => x.id === editId); if (oldPr) { const oldLines = (oldPr.lines && oldPr.lines.length) ? oldPr.lines : [{ itemId: oldPr.itemId, qty: oldPr.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } }
   for (const ln of lines) { const it = state.items.find(i => i.id === ln.itemId); if (!it || Number(it.stock || 0) < ln.qty) { showToast(`Return qty exceeds stock for ${ln.name}`); return; } }
   lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) it.stock = Number(it.stock) - Number(ln.qty || 0); });
   const first = lines[0];
-  const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, total, ...readShipTo("prShip"), terms: document.getElementById("prTerms").value.trim(), stdTerms: document.getElementById("prStdTerms").value.trim() };
+  const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, ...readShipTo("prShip"), terms: document.getElementById("prTerms").value.trim(), stdTerms: document.getElementById("prStdTerms").value.trim() };
   if (editId) { const idx = state.purchaseReturns.findIndex(x => x.id === editId); if (idx !== -1) state.purchaseReturns[idx] = rec; showToast("Purchase return updated"); } else { state.purchaseReturns.push(rec); showToast("Purchase return saved"); }
   saveState(); resetPrForm(); renderAll();
 });
 function resetPrForm() { document.getElementById("editPrId").value = ""; document.getElementById("purchaseReturnForm").reset(); resetDocNoField("prDocNo", "prDocMode", "PRET-", "purchaseReturns"); fillShipTo("prShip", null); document.getElementById("prDate").value = TODAY; document.getElementById("prTerms").value = STANDARD_TERMS.prTerms; populateMultiLines("pr", []); document.getElementById("prFormTitle").textContent = "Record Purchase Return"; document.getElementById("savePrBtn").textContent = "Save Return"; document.getElementById("cancelPrEditBtn").style.display = "none"; }
-function startEditPr(id) { const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return; document.getElementById("editPrId").value = pr.id; setDocNoForEdit("prDocNo", "prDocMode", pr.id); document.getElementById("prSupplier").value = pr.supplier; document.getElementById("prDate").value = pr.date; document.getElementById("prTaxMode").value = pr.taxMode || (Number(pr.gstTotal || 0) > 0 ? "add" : "none"); fillShipTo("prShip", pr); document.getElementById("prTerms").value = pr.terms || STANDARD_TERMS.prTerms; document.getElementById("prStdTerms").value = pr.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("pr", pr.lines, { itemId: pr.itemId, qty: pr.qty, rate: pr.rate }); document.getElementById("prFormTitle").textContent = "Edit Purchase Return"; document.getElementById("savePrBtn").textContent = "Update Return"; document.getElementById("cancelPrEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
+function startEditPr(id) { const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return; document.getElementById("editPrId").value = pr.id; setDocNoForEdit("prDocNo", "prDocMode", pr.id); document.getElementById("prSupplier").value = pr.supplier; document.getElementById("prDate").value = pr.date; document.getElementById("prTaxMode").value = pr.taxMode || (Number(pr.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("prRoundOff")) document.getElementById("prRoundOff").checked = pr.autoRoundOff !== undefined ? Boolean(pr.autoRoundOff) : Number(pr.roundOff || 0) !== 0; fillShipTo("prShip", pr); document.getElementById("prTerms").value = pr.terms || STANDARD_TERMS.prTerms; document.getElementById("prStdTerms").value = pr.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("pr", pr.lines, { itemId: pr.itemId, qty: pr.qty, rate: pr.rate }); document.getElementById("prFormTitle").textContent = "Edit Purchase Return"; document.getElementById("savePrBtn").textContent = "Update Return"; document.getElementById("cancelPrEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
 function deletePr(id) { openWarningModal("Warning: Delete Purchase Return", `Delete purchase return ${id}?`, () => { const pr = state.purchaseReturns.find(x => x.id === id); if (pr) { const oldLines = (pr.lines && pr.lines.length) ? pr.lines : [{ itemId: pr.itemId, qty: pr.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } state.purchaseReturns = state.purchaseReturns.filter(x => x.id !== id); saveState(); renderAll(); }); }
 function exportSinglePrPdf(id) {
   const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return;
@@ -6774,7 +6849,7 @@ function exportSinglePrPdf(id) {
     docType: "Purchase Return / Debit Note", docSubTitle: activePrintCopyLabel, docNo: pr.id, docDate: pr.date,
     partyTitle: "Supplier", partyName: pr.supplier, shipToName: pr.shipToName, shipToAddress: pr.shipToAddress, columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: pr.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: [["Sub Total", formatPlainINR(pr.taxableTotal ?? pr.total)], ["Total", formatPlainINR(pr.total), true]], terms: pr.terms, stdTerms: pr.stdTerms
+    summaryRows: buildSummaryRowsWithRoundOff(pr.taxableTotal ?? pr.total, pr.roundOff, pr.total), terms: pr.terms, stdTerms: pr.stdTerms
   }));
 }
 function renderPurchaseReturnsTable() {
@@ -6790,18 +6865,18 @@ function renderPurchaseReturnsTable() {
 
 document.getElementById("poForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editPoId").value; const docNo = resolveDocNo("poDocNo", editId, "PO-", "purchaseOrders"); if (!docNo) return;
-  const { taxMode, discTotal, taxableTotal, gstTotal, total, lines } = getMultiLineComputation("po");
+  const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("po");
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
   const first = lines[0];
   const poDateVal = document.getElementById("poDate").value || TODAY;
   const poTermsDays = Math.max(0, parseInt(document.getElementById("poPaymentTermsDays").value, 10) || 0);
   const sourceSaleOrderId = (document.getElementById("poSaleOrderRef") && document.getElementById("poSaleOrderRef").value) || "";
-  const rec = { id: docNo, sourceSaleOrderId, date: poDateVal, paymentTermsDays: poTermsDays, dueDate: getEffectiveDueDate(poDateVal, poTermsDays), supplier: document.getElementById("poSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, total, status: document.getElementById("poStatus").value, ...readShipTo("poShip"), notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim(), stdTerms: document.getElementById("poStdTerms").value.trim() };
+  const rec = { id: docNo, sourceSaleOrderId, date: poDateVal, paymentTermsDays: poTermsDays, dueDate: getEffectiveDueDate(poDateVal, poTermsDays), supplier: document.getElementById("poSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, status: document.getElementById("poStatus").value, ...readShipTo("poShip"), notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim(), stdTerms: document.getElementById("poStdTerms").value.trim() };
   if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.purchaseOrders[idx].status; rec.linkedPurchaseId = state.purchaseOrders[idx].linkedPurchaseId; state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
   saveState(); resetPoForm(); renderAll();
 });
 function resetPoForm() { document.getElementById("editPoId").value = ""; if (document.getElementById("poSourceLinkBadge")) document.getElementById("poSourceLinkBadge").textContent = "Direct Purchase Order (or pull pending items against a Sale Order)"; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); fillShipTo("poShip", null); document.getElementById("poDate").value = TODAY; document.getElementById("poPaymentTermsDays").value = 0; updateDocDuePreview("po"); document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
-function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
+function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : Number(po.roundOff || 0) !== 0; fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
 function getLastSoldRateForPartyItem(customerName, itemId, itemName) {
   const cust = String(customerName || "").trim().toLowerCase();
   if (!cust) return null;
@@ -7100,7 +7175,7 @@ function exportSinglePoPdf(id) {
     extraMeta: [["Status", po.status], ...(po.sourceSaleOrderId ? [["Sale Order Ref", po.sourceSaleOrderId]] : [])], partyTitle: "Order To (Supplier)", partyName: po.supplier, shipToName: po.shipToName, shipToAddress: po.shipToAddress,
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: po.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: [["Sub Total", formatPlainINR(po.taxableTotal ?? po.total)], ["Total", formatPlainINR(po.total), true]], notes: po.notes, terms: po.terms, stdTerms: po.stdTerms
+    summaryRows: buildSummaryRowsWithRoundOff(po.taxableTotal ?? po.total, po.roundOff, po.total), notes: po.notes, terms: po.terms, stdTerms: po.stdTerms
   }));
 }
 
