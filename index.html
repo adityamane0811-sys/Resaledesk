@@ -5591,6 +5591,7 @@ function getMultiLineComputation(key) {
 }
 
 function recalcMultiSummary(key) {
+  refreshAllHintsForForm(key);
   const cfg = MULTI_FORM_CONFIG[key], sumEl = document.getElementById(cfg.summary); if (!sumEl) return;
   const { discTotal, taxableTotal, gstTotal, total } = getMultiLineComputation(key);
   let extra = "";
@@ -6513,7 +6514,9 @@ function updateRowRateHint(row, formKey) {
     const lastBuy = getLastBuyRateForItem(entry.id, entry.name);
     if (!lastBuy) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
     const curRate = parseFloat(row.querySelector(".line-rate").value) || 0;
-    const higher = curRate > lastBuy.rate && lastBuy.rate > 0;
+    const curDisc = Math.min(100, Math.max(0, parseFloat(row.querySelector(".line-disc").value) || 0));
+    const curNetRate = Number((curRate * (1 - curDisc / 100)).toFixed(2));
+    const higher = curNetRate > (lastBuy.rate + 0.01) && lastBuy.rate > 0;
     hintBar.classList.toggle("warn", higher);
     hintBar.classList.add("show");
     const discNote = lastBuy.discPct > 0 ? ` (net after ${lastBuy.discPct}% disc on ${formatPlainINR(lastBuy.basicRate)})` : (lastBuy.rate < lastBuy.basicRate ? ` (net of basic ${formatPlainINR(lastBuy.basicRate)})` : "");
@@ -6526,6 +6529,10 @@ function applyHintRate(btn, rate, formKey) {
   const row = btn.closest(".invoice-line");
   if (!row) return;
   row.querySelector(".line-rate").value = rate;
+  if (formKey === "po" || formKey === "purchase") {
+    const discEl = row.querySelector(".line-disc");
+    if (discEl) discEl.value = 0;
+  }
   if (formKey === "sale") recalcSaleSummary();
   else recalcMultiSummary(formKey);
   updateRowRateHint(row, formKey);
