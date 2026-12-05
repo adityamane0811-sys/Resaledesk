@@ -7351,14 +7351,12 @@ function getPoFulfillmentSummary(po) {
   });
 
   const hasLinkedBills = linkedPurDocs.length > 0;
-  const fallbackRecMap = po.receivedMap || {};
-  const isFullLegacy = !hasLinkedBills && po.status === "Received" && !po.receivedMap;
 
   let totalOrd = 0, totalRec = 0;
   const itemDetails = lines.map(l => {
     const key = (l.itemId || l.name || "").toLowerCase();
     const ord = Number(l.qty || 0);
-    const rawRec = hasLinkedBills ? Number(actualRecMap[key] || 0) : (isFullLegacy ? ord : Number(fallbackRecMap[key] || 0));
+    const rawRec = hasLinkedBills ? Number(actualRecMap[key] || 0) : 0;
     const rec = Math.min(ord, rawRec);
     const pend = Math.max(0, ord - rec);
     const itemStatus = pend === 0 && ord > 0 ? "Received" : (rec > 0 ? "Partial" : "Pending");
