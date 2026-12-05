@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1863,6 +1862,21 @@
       <div id="cbtab-cash" class="subpanel">
         <div class="stats-grid" id="cashInHandStats"></div>
         <div class="card">
+          <div class="section-head" style="margin-bottom:8px;">
+            <div class="card-title">Cash Opening Balance &amp; Passbook Breakdown</div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <label for="cashOpeningInput" style="font-size:12px;font-weight:700;">Opening Balance (&#8377;):</label>
+              <input type="number" id="cashOpeningInput" step="0.01" style="max-width:150px;" />
+              <button type="button" class="btn btn-primary btn-sm" onclick="saveCashOpening()">Save Opening</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="toggleCashPassbookBtn" onclick="toggleCashPassbook()">Show Cash Passbook</button>
+            </div>
+          </div>
+          <div id="cashPassbookSummaryLine" style="font-size:12px;color:var(--muted);"></div>
+          <div class="table-wrap" id="cashPassbookWrap" style="display:none;margin-top:10px;">
+            <table><thead><tr><th>Date</th><th>Type</th><th>Ref #</th><th>Party / Note</th><th>Cash In (+)</th><th>Cash Out (&minus;)</th></tr></thead><tbody id="cashPassbookBody"></tbody></table>
+          </div>
+        </div>
+        <div class="card">
           <div class="card-title" id="cashAdjFormTitle">Cash Adjustment</div>
           <form id="cashAdjustForm" class="form-grid">
             <input type="hidden" id="editCashAdjId" />
@@ -3576,7 +3590,7 @@ function createNewCompany() {
   lsSet(COMPANIES_META_KEY, JSON.stringify(list));
   const fresh = JSON.parse(JSON.stringify(SAMPLE_DATA));
   fresh.profile.name = name;
-  fresh.sales = []; fresh.purchases = []; fresh.expenses = []; fresh.paymentIns = []; fresh.paymentOuts = []; fresh.creditNotes = [];
+  fresh.cashOpening = 0; fresh.sales = []; fresh.purchases = []; fresh.expenses = []; fresh.paymentIns = []; fresh.paymentOuts = []; fresh.creditNotes = [];
   lsSet(companyStorageKey(id), JSON.stringify(fresh));
   inp.value = "";
   switchActiveCompany(id);
@@ -7742,6 +7756,73 @@ function resetLoanForm() { document.getElementById("editLoanId").value = ""; doc
 function startEditLoan(id) { const l = state.loans.find(x => x.id === id); if (!l) return; document.getElementById("editLoanId").value = l.id; setDocNoForEdit("loanDocNo", "loanDocMode", l.id); document.getElementById("loanName").value = l.name; document.getElementById("loanPrincipal").value = l.balance; document.getElementById("loanRate").value = l.rate || 0; document.getElementById("loanFormTitle").textContent = "Edit Loan Account"; document.getElementById("saveLoanBtn").textContent = "Update Loan"; document.getElementById("cancelLoanEditBtn").style.display = "inline-flex"; }
 function deleteLoan(id) { openWarningModal("Warning: Delete Loan Account", "Delete this loan account?", () => { state.loans = state.loans.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
+
+function getCashLedgerBreakdown() {
+  const opening = Number(state.cashOpening || 0);
+  const entries = [];
+  state.sales.forEach(s => {
+    const amt = (!s.mode || s.mode === "Cash") ? getDirectSalePaid(s) : (s.mode === "split" ? Number(s.splitCash || 0) : 0);
+    if (amt > 0) entries.push({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer || "-", inAmt: amt, outAmt: 0 });
+  });
+  (state.paymentIns || []).forEach(pi => {
+    if ((!pi.mode || pi.mode === "Cash") && Number(pi.amount || 0) > 0) {
+      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (pi.invoiceId ? " (" + pi.invoiceId + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
+    }
+  });
+  state.purchases.forEach(p => {
+    const amt = (!p.mode || p.mode === "Cash") ? getDirectPurchasePaid(p) : 0;
+    if (amt > 0) entries.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier || "-", inAmt: 0, outAmt: amt });
+  });
+  state.paymentOuts.forEach(po => {
+    if ((!po.mode || po.mode === "Cash") && Number(po.amount || 0) > 0) {
+      entries.push({ date: po.date, type: "Payment Out", ref: po.id + (po.billId ? " (" + po.billId + ")" : ""), party: po.supplier || "-", inAmt: 0, outAmt: Number(po.amount || 0) });
+    }
+  });
+  state.expenses.forEach(ex => {
+    if ((!ex.mode || ex.mode === "Cash") && Number(ex.amount || 0) > 0) {
+      entries.push({ date: ex.date, type: "Expense", ref: ex.id, party: ex.title || ex.category || "-", inAmt: 0, outAmt: Number(ex.amount || 0) });
+    }
+  });
+  state.cashTransfers.forEach(ct => {
+    const a = Number(ct.amount || 0);
+    if (a <= 0) return;
+    if (ct.type === "withdraw_bank" || ct.type === "cash_in") {
+      entries.push({ date: ct.date, type: ct.type === "withdraw_bank" ? "Bank to Cash" : "Cash In", ref: ct.id, party: ct.note || "-", inAmt: a, outAmt: 0 });
+    } else if (ct.type === "deposit_bank" || ct.type === "cash_out") {
+      entries.push({ date: ct.date, type: ct.type === "deposit_bank" ? "Cash to Bank" : "Cash Out", ref: ct.id, party: ct.note || "-", inAmt: 0, outAmt: a });
+    }
+  });
+  state.cheques.forEach(ch => {
+    if (ch.status === "Cleared" && !ch.bankId && Number(ch.amount || 0) > 0) {
+      if (ch.direction === "Received") entries.push({ date: ch.date, type: "Cheque Cleared", ref: ch.no, party: ch.party || "-", inAmt: Number(ch.amount || 0), outAmt: 0 });
+      if (ch.direction === "Issued") entries.push({ date: ch.date, type: "Cheque Issued", ref: ch.no, party: ch.party || "-", inAmt: 0, outAmt: Number(ch.amount || 0) });
+    }
+  });
+  entries.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const totalIn = Number(entries.reduce((s, e) => s + e.inAmt, 0).toFixed(2));
+  const totalOut = Number(entries.reduce((s, e) => s + e.outAmt, 0).toFixed(2));
+  const balance = Number((opening + totalIn - totalOut).toFixed(2));
+  return { opening, totalIn, totalOut, balance, entries };
+}
+
+function saveCashOpening() {
+  const inp = document.getElementById("cashOpeningInput");
+  if (!inp) return;
+  state.cashOpening = parseFloat(inp.value) || 0;
+  saveState();
+  renderAll();
+  showToast("Cash opening balance updated to " + formatPlainINR(state.cashOpening));
+}
+
+function toggleCashPassbook() {
+  const wrap = document.getElementById("cashPassbookWrap");
+  const btn = document.getElementById("toggleCashPassbookBtn");
+  if (!wrap || !btn) return;
+  const open = wrap.style.display === "none";
+  wrap.style.display = open ? "block" : "none";
+  btn.textContent = open ? "Hide Cash Passbook" : "Show Cash Passbook";
+}
+
 function renderCashBank() {
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance(), loanTotal = state.loans.reduce((s, l) => s + Number(l.balance || 0), 0);
   document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => {
@@ -7756,7 +7837,14 @@ function renderCashBank() {
     }
     return mainRow;
   }).join("") : `<tr><td colspan="9" class="empty-state">No bank accounts added.</td></tr>`;
-  document.getElementById("cashInHandStats").innerHTML = `<div class="stat-card"><div class="stat-label">Cash in Hand</div><div class="stat-value">${fmtINR(cashHand)}</div><div class="stat-note">Synced with cash bills, receipts, expenses &amp; transfers</div></div><div class="stat-card"><div class="stat-label">Total Bank Balance</div><div class="stat-value">${fmtINR(bankTotal)}</div><div class="stat-note">${state.bankAccounts.length} account(s)</div></div><div class="stat-card"><div class="stat-label">Loan Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(loanTotal)}</div><div class="stat-note">${state.loans.length} loan account(s)</div></div>`;
+  document.getElementById("cashInHandStats").innerHTML = `<div class="stat-card"><div class="stat-label">Cash in Hand</div><div class="stat-value" style="color:${cashHand < 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(cashHand)}</div><div class="stat-note">Synced with cash bills, receipts, expenses &amp; transfers</div></div><div class="stat-card"><div class="stat-label">Total Bank Balance</div><div class="stat-value">${fmtINR(bankTotal)}</div><div class="stat-note">${state.bankAccounts.length} account(s)</div></div><div class="stat-card"><div class="stat-label">Loan Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(loanTotal)}</div><div class="stat-note">${state.loans.length} loan account(s)</div></div>`;
+  const cashBk = getCashLedgerBreakdown();
+  const cashOpenEl = document.getElementById("cashOpeningInput");
+  if (cashOpenEl && document.activeElement !== cashOpenEl) cashOpenEl.value = cashBk.opening;
+  const cashSumEl = document.getElementById("cashPassbookSummaryLine");
+  if (cashSumEl) cashSumEl.innerHTML = `Opening: <strong>${fmtINR(cashBk.opening)}</strong> &bull; Cash In (+): <strong style="color:var(--success);">+${fmtINR(cashBk.totalIn)}</strong> &bull; Cash Out (&minus;): <strong style="color:var(--danger);">&minus;${fmtINR(cashBk.totalOut)}</strong> &bull; Live Cash: <strong style="color:${cashBk.balance < 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(cashBk.balance)}</strong> (${cashBk.entries.length} entries)`;
+  const cashBody = document.getElementById("cashPassbookBody");
+  if (cashBody) cashBody.innerHTML = cashBk.entries.length ? cashBk.entries.map(en => `<tr><td>${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td>${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No cash transactions yet.</td></tr>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
   document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? [...state.cashTransfers].reverse().map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(b ? b.name : "-")}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
   document.getElementById("chequesTableBody").innerHTML = state.cheques.length ? [...state.cheques].reverse().map(ch => `<tr><td><strong>${escapeHtml(ch.no)}</strong></td><td>${escapeHtml(ch.date)}</td><td>${escapeHtml(ch.party)}</td><td>${escapeHtml(ch.direction)}</td><td><strong>${fmtINR(ch.amount)}</strong></td><td><span class="badge ${ch.status === "Cleared" ? "badge-ok" : "badge-low"}">${escapeHtml(ch.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cheque #${escapeAttr(ch.no)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCheque('${ch.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="toggleChequeStatus('${ch.id}')">${ch.status === "Cleared" ? "Mark Pending" : "Clear Cheque"}</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCheque('${ch.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No cheques recorded.</td></tr>`;
