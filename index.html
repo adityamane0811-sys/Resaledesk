@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4455,12 +4456,25 @@ function printErpHtml(erpHtml, title = "Full Page Print Preview (A4)") {
 }
 
 /* Cash & Bank Sync Engine */
+function getDirectSalePaid(s) {
+  const totalPaid = Number(s.paid || 0);
+  const linkedIn = (state.paymentIns || []).filter(pi => pi.invoiceId === s.id).reduce((sum, pi) => sum + Number(pi.amount || 0), 0);
+  return Math.max(0, Number((totalPaid - linkedIn).toFixed(2)));
+}
+function getDirectPurchasePaid(p) {
+  const totalPaid = Number(p.paid || 0);
+  const linkedOut = (state.paymentOuts || []).reduce((sum, po) => {
+    const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : (po.billId ? [{ billId: po.billId, amount: po.amount }] : []);
+    return sum + allocs.filter(a => a.billId === p.id).reduce((aSum, a) => aSum + Number(a.amount || 0), 0);
+  }, 0);
+  return Math.max(0, Number((totalPaid - linkedOut).toFixed(2)));
+}
 function getBankBalance(bankId) {
   const b = state.bankAccounts.find(x => x.id === bankId); if (!b) return 0;
   let bal = Number(b.opening || 0);
-  state.sales.forEach(s => { if (s.mode === "bank:" + bankId) bal += Number(s.paid || 0); else if (s.mode === "split" && s.splitBankId === bankId) bal += Number(s.splitBankAmt || 0); });
+  state.sales.forEach(s => { if (s.mode === "bank:" + bankId) bal += getDirectSalePaid(s); else if (s.mode === "split" && s.splitBankId === bankId) bal += Number(s.splitBankAmt || 0); });
   (state.paymentIns || []).forEach(pi => { if (pi.mode === "bank:" + bankId) bal += Number(pi.amount || 0); });
-  state.purchases.forEach(p => { if (p.mode === "bank:" + bankId) bal -= Number(p.paid || 0); });
+  state.purchases.forEach(p => { if (p.mode === "bank:" + bankId) bal -= getDirectPurchasePaid(p); });
   state.paymentOuts.forEach(po => { if (po.mode === "bank:" + bankId) bal -= Number(po.amount || 0); });
   state.expenses.forEach(ex => { if (ex.mode === "bank:" + bankId) bal -= Number(ex.amount || 0); });
   state.cashTransfers.forEach(ct => {
@@ -4485,7 +4499,7 @@ function getBankLedgerBreakdown(bankId) {
   const opening = Number(b.opening || 0);
   const entries = [];
   state.sales.forEach(s => {
-    const amt = s.mode === "bank:" + bankId ? Number(s.paid || 0) : (s.mode === "split" && s.splitBankId === bankId ? Number(s.splitBankAmt || 0) : 0);
+    const amt = s.mode === "bank:" + bankId ? getDirectSalePaid(s) : (s.mode === "split" && s.splitBankId === bankId ? Number(s.splitBankAmt || 0) : 0);
     if (amt > 0) entries.push({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer || "-", inAmt: amt, outAmt: 0 });
   });
   (state.paymentIns || []).forEach(pi => {
@@ -4494,8 +4508,9 @@ function getBankLedgerBreakdown(bankId) {
     }
   });
   state.purchases.forEach(p => {
-    if (p.mode === "bank:" + bankId && Number(p.paid || 0) > 0) {
-      entries.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier || "-", inAmt: 0, outAmt: Number(p.paid || 0) });
+    const directPurPaid = p.mode === "bank:" + bankId ? getDirectPurchasePaid(p) : 0;
+    if (directPurPaid > 0) {
+      entries.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier || "-", inAmt: 0, outAmt: directPurPaid });
     }
   });
   state.paymentOuts.forEach(po => {
@@ -4529,9 +4544,9 @@ function getBankLedgerBreakdown(bankId) {
 
 function getCashInHand() {
   let cash = Number(state.cashOpening || 0);
-  state.sales.forEach(s => { if (!s.mode || s.mode === "Cash") cash += Number(s.paid || 0); else if (s.mode === "split") cash += Number(s.splitCash || 0); });
+  state.sales.forEach(s => { if (!s.mode || s.mode === "Cash") cash += getDirectSalePaid(s); else if (s.mode === "split") cash += Number(s.splitCash || 0); });
   (state.paymentIns || []).forEach(pi => { if (!pi.mode || pi.mode === "Cash") cash += Number(pi.amount || 0); });
-  state.purchases.forEach(p => { if (!p.mode || p.mode === "Cash") cash -= Number(p.paid || 0); });
+  state.purchases.forEach(p => { if (!p.mode || p.mode === "Cash") cash -= getDirectPurchasePaid(p); });
   state.paymentOuts.forEach(po => { if (!po.mode || po.mode === "Cash") cash -= Number(po.amount || 0); });
   state.expenses.forEach(ex => { if (!ex.mode || ex.mode === "Cash") cash -= Number(ex.amount || 0); });
   state.cashTransfers.forEach(ct => {
@@ -8606,8 +8621,8 @@ function renderTransactionReport() {
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Unpaid Bills</div><div class="stat-value">${dueBills.length}</div></div><div class="stat-card"><div class="stat-label">Total Payable</div><div class="stat-value" style="color:var(--danger);">${fmtINR(dueBills.reduce((a, b) => a + b.bal, 0))}</div></div>`;
     contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Payable Due Date</th><th>Supplier</th><th>Age (Days)</th><th>Bucket</th><th>Due Amount</th></tr></thead><tbody>${dueBills.map(b => { const dueDt = b.dueDate || (Number(b.paymentTermsDays || 0) > 0 ? addDaysToDateStr(b.date, b.paymentTermsDays) : ""); const ov = dueDt && dueDt < TODAY; return `<tr><td><strong>${escapeHtml(b.id)}</strong></td><td>${escapeHtml(formatSlashDate(b.date))}</td><td>${dueDt ? `<span class="badge ${ov ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td><td>${escapeHtml(b.supplier)}</td><td>${b.days}d</td><td><span class="badge badge-low">${b.bucket}</span></td><td style="color:var(--danger);font-weight:700;">${fmtINR(b.bal)}</td></tr>`; }).join("") || `<tr><td colspan="7" class="empty-state">No overdue purchase bills.</td></tr>`}</tbody></table>`;
   } else if (activeTxReport === "cash_flow") {
-    const inflows = sales.reduce((a, b) => a + Number(b.paid || 0), 0) + payIns.reduce((a, b) => a + Number(b.amount || 0), 0);
-    const outflows = purchases.reduce((a, b) => a + Number(b.paid || 0), 0) + payOuts.reduce((a, b) => a + Number(b.amount || 0), 0) + expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const inflows = sales.reduce((a, b) => a + getDirectSalePaid(b), 0) + payIns.reduce((a, b) => a + Number(b.amount || 0), 0);
+    const outflows = purchases.reduce((a, b) => a + getDirectPurchasePaid(b), 0) + payOuts.reduce((a, b) => a + Number(b.amount || 0), 0) + expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Cash &amp; Bank Inflows</div><div class="stat-value" style="color:var(--success);">${fmtINR(inflows)}</div></div><div class="stat-card"><div class="stat-label">Cash &amp; Bank Outflows</div><div class="stat-value" style="color:var(--danger);">${fmtINR(outflows)}</div></div><div class="stat-card"><div class="stat-label">Net Cash Flow</div><div class="stat-value">${fmtINR(inflows - outflows)}</div></div><div class="stat-card"><div class="stat-label">Current Cash + Bank</div><div class="stat-value">${fmtINR(getCashInHand() + getTotalBankBalance())}</div></div>`;
     contentEl.innerHTML = `<table><thead><tr><th>Flow Component</th><th>Amount</th></tr></thead><tbody><tr><td>Sale Collections + Payment In</td><td style="color:var(--success);font-weight:600;">${fmtINR(inflows)}</td></tr><tr><td>Purchase Payments + Payment Out + Expenses</td><td style="color:var(--danger);font-weight:600;">${fmtINR(outflows)}</td></tr><tr><td><strong>Net Cash Flow (Period)</strong></td><td><strong>${fmtINR(inflows - outflows)}</strong></td></tr></tbody></table>`;
   } else if (activeTxReport === "balance_sheet") {
