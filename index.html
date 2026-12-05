@@ -5719,14 +5719,116 @@ function convertQuoteToOrder(id) {
   const docNo = getNextDocNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders");
   recordSequenceNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders", docNo);
   state.saleOrders.push({ id: docNo, sourceQuoteId: q.id, date: TODAY, deliveryDate: "", customer: q.customer, phone: q.phone || "", taxMode: q.taxMode || "add", lines: q.lines || [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, rate: q.rate, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }], itemId: q.itemId, itemName: q.itemName, qty: q.qty, rate: q.rate, taxableTotal: q.taxableTotal ?? q.total, gstTotal: q.gstTotal || 0, total: q.total, status: "Confirmed", notes: `From ${q.id}`, terms: q.terms || STANDARD_TERMS.soTerms });
-  q.status = "Ordered"; q.linkedOrderId = docNo; saveState(); renderAll(); switchSaleSubtab("order"); showToast(`Converted ${q.id} to Sale Order ${docNo}`);
+  if (!["Ordered", "Invoiced"].includes(q.status)) q.prevStatus = q.status; q.status = "Ordered"; q.linkedOrderId = docNo; saveState(); renderAll(); switchSaleSubtab("order"); showToast(`Converted ${q.id} to Sale Order ${docNo}`);
 }
 function convertQuoteToInvoice(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
   const lines = (q.lines && q.lines.length) ? q.lines : [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }];
   const bill = createSaleFromLines({ customer: q.customer, phone: q.phone, lines, taxMode: q.taxMode || "add", terms: q.terms || STANDARD_TERMS.saleTerms, sourceQuoteId: q.id });
-  if (!bill) return; q.status = "Invoiced"; q.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
+  if (!bill) return; if (!["Ordered", "Invoiced"].includes(q.status)) q.prevStatus = q.status; q.status = "Invoiced"; q.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
 }
+
+function syncUpstreamOnSaleDelete(billId, bill) {
+  const bOrderId = (bill && bill.sourceOrderId) || "";
+  const bChallanId = (bill && bill.sourceChallanId) || "";
+  const bQuoteId = (bill && bill.sourceQuoteId) || "";
+
+  // Revert Delivery Challans linked to this deleted Sale Invoice
+  (state.challans || []).forEach(c => {
+    if (c.linkedInvoiceId === billId || (bChallanId && c.id === bChallanId)) {
+      const otherInv = state.sales.find(s => s.id !== billId && (s.sourceChallanId === c.id || c.linkedInvoiceId === s.id));
+      if (!otherInv) {
+        c.linkedInvoiceId = "";
+        if (c.status === "Invoiced") c.status = "Pending Billing";
+      } else {
+        c.linkedInvoiceId = otherInv.id;
+      }
+    }
+  });
+
+  // Revert Sale Orders linked to this deleted Sale Invoice
+  (state.saleOrders || []).forEach(so => {
+    if (so.linkedInvoiceId === billId || (bOrderId && so.id === bOrderId)) {
+      const otherInv = state.sales.find(s => s.id !== billId && (s.sourceOrderId === so.id || (so.linkedInvoiceId && so.linkedInvoiceId === s.id && s.id !== billId)));
+      if (!otherInv) {
+        so.linkedInvoiceId = "";
+        if (so.status === "Invoiced") {
+          const activeDc = (state.challans || []).find(c => c.sourceOrderId === so.id || so.linkedChallanId === c.id);
+          so.status = activeDc ? "Challan Sent" : (so.prevStatus && !["Invoiced", "Challan Sent"].includes(so.prevStatus) ? so.prevStatus : "Confirmed");
+        }
+      } else {
+        so.linkedInvoiceId = otherInv.id;
+      }
+    }
+  });
+
+  // Revert Quotations linked to this deleted Sale Invoice
+  (state.quotations || []).forEach(q => {
+    if (q.linkedInvoiceId === billId || (bQuoteId && q.id === bQuoteId)) {
+      const otherInv = state.sales.find(s => s.id !== billId && s.sourceQuoteId === q.id);
+      if (!otherInv) {
+        q.linkedInvoiceId = "";
+        if (q.status === "Invoiced") {
+          const activeSo = (state.saleOrders || []).find(so => getQuoteRefForSo(so) === q.id || q.linkedOrderId === so.id);
+          q.status = activeSo ? "Ordered" : (q.prevStatus && !["Invoiced", "Ordered"].includes(q.prevStatus) ? q.prevStatus : "Open");
+        }
+      } else {
+        q.linkedInvoiceId = otherInv.id;
+      }
+    }
+  });
+}
+
+function syncUpstreamOnChallanDelete(challanId, ch) {
+  const cOrderId = (ch && ch.sourceOrderId) || "";
+  (state.saleOrders || []).forEach(so => {
+    if (so.linkedChallanId === challanId || (cOrderId && so.id === cOrderId)) {
+      const otherDc = (state.challans || []).find(c => c.id !== challanId && c.sourceOrderId === so.id);
+      if (!otherDc) {
+        so.linkedChallanId = "";
+        if (so.status === "Challan Sent") {
+          const activeInv = state.sales.find(s => s.sourceOrderId === so.id || so.linkedInvoiceId === s.id);
+          so.status = activeInv ? "Invoiced" : (so.prevStatus && !["Invoiced", "Challan Sent"].includes(so.prevStatus) ? so.prevStatus : "Confirmed");
+        }
+      } else {
+        so.linkedChallanId = otherDc.id;
+      }
+    }
+  });
+}
+
+function syncUpstreamOnSaleOrderDelete(soId, so) {
+  const sQuoteId = (so && (so.sourceQuoteId || getQuoteRefForSo(so))) || "";
+  (state.quotations || []).forEach(q => {
+    if (q.linkedOrderId === soId || (sQuoteId && q.id === sQuoteId)) {
+      const otherSo = (state.saleOrders || []).find(x => x.id !== soId && (getQuoteRefForSo(x) === q.id || q.linkedOrderId === x.id));
+      if (!otherSo) {
+        q.linkedOrderId = "";
+        if (q.status === "Ordered") {
+          const activeInv = state.sales.find(s => s.sourceQuoteId === q.id || q.linkedInvoiceId === s.id);
+          q.status = activeInv ? "Invoiced" : (q.prevStatus && !["Invoiced", "Ordered"].includes(q.prevStatus) ? q.prevStatus : "Open");
+        }
+      } else {
+        q.linkedOrderId = otherSo.id;
+      }
+    }
+  });
+}
+
+function syncUpstreamOnPurchaseDelete(purId, pur) {
+  const pPoId = (pur && pur.sourcePoId) || "";
+  (state.purchaseOrders || []).forEach(po => {
+    const linkedIds = Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : (po.linkedPurchaseId ? [po.linkedPurchaseId] : []);
+    if (linkedIds.includes(purId) || po.linkedPurchaseId === purId || (pPoId && po.id === pPoId)) {
+      const remainingIds = linkedIds.filter(id => id !== purId && state.purchases.some(p => p.id === id));
+      po.linkedPurchaseIds = remainingIds;
+      po.linkedPurchaseId = remainingIds.length ? remainingIds[remainingIds.length - 1] : "";
+      const summary = getPoFulfillmentSummary(po);
+      po.status = summary.computedStatus;
+    }
+  });
+}
+
 function deleteQuote(id) { const q = state.quotations.find(x => x.id === id); openWarningModal("Warning: Delete Quotation", `Move quotation ${id} to Trash?`, () => { if (q) moveToTrash("quotations", `Quotation ${q.id} (${q.customer})`, q); state.quotations = state.quotations.filter(x => x.id !== id); saveState(); renderAll(); showToast("Quotation moved to Trash"); }); }
 function exportSingleQuoteCsv(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; exportSingleRecordCsv("quotation_" + q.id, ["Quote #", "Date", "Valid Till", "Customer", "Phone", "Item Summary", "Qty", "Taxable", "GST", "Total", "Status", "Notes"], [q.id, q.date, q.validTill || "-", q.customer, q.phone || "-", q.itemName, q.qty, q.taxableTotal ?? q.total, q.gstTotal || 0, q.total, q.status, q.notes || "-"]); }
 function exportSingleQuoteExcel(id) { const q = state.quotations.find(x => x.id === id); if (!q) return; const p = state.profile || DEFAULT_PROFILE; const lines = (q.lines && q.lines.length) ? q.lines : [{ name: q.itemName, qty: q.qty, rate: q.rate, gstRate: q.gstRate || 0, lineTotal: q.total }]; downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Quotation ${escapeHtml(q.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.gstRate || 0}%</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-quotation-${q.id}.xls`); }
@@ -5797,24 +5899,24 @@ document.getElementById("saleOrderForm").addEventListener("submit", e => {
     qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total,
     status: document.getElementById("soStatus").value, ...readShipTo("soShip"), notes: document.getElementById("soNotes").value.trim(), terms: document.getElementById("soTerms").value.trim(), stdTerms: document.getElementById("soStdTerms").value.trim()
   };
-  if (editId) { const idx = state.saleOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.saleOrders[idx].status; rec.sourceQuoteId = state.saleOrders[idx].sourceQuoteId; rec.linkedChallanId = state.saleOrders[idx].linkedChallanId; rec.linkedInvoiceId = state.saleOrders[idx].linkedInvoiceId; state.saleOrders[idx] = rec; } showToast("Sale order updated"); }
+  if (editId) { const idx = state.saleOrders.findIndex(x => x.id === editId); if (idx !== -1) { const prevSo = state.saleOrders[idx]; rec.status = ["Invoiced", "Challan Sent"].includes(prevSo.status) ? prevSo.status : (document.getElementById("soStatus").value || prevSo.status || "Confirmed"); rec.prevStatus = prevSo.prevStatus; rec.sourceQuoteId = prevSo.sourceQuoteId; rec.linkedChallanId = prevSo.linkedChallanId; rec.linkedInvoiceId = prevSo.linkedInvoiceId; state.saleOrders[idx] = rec; } showToast("Sale order updated"); }
   else { state.saleOrders.push(rec); showToast("Sale order saved"); }
   saveState(); resetSoForm(); renderAll();
 });
 function resetSoForm() { document.getElementById("editSoId").value = ""; if (document.getElementById("soSourceQuoteId")) document.getElementById("soSourceQuoteId").value = ""; if (document.getElementById("soSourceLinkBadge")) document.getElementById("soSourceLinkBadge").textContent = "Direct Sale Order (or pull pending items from a Quotation)"; document.getElementById("saleOrderForm").reset(); resetDocNoField("soDocNo", "soDocMode", "SO-", "saleOrders"); fillShipTo("soShip", null); document.getElementById("soDate").value = TODAY; document.getElementById("soPaymentTermsDays").value = 0; updateDocDuePreview("so"); document.getElementById("soTerms").value = STANDARD_TERMS.soTerms; populateMultiLines("so", []); document.getElementById("soFormTitle").textContent = "Create Sale Order"; document.getElementById("saveSoBtn").textContent = "Save Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "none"; }
-function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soPaymentTermsDays").value = so.paymentTermsDays || 0; updateDocDuePreview("so"); document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; document.getElementById("soTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("soRoundOff")) document.getElementById("soRoundOff").checked = so.autoRoundOff !== undefined ? Boolean(so.autoRoundOff) : Number(so.roundOff || 0) !== 0; populateMultiLines("so", so.lines, so); fillShipTo("soShip", so); document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soStdTerms").value = so.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
+function startEditSo(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; document.getElementById("editSoId").value = so.id; setDocNoForEdit("soDocNo", "soDocMode", so.id); document.getElementById("soCustomer").value = so.customer; document.getElementById("soPhone").value = so.phone || ""; document.getElementById("soDate").value = so.date; document.getElementById("soPaymentTermsDays").value = so.paymentTermsDays || 0; updateDocDuePreview("so"); document.getElementById("soDeliveryDate").value = so.deliveryDate || ""; if (document.getElementById("soStatus")) { const stEl = document.getElementById("soStatus"); const allowed = ["Confirmed", "In Progress", "Ready"]; stEl.value = allowed.includes(so.status) ? so.status : (so.prevStatus && allowed.includes(so.prevStatus) ? so.prevStatus : "Confirmed"); } document.getElementById("soTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("soRoundOff")) document.getElementById("soRoundOff").checked = so.autoRoundOff !== undefined ? Boolean(so.autoRoundOff) : Number(so.roundOff || 0) !== 0; populateMultiLines("so", so.lines, so); fillShipTo("soShip", so); document.getElementById("soNotes").value = so.notes || ""; document.getElementById("soTerms").value = so.terms || STANDARD_TERMS.soTerms; document.getElementById("soStdTerms").value = so.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("soFormTitle").textContent = "Edit Sale Order " + so.id; document.getElementById("saveSoBtn").textContent = "Update Sale Order"; document.getElementById("cancelSoEditBtn").style.display = "inline-flex"; openSaleSubtab("order"); }
 function convertOrderToChallan(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
   const docNo = getNextDocNumber(getSavedPrefix("challans", "DC-"), "challans");
   recordSequenceNumber(getSavedPrefix("challans", "DC-"), "challans", docNo);
   state.challans.push({ id: docNo, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "", date: TODAY, customer: so.customer, phone: so.phone || "", purpose: "Delivery", taxMode: so.taxMode || "none", lines: so.lines || [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }], itemId: so.itemId, itemName: so.itemName, qty: so.qty, rate: so.rate, taxableTotal: so.taxableTotal ?? so.total, gstTotal: so.gstTotal || 0, total: so.total, address: so.notes || "", status: "Pending Billing", terms: STANDARD_TERMS.challanTerms });
-  so.status = "Challan Sent"; so.linkedChallanId = docNo; saveState(); renderAll(); switchSaleSubtab("challan"); showToast(`Converted ${so.id} to Delivery Challan ${docNo}`);
+  if (!["Challan Sent", "Invoiced"].includes(so.status)) so.prevStatus = so.status; so.status = "Challan Sent"; so.linkedChallanId = docNo; saveState(); renderAll(); switchSaleSubtab("challan"); showToast(`Converted ${so.id} to Delivery Challan ${docNo}`);
 }
 function convertOrderToInvoice(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
   const lines = (so.lines && so.lines.length) ? so.lines : [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, sellPrice: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }];
   const bill = createSaleFromLines({ customer: so.customer, phone: so.phone, lines, taxMode: so.taxMode || "none", terms: so.terms || STANDARD_TERMS.saleTerms, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "" });
-  if (!bill) return; so.status = "Invoiced"; so.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
+  if (!bill) return; if (!["Challan Sent", "Invoiced"].includes(so.status)) so.prevStatus = so.status; so.status = "Invoiced"; so.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
 }
 function convertOrderToPo(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
@@ -5831,7 +5933,7 @@ function convertOrderToPo(id) {
   switchView("purchase"); switchPurchaseSubtab("orders");
   showToast(`Pre-filled PO against Sale Order ${so.id}`);
 }
-function deleteSaleOrder(id) { const so = state.saleOrders.find(x => x.id === id); openWarningModal("Warning: Delete Sale Order", `Move sale order ${id} to Trash?`, () => { if (so) moveToTrash("saleOrders", `Sale Order ${so.id}`, so); state.saleOrders = state.saleOrders.filter(x => x.id !== id); saveState(); renderAll(); showToast("Sale order moved to Trash"); }); }
+function deleteSaleOrder(id) { const so = state.saleOrders.find(x => x.id === id); openWarningModal("Warning: Delete Sale Order", `Move sale order ${id} to Trash?`, () => { if (so) moveToTrash("saleOrders", `Sale Order ${so.id}`, so); state.saleOrders = state.saleOrders.filter(x => x.id !== id); syncUpstreamOnSaleOrderDelete(id, so); saveState(); renderAll(); showToast("Sale order moved to Trash"); }); }
 function exportSingleSoCsv(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; exportSingleRecordCsv("sale_order_" + so.id, ["Order #", "Date", "Delivery Date", "Customer", "Phone", "Item Summary", "Qty", "Taxable", "GST", "Total", "Status", "Notes"], [so.id, so.date, so.deliveryDate || "-", so.customer, so.phone || "-", so.itemName, so.qty, so.taxableTotal ?? so.total, so.gstTotal || 0, so.total, so.status, so.notes || "-"]); }
 function exportSingleSoExcel(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; const p = state.profile || DEFAULT_PROFILE; const lines = (so.lines && so.lines.length) ? so.lines : [{ name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, lineTotal: so.total }]; downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Sale Order ${escapeHtml(so.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>GST %</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.gstRate || 0}%</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-sale-order-${so.id}.xls`); }
 function exportSingleSoPdf(id) {
@@ -5892,7 +5994,7 @@ function convertChallanToInvoice(id) {
   const bill = createSaleFromLines({ customer: ch.customer, phone: ch.phone, lines, taxMode: ch.taxMode || "none", transportName: ch.transportName, vehicleNo: ch.vehicleNo, terms: ch.terms || STANDARD_TERMS.saleTerms, sourceChallanId: ch.id, sourceOrderId: ch.sourceOrderId || "", sourceQuoteId: ch.sourceQuoteId || "" });
   if (!bill) return; ch.status = "Invoiced"; ch.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
 }
-function deleteChallan(id) { const c = state.challans.find(x => x.id === id); openWarningModal("Warning: Delete Challan", `Move delivery challan ${id} to Trash?`, () => { if (c) moveToTrash("challans", `Challan ${c.id}`, c); state.challans = state.challans.filter(x => x.id !== id); saveState(); renderAll(); showToast("Challan moved to Trash"); }); }
+function deleteChallan(id) { const c = state.challans.find(x => x.id === id); openWarningModal("Warning: Delete Challan", `Move delivery challan ${id} to Trash?`, () => { if (c) moveToTrash("challans", `Challan ${c.id}`, c); state.challans = state.challans.filter(x => x.id !== id); syncUpstreamOnChallanDelete(id, c); saveState(); renderAll(); showToast("Challan moved to Trash"); }); }
 function exportSingleChallanCsv(id) { const c = state.challans.find(x => x.id === id); if (!c) return; exportSingleRecordCsv("challan_" + c.id, ["Challan #", "Date", "Customer", "Phone", "Purpose", "Item Summary", "Qty", "Amount", "Address", "Transport", "Vehicle/LR", "Status"], [c.id, c.date, c.customer, c.phone || "-", c.purpose, c.itemName, c.qty, c.total, c.address || "-", c.transportName || "-", c.vehicleNo || "-", c.status]); }
 function exportSingleChallanExcel(id) { const c = state.challans.find(x => x.id === id); if (!c) return; const p = state.profile || DEFAULT_PROFILE; const lines = (c.lines && c.lines.length) ? c.lines : [{ name: c.itemName, qty: c.qty, rate: c.rate, gstRate: 0, lineTotal: c.total }]; downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Delivery Challan ${escapeHtml(c.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr></thead><tbody>${lines.map(l => `<tr><td>${escapeHtml(l.name)}</td><td>${l.qty}</td><td>${l.rate ?? l.sellPrice}</td><td>${l.lineTotal}</td></tr>`).join("")}</tbody></table>`, `resaledesk-challan-${c.id}.xls`); }
 function exportSingleChallanPdf(id) {
@@ -6129,6 +6231,7 @@ function deleteSale(billId) {
     moveToTrash("sales", `Invoice ${bill.id} (${bill.customer})`, bill);
     state.sales = state.sales.filter(b => b.id !== billId);
     if (linked.length) state.paymentIns = state.paymentIns.filter(pi => pi.invoiceId !== billId);
+    syncUpstreamOnSaleDelete(billId, bill);
     saveState(); renderAll(); showToast("Moved " + bill.id + " to Trash");
   });
 }
@@ -6352,6 +6455,7 @@ function deletePurchase(id) {
     oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     moveToTrash("purchases", `Purchase ${p.id} (${p.supplier})`, p);
     state.purchases = state.purchases.filter(x => x.id !== id);
+    syncUpstreamOnPurchaseDelete(id, p);
     if (linked.length) {
       state.paymentOuts = state.paymentOuts.map(po => {
         if (!payOutLinksBill(po, id)) return po;
@@ -6872,11 +6976,11 @@ document.getElementById("poForm").addEventListener("submit", e => {
   const poTermsDays = Math.max(0, parseInt(document.getElementById("poPaymentTermsDays").value, 10) || 0);
   const sourceSaleOrderId = (document.getElementById("poSaleOrderRef") && document.getElementById("poSaleOrderRef").value) || "";
   const rec = { id: docNo, sourceSaleOrderId, date: poDateVal, paymentTermsDays: poTermsDays, dueDate: getEffectiveDueDate(poDateVal, poTermsDays), supplier: document.getElementById("poSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, status: document.getElementById("poStatus").value, ...readShipTo("poShip"), notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim(), stdTerms: document.getElementById("poStdTerms").value.trim() };
-  if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { rec.status = state.purchaseOrders[idx].status; rec.linkedPurchaseId = state.purchaseOrders[idx].linkedPurchaseId; state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
+  if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { const prevPo = state.purchaseOrders[idx]; rec.linkedPurchaseIds = prevPo.linkedPurchaseIds; rec.linkedPurchaseId = prevPo.linkedPurchaseId; rec.status = ["Partial", "Received"].includes(prevPo.status) ? prevPo.status : (document.getElementById("poStatus").value || prevPo.status || "Draft"); state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
   saveState(); resetPoForm(); renderAll();
 });
 function resetPoForm() { document.getElementById("editPoId").value = ""; if (document.getElementById("poSourceLinkBadge")) document.getElementById("poSourceLinkBadge").textContent = "Direct Purchase Order (or pull pending items against a Sale Order)"; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); fillShipTo("poShip", null); document.getElementById("poDate").value = TODAY; document.getElementById("poPaymentTermsDays").value = 0; updateDocDuePreview("po"); document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
-function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : Number(po.roundOff || 0) !== 0; fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
+function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); if (document.getElementById("poStatus")) { document.getElementById("poStatus").value = (po.status === "Draft") ? "Draft" : "Sent"; } document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : Number(po.roundOff || 0) !== 0; fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
 function getLastSoldRateForPartyItem(customerName, itemId, itemName) {
   const cust = String(customerName || "").trim().toLowerCase();
   if (!cust) return null;
