@@ -1853,7 +1853,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Bank &amp; Branch</th><th>A/c Holder &amp; No.</th><th>IFSC &amp; UPI</th><th>On Bill</th><th>Live Balance</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
+            <table><thead><tr><th>Bank &amp; Branch</th><th>A/c Holder &amp; No.</th><th>IFSC &amp; UPI</th><th>On Bill</th><th>Opening</th><th>Inflows (+)</th><th>Outflows (&minus;)</th><th>Live Balance</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -4419,6 +4419,55 @@ function getBankBalance(bankId) {
     }
   });
   return bal;
+}
+
+
+function getBankLedgerBreakdown(bankId) {
+  const b = state.bankAccounts.find(x => x.id === bankId);
+  if (!b) return { opening: 0, totalIn: 0, totalOut: 0, balance: 0, entries: [] };
+  const opening = Number(b.opening || 0);
+  const entries = [];
+  state.sales.forEach(s => {
+    const amt = s.mode === "bank:" + bankId ? Number(s.paid || 0) : (s.mode === "split" && s.splitBankId === bankId ? Number(s.splitBankAmt || 0) : 0);
+    if (amt > 0) entries.push({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer || "-", inAmt: amt, outAmt: 0 });
+  });
+  (state.paymentIns || []).forEach(pi => {
+    if (pi.mode === "bank:" + bankId && Number(pi.amount || 0) > 0) {
+      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (pi.invoiceId ? " (" + pi.invoiceId + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
+    }
+  });
+  state.purchases.forEach(p => {
+    if (p.mode === "bank:" + bankId && Number(p.paid || 0) > 0) {
+      entries.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier || "-", inAmt: 0, outAmt: Number(p.paid || 0) });
+    }
+  });
+  state.paymentOuts.forEach(po => {
+    if (po.mode === "bank:" + bankId && Number(po.amount || 0) > 0) {
+      entries.push({ date: po.date, type: "Payment Out", ref: po.id + (po.billId ? " (" + po.billId + ")" : ""), party: po.supplier || "-", inAmt: 0, outAmt: Number(po.amount || 0) });
+    }
+  });
+  state.expenses.forEach(ex => {
+    if (ex.mode === "bank:" + bankId && Number(ex.amount || 0) > 0) {
+      entries.push({ date: ex.date, type: "Expense", ref: ex.id, party: ex.title || ex.category || "-", inAmt: 0, outAmt: Number(ex.amount || 0) });
+    }
+  });
+  state.cashTransfers.forEach(ct => {
+    if (ct.bankId === bankId && Number(ct.amount || 0) > 0) {
+      if (ct.type === "deposit_bank") entries.push({ date: ct.date, type: "Cash Deposit", ref: ct.id, party: ct.note || "Cash to Bank", inAmt: Number(ct.amount || 0), outAmt: 0 });
+      if (ct.type === "withdraw_bank") entries.push({ date: ct.date, type: "Cash Withdrawal", ref: ct.id, party: ct.note || "Bank to Cash", inAmt: 0, outAmt: Number(ct.amount || 0) });
+    }
+  });
+  state.cheques.forEach(ch => {
+    if (ch.status === "Cleared" && ch.bankId === bankId && Number(ch.amount || 0) > 0) {
+      if (ch.direction === "Received") entries.push({ date: ch.date, type: "Cheque Cleared", ref: ch.no, party: ch.party || "-", inAmt: Number(ch.amount || 0), outAmt: 0 });
+      if (ch.direction === "Issued") entries.push({ date: ch.date, type: "Cheque Issued", ref: ch.no, party: ch.party || "-", inAmt: 0, outAmt: Number(ch.amount || 0) });
+    }
+  });
+  entries.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const totalIn = Number(entries.reduce((s, e) => s + e.inAmt, 0).toFixed(2));
+  const totalOut = Number(entries.reduce((s, e) => s + e.outAmt, 0).toFixed(2));
+  const balance = Number((opening + totalIn - totalOut).toFixed(2));
+  return { opening, totalIn, totalOut, balance, entries };
 }
 
 function getCashInHand() {
@@ -7519,7 +7568,18 @@ function deleteLoan(id) { openWarningModal("Warning: Delete Loan Account", "Dele
 
 function renderCashBank() {
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance(), loanTotal = state.loans.reduce((s, l) => s + Number(l.balance || 0), 0);
-  document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<tr><td><strong>${escapeHtml(b.name)}</strong>${b.branch ? `<div style="font-size:11px;color:var(--muted);">Branch: ${escapeHtml(b.branch)}</div>` : ""}</td><td>${b.holder ? `<div style="font-weight:600;">${escapeHtml(b.holder)}</div>` : ""}<div style="font-size:12px;">A/c: ${escapeHtml(b.accNo || "-")}</div></td><td>${b.ifsc ? `<div>IFSC: <strong>${escapeHtml(b.ifsc)}</strong></div>` : ""}${b.upi ? `<div style="font-size:11px;color:var(--muted);">UPI: ${escapeHtml(b.upi)}</div>` : (!b.ifsc ? "-" : "")}</td><td><span class="badge ${b.showOnBill !== false ? "badge-ok" : "badge-low"}">${b.showOnBill !== false ? "Yes" : "No"}</span></td><td><strong>${fmtINR(getBankBalance(b.id))}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Bank Account: ${escapeAttr(b.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditBank('${b.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteBankAccount('${b.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No bank accounts added.</td></tr>`;
+  document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => {
+    const bk = getBankLedgerBreakdown(b.id);
+    const docKey = "bank:" + b.id;
+    const isExp = expandedDocRows.has(docKey);
+    const expandBtn = bk.entries.length ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, bk.entries.length)}</div>` : "";
+    const mainRow = `<tr><td><strong>${escapeHtml(b.name)}</strong>${b.branch ? `<div style="font-size:11px;color:var(--muted);">Branch: ${escapeHtml(b.branch)}</div>` : ""}${expandBtn}</td><td>${b.holder ? `<div style="font-weight:600;">${escapeHtml(b.holder)}</div>` : ""}<div style="font-size:12px;">A/c: ${escapeHtml(b.accNo || "-")}</div></td><td>${b.ifsc ? `<div>IFSC: <strong>${escapeHtml(b.ifsc)}</strong></div>` : ""}${b.upi ? `<div style="font-size:11px;color:var(--muted);">UPI: ${escapeHtml(b.upi)}</div>` : (!b.ifsc ? "-" : "")}</td><td><span class="badge ${b.showOnBill !== false ? "badge-ok" : "badge-low"}">${b.showOnBill !== false ? "Yes" : "No"}</span></td><td>${fmtINR(bk.opening)}</td><td style="color:var(--success);font-weight:600;">+${fmtINR(bk.totalIn)}</td><td style="color:var(--danger);font-weight:600;">&minus;${fmtINR(bk.totalOut)}</td><td style="color:${bk.balance < 0 ? "var(--danger)" : "var(--text)"};font-weight:700;">${fmtINR(bk.balance)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Bank Account: ${escapeAttr(b.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditBank('${b.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteBankAccount('${b.id}')">Delete</button></td></tr>`;
+    if (bk.entries.length && isExp) {
+      const subRows = bk.entries.map(en => `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> ${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td colspan="2">${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td><td></td><td></td></tr>`).join("");
+      return mainRow + subRows;
+    }
+    return mainRow;
+  }).join("") : `<tr><td colspan="9" class="empty-state">No bank accounts added.</td></tr>`;
   document.getElementById("cashInHandStats").innerHTML = `<div class="stat-card"><div class="stat-label">Cash in Hand</div><div class="stat-value">${fmtINR(cashHand)}</div><div class="stat-note">Synced with cash bills, receipts, expenses &amp; transfers</div></div><div class="stat-card"><div class="stat-label">Total Bank Balance</div><div class="stat-value">${fmtINR(bankTotal)}</div><div class="stat-note">${state.bankAccounts.length} account(s)</div></div><div class="stat-card"><div class="stat-label">Loan Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(loanTotal)}</div><div class="stat-note">${state.loans.length} loan account(s)</div></div>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
   document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? [...state.cashTransfers].reverse().map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(b ? b.name : "-")}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
