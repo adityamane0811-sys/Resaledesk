@@ -1126,7 +1126,7 @@
           <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" id="addSaleRowBtn">+ Add Row</button></div>
 
           <div class="grid-2" style="margin-top:14px;">
-            <div class="form-group">
+            <div class="form-group" id="salePaidAmountWrap">
               <label for="salePaidAmount">Amount Received Now (&#8377;)</label>
               <input type="number" id="salePaidAmount" min="0" step="0.01" value="0" />
               <div id="saleSplitPaymentBox" style="display:none;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:6px;">
@@ -5622,7 +5622,7 @@ function recalcMultiSummary(key) {
   let marginRow = "";
   if (key === "quote" && sessionRole !== "staff") {
     const comp = getMultiLineComputation("quote");
-    const cost = comp.lines.reduce((a, b) => a + Number(b.buyPrice || 0) * Number(b.qty || 0), 0);
+    const cost = comp.lines.reduce((a, b) => a + getEffectiveItemBuyCost({ kind: b.kind || "product", id: b.itemId, name: b.name, buyPrice: b.buyPrice }) * Number(b.qty || 0), 0);
     const prof = comp.taxableTotal - cost;
     marginRow = `<div class="summary-row owner-only"><span>Est. Profit &amp; Margin</span><span>${fmtINR(prof)} ${getMarginBadgeHtml(comp.taxableTotal, prof)}</span></div>`;
   }
@@ -6066,18 +6066,48 @@ function syncSplitPaymentTotal() {
   document.getElementById("salePaidAmount").value = (c + b).toFixed(2);
   recalcSaleSummary();
 }
-function onSalePaymentModeChange() {
+function updateSalePaidAmountVisibility() {
+  const mode = document.getElementById("salePaymentMode") ? document.getElementById("salePaymentMode").value : "";
+  const wrap = document.getElementById("salePaidAmountWrap");
+  const paidVal = parseFloat(document.getElementById("salePaidAmount")?.value) || 0;
+  if (wrap) {
+    const isCredit = mode === "Credit" || mode === "Credit (Balance Due)";
+    wrap.style.display = (isCredit && paidVal <= 0) ? "none" : "flex";
+  }
+}
+function onSalePaymentModeChange(preservePaid = false) {
   const mode = document.getElementById("salePaymentMode").value;
   const splitBox = document.getElementById("saleSplitPaymentBox");
   if (splitBox) splitBox.style.display = mode === "split" ? "block" : "none";
-  if (mode === "split") {
-    const tot = getSaleComputation().total;
-    document.getElementById("saleSplitCash").value = tot.toFixed(2);
-    document.getElementById("saleSplitBankAmt").value = 0;
-    syncSplitPaymentTotal(); return;
+  if (!preservePaid) {
+    if (mode === "split") {
+      const tot = getSaleComputation().total;
+      document.getElementById("saleSplitCash").value = tot.toFixed(2);
+      document.getElementById("saleSplitBankAmt").value = 0;
+      syncSplitPaymentTotal();
+      updateSalePaidAmountVisibility();
+      return;
+    }
+    document.getElementById("salePaidAmount").value = (mode === "Credit" || mode === "Credit (Balance Due)") ? 0 : getSaleComputation().total;
   }
-  document.getElementById("salePaidAmount").value = (mode === "Credit" || mode === "Credit (Balance Due)") ? 0 : getSaleComputation().total;
+  updateSalePaidAmountVisibility();
   recalcSaleSummary();
+}
+
+
+function getEffectiveItemBuyCost(entry) {
+  if (!entry) return 0;
+  if (entry.kind === "service") return Number(entry.buyPrice || 0);
+  const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(entry.id, entry.name) : null;
+  if (lastBuy && Number(lastBuy.rate) > 0) return Number(lastBuy.rate);
+  return Number(entry.buyPrice || 0);
+}
+function syncItemBuyPricesFromPurchases() {
+  if (!state || !Array.isArray(state.items) || !Array.isArray(state.purchases) || !state.purchases.length) return;
+  state.items.forEach(it => {
+    const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(it.id, it.name) : null;
+    if (lastBuy && Number(lastBuy.rate) > 0) it.buyPrice = Number(lastBuy.rate);
+  });
 }
 
 function getSaleComputation() {
@@ -6096,10 +6126,10 @@ function getSaleComputation() {
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
       discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; itemsTotal += lineTotal;
-      profit += (lineTaxable - entry.buyPrice * qty);
+      const unitCost = getEffectiveItemBuyCost(entry); profit += (lineTaxable - unitCost * qty);
       const invItem = entry.kind === "product" ? state.items.find(i => i.id === entry.id) : null;
       const desc = (row.querySelector(".line-desc") ? row.querySelector(".line-desc").value.trim() : "");
-      lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, desc, hsn: entry.hsn, unit: invItem ? (invItem.unit || "PCS") : "HR", qty, buyPrice: entry.buyPrice, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
+      lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, desc, hsn: entry.hsn, unit: invItem ? (invItem.unit || "PCS") : "HR", qty, buyPrice: unitCost, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
     }
   });
   const shipping = Math.max(0, parseFloat(document.getElementById("saleShipping").value) || 0);
@@ -6216,7 +6246,7 @@ function startEditSale(billId) {
   document.getElementById("saleTerms").value = b.terms || STANDARD_TERMS.saleTerms; document.getElementById("saleStdTerms").value = b.stdTerms || BILLING_STANDARD_TERMS;
   saleLinesContainer.innerHTML = ""; (b.lines || []).forEach(ln => addSaleRow(ln));
   document.getElementById("saleInvoiceFormTitle").textContent = "Edit Sale Invoice " + b.id; document.getElementById("saveSaleBtn").textContent = "Update Bill";
-  recalcSaleSummary(); openSaleSubtab("invoice"); initAllSearchableControls();
+  updateSalePaidAmountVisibility(); recalcSaleSummary(); openSaleSubtab("invoice"); initAllSearchableControls();
 }
 
 function resetSaleForm() { document.getElementById("editSaleId").value = ""; ["saleSourceQuoteId","saleSourceOrderId","saleSourceChallanId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("saleSourceLinkBadge")) document.getElementById("saleSourceLinkBadge").textContent = "Direct Sale Invoice (or pull pending items from a Sale Order / Quotation)"; resetDocNoField("saleDocNo", "saleDocMode", "BILL-", "sales"); fillShipTo("saleShip", null); document.getElementById("saleCustomer").value = ""; document.getElementById("salePhone").value = ""; document.getElementById("saleSerials").value = ""; document.getElementById("saleShipping").value = 0; document.getElementById("salePaidAmount").value = 0; if (document.getElementById("saleSplitPaymentBox")) document.getElementById("saleSplitPaymentBox").style.display = "none"; document.getElementById("salePaymentTermsDays").value = 0; updateSaleDueDatePreview(); document.getElementById("saleInvoiceFormTitle").textContent = "Create Sale Invoice"; document.getElementById("saveSaleBtn").textContent = "Save & Generate Bill"; saleLinesContainer.innerHTML = ""; addSaleRow(); recalcSaleSummary(); initAllSearchableControls(); }
@@ -6425,7 +6455,7 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
       oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     }
   }
-  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); it.buyPrice = Number(ln.rate || it.buyPrice || 0); } });
+  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); const netBuy = Number((Number(ln.rate || 0) * (1 - (Number(ln.discPct || 0) / 100))).toFixed(2)); if (netBuy > 0) it.buyPrice = netBuy; } });
   const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("purchasePaidNow").value) || 0));
   const due = Math.max(0, total - paid), first = lines[0];
   const pDateVal = document.getElementById("purchaseDate").value || TODAY;
@@ -8732,6 +8762,7 @@ function escapeHtml(str) { return String(str ?? "").replace(/&/g, "&amp;").repla
 function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
 
 function renderAll() {
+  syncItemBuyPricesFromPurchases();
   refreshAllAutoDocNumbers(); initStandardTermsFields(); updateCompanyHeader();
   renderItemDropdowns(); renderProductsTable(); renderServicesTable(); renderCategoriesTable(); renderUnitsTable(); renderWarrantyLookup();
   renderSaleCatalogSelects(); renderQuotationsTable(); renderSaleOrdersTable(); renderChallansTable(); renderSaleInvoicesTable(); renderPaymentInsTable(); renderCreditNotesTable();
@@ -9502,4 +9533,3 @@ initPinLock();
 </script>
 </body>
 </html>
-
