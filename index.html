@@ -2077,6 +2077,22 @@
           </table>
         </div>
       </div>
+      <div class="card" id="supplierPayablesLedgerCard" style="margin-top:14px;">
+        <div class="section-head">
+          <div class="card-title">Supplier Payables (To Pay)</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','csv','supplier_payables')">All CSV</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','pdf','Supplier Payables')">All PDF</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','print','Supplier Payables')">All Print</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Supplier</th><th>Phone</th><th>Total Purchased</th><th>Total Paid</th><th>Payable Due</th><th>Payment Due Date</th><th>Actions &amp; Export</th></tr></thead>
+            <tbody id="supplierPayablesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
     <!-- REPORTS -->
@@ -2156,6 +2172,7 @@
           <button type="button" class="pill-btn" data-ptyrpt="all_parties" onclick="selectPartyReport('all_parties')">All Parties Report</button>
           <button type="button" class="pill-btn" data-ptyrpt="party_items" onclick="selectPartyReport('party_items')">Party Report by Items</button>
           <button type="button" class="pill-btn" data-ptyrpt="sale_purchase_party" onclick="selectPartyReport('sale_purchase_party')">Sale Purchase by Party</button>
+          <button type="button" class="pill-btn" data-ptyrpt="supplier_payables" onclick="selectPartyReport('supplier_payables')">Payable Report</button>
         </div>
         <div class="card" id="partyReportCard">
           <div class="section-head">
@@ -5090,9 +5107,10 @@ function exportDashboardCsv() {
   const netProfit = grossProfit - totalExpenses;
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
   const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
+  const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
   downloadRowsAsCsv([
     ["Metric", "Amount"], ["Today's Sales", todaysSales], ["Cash in Hand", cashHand],
-    ["Bank Balance", bankTotal], ["Net Profit", netProfit], ["To Receive (Balances Due)", totalBalanceDue]
+    ["Bank Balance", bankTotal], ["Net Profit", netProfit], ["To Receive (Balances Due)", totalBalanceDue], ["To Pay (Supplier Payables)", totalPayableDue]
   ], "dashboard_summary");
 }
 
@@ -5103,12 +5121,14 @@ function renderDashboard() {
   const netProfit = grossProfit - totalExpenses;
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
   const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
+  const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
 
   document.getElementById("dashboardStats").innerHTML = `
     <div class="stat-card"><div class="stat-label">Today's Sales</div><div class="stat-value">${fmtINR(todaysSales)}</div><div class="stat-note">${state.sales.filter(s => s.date === TODAY).length} bill(s) today</div></div>
     <div class="stat-card"><div class="stat-label">Cash &amp; Bank</div><div class="stat-value">${fmtINR(cashHand + bankTotal)}</div><div class="stat-note">Cash: ${formatPlainINR(cashHand)} &bull; Bank: ${formatPlainINR(bankTotal)}</div></div>
     <div class="stat-card owner-only"><div class="stat-label">Net Profit</div><div class="stat-value" style="color:${netProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(netProfit)}</div><div class="stat-note">Gross ${formatPlainINR(grossProfit)} &minus; Exp ${formatPlainINR(totalExpenses)}</div></div>
-    <div class="stat-card"><div class="stat-label">To Receive (Balances Due)</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totalBalanceDue)}</div><div class="stat-note">Customer balance due</div></div>
+    <div class="stat-card"><div class="stat-label">To Receive (Balances Due)</div><div class="stat-value" style="color:var(--success);">${fmtINR(totalBalanceDue)}</div><div class="stat-note">Customer balance due</div></div>
+    <div class="stat-card"><div class="stat-label">To Pay (Supplier Payables)</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totalPayableDue)}</div><div class="stat-note">Supplier payable due</div></div>
   `;
 
   renderDashboardGraph();
@@ -7888,12 +7908,59 @@ function sendWhatsAppDueReminder(name, dueAmt, phoneArg = "") {
   window.open(url, "_blank");
 }
 
+function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay") {
+  if (!supps.length) return `<tr><td colspan="7" class="empty-state">No supplier payable records yet.</td></tr>`;
+  return supps.map(s => {
+    const pm = findPartyMasterByName(s.supplier);
+    const phone = (pm && pm.phone) || "";
+    const supBills = state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier);
+    const docKey = keyPrefix + ":" + s.supplier;
+    const isExp = expandedDocRows.has(docKey);
+    const unpaidDueDates = supBills
+      .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+      .map(b => resolveDueDateForRecord(b, s.supplier))
+      .filter(Boolean)
+      .sort();
+    let dueDateCell = `<span style="color:var(--success);font-weight:600;">Paid</span>`;
+    if (s.due > 0.005) {
+      if (unpaidDueDates.length) {
+        const earliest = unpaidDueDates[0];
+        const isOverdue = earliest < TODAY;
+        dueDateCell = `<span style="${isOverdue ? "color:var(--danger);font-weight:700;" : "font-weight:600;"}">${escapeHtml(formatSlashDate(earliest))}</span>${isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}`;
+      } else {
+        dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
+      }
+    }
+    const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length)}</div>` : "";
+    const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`;
+    if (supBills.length > 1 && isExp) {
+      const subRows = supBills.map(b => {
+        const bDue = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+        const bDueDate = resolveDueDateForRecord(b, s.supplier);
+        const bOverdue = bDue > 0.005 && bDueDate && bDueDate < TODAY;
+        const bDueHtml = bDue <= 0.005 ? `<span style="color:var(--success);">Paid</span>` : (bDueDate ? `<span style="${bOverdue ? "color:var(--danger);font-weight:700;" : ""}">${escapeHtml(formatSlashDate(bDueDate))}</span>${bOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}` : `<span style="color:var(--muted);">On Receipt</span>`);
+        return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
+      }).join("");
+      return mainRow + subRows;
+    }
+    return mainRow;
+  }).join("");
+}
+
 function renderParties() {
   const parties = computePartyBalances(), tbody = document.getElementById("partiesTableBody");
-  if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records yet.</td></tr>`; return; }
-  tbody.innerHTML = parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.paid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Party Ledger: ${escapeAttr(p.name)}')">PDF</button>${p.due > 0 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(p.name)}',${Number(p.due)},'${escapeAttr(p.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(p.name)}')">Record Payment In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`).join("");
+  if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records yet.</td></tr>`; }
+  else {
+    tbody.innerHTML = parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.paid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Party Ledger: ${escapeAttr(p.name)}')">PDF</button>${p.due > 0 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(p.name)}',${Number(p.due)},'${escapeAttr(p.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(p.name)}')">Record Payment In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`).join("");
+  }
+  const supTbody = document.getElementById("supplierPayablesTableBody");
+  if (supTbody) {
+    const supps = [...computeSupplierBalances()].sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    supTbody.innerHTML = buildSupplierPayableRowsHtml(supps, "suppay");
+  }
 }
 function quickSettleParty(name) { switchView("sale"); switchSaleSubtab("paymentin"); document.getElementById("payInParty").value = name; onPayInPartyChange(); initAllSearchableControls(); }
+function quickPaySupplier(name) { switchView("purchase"); switchPurchaseSubtab("paymentout"); document.getElementById("payOutSupplier").value = name; onPayOutSupplierChange(); initAllSearchableControls(); }
 
 /* Reports Engine + 5. Linked Route Trail */
 let activeReportSec = "transaction", activeTxReport = "sale_report", activePartyReport = "party_statement", activeGstReport = "gstr1", activeItemStockReport = "item_detail", activeLinkedReport = "full_route";
@@ -8744,7 +8811,7 @@ function renderPartyReportSection() {
   const selectedParty = document.getElementById("rptPartySelect").value;
   const sales = state.sales.filter(s => inDateRange(s.date) && (!selectedParty || s.customer === selectedParty)), purchases = state.purchases.filter(p => inDateRange(p.date) && (!selectedParty || p.supplier === selectedParty)), payIns = (state.paymentIns || []).filter(p => inDateRange(p.date) && (!selectedParty || p.party === selectedParty)), payOuts = state.paymentOuts.filter(p => inDateRange(p.date) && (!selectedParty || p.supplier === selectedParty));
   const titleEl = document.getElementById("partyReportTitle"), statsEl = document.getElementById("partyReportStats"), contentEl = document.getElementById("partyReportContent");
-  const labelMap = { party_statement: "Party Statement", party_pnl: "Party Wise Profit & Loss", all_parties: "All Parties Report", party_items: "Party Report by Items", sale_purchase_party: "Sale Purchase by Party" };
+  const labelMap = { party_statement: "Party Statement", party_pnl: "Party Wise Profit & Loss", all_parties: "All Parties Report", party_items: "Party Report by Items", sale_purchase_party: "Sale Purchase by Party", supplier_payables: "Payable Amount Report (Supplier Payables)" };
   titleEl.textContent = labelMap[activePartyReport] || "Party Report";
 
   if (activePartyReport === "party_statement") {
@@ -8778,6 +8845,14 @@ function renderPartyReportSection() {
     const rows = Object.values(map);
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Parties</div><div class="stat-value">${rows.length}</div></div><div class="stat-card"><div class="stat-label">Total Sales</div><div class="stat-value">${fmtINR(rows.reduce((a, r) => a + r.sale, 0))}</div></div><div class="stat-card"><div class="stat-label">Total Purchases</div><div class="stat-value">${fmtINR(rows.reduce((a, r) => a + r.purchase, 0))}</div></div>`;
     contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Sales</th><th>Purchases</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.party)}</strong></td><td>${fmtINR(r.sale)}</td><td>${fmtINR(r.purchase)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No data.</td></tr>`}</tbody></table>`;
+  } else if (activePartyReport === "supplier_payables") {
+    const supps = computeSupplierBalances().filter(s => !selectedParty || s.supplier === selectedParty).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const totPur = supps.reduce((a, s) => a + Number(s.purchased || 0), 0);
+    const totPaid = supps.reduce((a, s) => a + Number(s.paid || 0), 0);
+    const totDue = supps.reduce((a, s) => a + Math.max(0, Number(s.due || 0)), 0);
+    const dueCount = supps.filter(s => Number(s.due || 0) > 0.005).length;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Suppliers with Due</div><div class="stat-value">${dueCount} / ${supps.length}</div></div><div class="stat-card"><div class="stat-label">Total Purchased</div><div class="stat-value">${fmtINR(totPur)}</div></div><div class="stat-card"><div class="stat-label">Total Paid Out</div><div class="stat-value" style="color:var(--success);">${fmtINR(totPaid)}</div></div><div class="stat-card"><div class="stat-label">Total Payable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totDue)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Supplier</th><th>Phone</th><th>Total Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Payment Due Date</th><th>Actions &amp; Export</th></tr></thead><tbody>${buildSupplierPayableRowsHtml(supps, "rptpay")}</tbody></table>`;
   }
 }
 
