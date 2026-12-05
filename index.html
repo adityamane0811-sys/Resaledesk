@@ -8714,11 +8714,30 @@ function renderTransactionReport() {
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Cash &amp; Bank Inflows</div><div class="stat-value" style="color:var(--success);">${fmtINR(inflows)}</div></div><div class="stat-card"><div class="stat-label">Cash &amp; Bank Outflows</div><div class="stat-value" style="color:var(--danger);">${fmtINR(outflows)}</div></div><div class="stat-card"><div class="stat-label">Net Cash Flow</div><div class="stat-value">${fmtINR(inflows - outflows)}</div></div><div class="stat-card"><div class="stat-label">Current Cash + Bank</div><div class="stat-value">${fmtINR(getCashInHand() + getTotalBankBalance())}</div></div>`;
     contentEl.innerHTML = `<table><thead><tr><th>Flow Component</th><th>Amount</th></tr></thead><tbody><tr><td>Sale Collections + Payment In</td><td style="color:var(--success);font-weight:600;">${fmtINR(inflows)}</td></tr><tr><td>Purchase Payments + Payment Out + Expenses</td><td style="color:var(--danger);font-weight:600;">${fmtINR(outflows)}</td></tr><tr><td><strong>Net Cash Flow (Period)</strong></td><td><strong>${fmtINR(inflows - outflows)}</strong></td></tr></tbody></table>`;
   } else if (activeTxReport === "balance_sheet") {
-    const cash = getCashInHand(), bank = getTotalBankBalance(), recv = computePartyBalances().reduce((a, p) => a + Math.max(0, p.due), 0), stockVal = state.items.reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0), assets = cash + bank + recv + stockVal;
+    const cash = getCashInHand(), bank = getTotalBankBalance(), recv = computePartyBalances().reduce((a, p) => a + Math.max(0, p.due), 0);
+    const stockItems = state.items.map(i => ({ item: i, qty: Number(i.stock || 0), buy: Number(i.buyPrice || 0), val: Number((Number(i.stock || 0) * Number(i.buyPrice || 0)).toFixed(2)) })).filter(x => x.val !== 0 || x.qty !== 0).sort((a, b) => b.val - a.val);
+    const stockVal = Number(stockItems.reduce((a, x) => a + x.val, 0).toFixed(2));
+    const assets = cash + bank + recv + stockVal;
     const pay = computeSupplierBalances().reduce((a, p) => a + Math.max(0, p.due), 0), loans = state.loans.reduce((a, l) => a + Number(l.balance || 0), 0), liab = pay + loans, equity = assets - liab;
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Total Assets</div><div class="stat-value">${fmtINR(assets)}</div></div><div class="stat-card"><div class="stat-label">Total Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(liab)}</div></div><div class="stat-card"><div class="stat-label">Net Worth / Equity</div><div class="stat-value" style="color:var(--success);">${fmtINR(equity)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Assets</th><th>Amount</th><th>Liabilities &amp; Equity</th><th>Amount</th></tr></thead><tbody><tr><td>Cash in Hand</td><td>${fmtINR(cash)}</td><td>Supplier Payables</td><td>${fmtINR(pay)}</td></tr><tr><td>Bank Accounts</td><td>${fmtINR(bank)}</td><td>Loan Accounts</td><td>${fmtINR(loans)}</td></tr><tr><td>Customer Receivables</td><td>${fmtINR(recv)}</td><td><strong>Net Worth / Equity</strong></td><td><strong>${fmtINR(equity)}</strong></td></tr><tr><td>Stock Valuation (Cost)</td><td>${fmtINR(stockVal)}</td><td></td><td></td></tr><tr><td><strong>Total Assets</strong></td><td><strong>${fmtINR(assets)}</strong></td><td><strong>Total Liab. + Equity</strong></td><td><strong>${fmtINR(liab + equity)}</strong></td></tr></tbody></table>`;
+    const stockBtn = stockItems.length ? ` <button type="button" class="btn btn-secondary btn-sm" id="toggleBsStockBtn" onclick="toggleBsStockBreakdown()" style="margin-left:6px;">Show Breakdown (${stockItems.length})</button>` : "";
+    const stockRowsHtml = stockItems.map(x => `<tr><td><strong>${escapeHtml(x.item.name)}</strong></td><td>${x.qty}</td><td>${fmtINR(x.buy)}</td><td><strong>${fmtINR(x.val)}</strong></td><td><button type="button" class="btn btn-secondary btn-sm" onclick="startEditProduct('${escapeAttr(x.item.id)}')">Edit</button></td></tr>`).join("");
+    contentEl.innerHTML = `<table><thead><tr><th>Assets</th><th>Amount</th><th>Liabilities &amp; Equity</th><th>Amount</th></tr></thead><tbody><tr><td>Cash in Hand</td><td>${fmtINR(cash)}</td><td>Supplier Payables</td><td>${fmtINR(pay)}</td></tr><tr><td>Bank Accounts</td><td>${fmtINR(bank)}</td><td>Loan Accounts</td><td>${fmtINR(loans)}</td></tr><tr><td>Customer Receivables</td><td>${fmtINR(recv)}</td><td><strong>Net Worth / Equity</strong></td><td><strong>${fmtINR(equity)}</strong></td></tr><tr><td>Stock Valuation (Cost)${stockBtn}</td><td>${fmtINR(stockVal)}</td><td></td><td></td></tr><tr><td><strong>Total Assets</strong></td><td><strong>${fmtINR(assets)}</strong></td><td><strong>Total Liab. + Equity</strong></td><td><strong>${fmtINR(liab + equity)}</strong></td></tr></tbody></table>
+    <div id="bsStockBreakdownWrap" style="display:none;margin-top:14px;">
+      <div style="font-size:13px;font-weight:700;margin-bottom:6px;">Stock Valuation Breakdown (Sorted Highest Value First)</div>
+      <div class="table-wrap"><table><thead><tr><th>Product</th><th>Stock Qty</th><th>Buy Price</th><th>Stock Value</th><th>Action</th></tr></thead><tbody>${stockRowsHtml || '<tr><td colspan="5" class="empty-state">No stock items.</td></tr>'}</tbody></table></div>
+    </div>`;
   }
+}
+
+
+function toggleBsStockBreakdown() {
+  const wrap = document.getElementById("bsStockBreakdownWrap");
+  const btn = document.getElementById("toggleBsStockBtn");
+  if (!wrap || !btn) return;
+  const open = wrap.style.display === "none";
+  wrap.style.display = open ? "block" : "none";
+  btn.textContent = open ? btn.textContent.replace("Show Breakdown", "Hide Breakdown") : btn.textContent.replace("Hide Breakdown", "Show Breakdown");
 }
 
 function renderPartyReportSection() {
