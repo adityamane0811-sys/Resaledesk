@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1088,7 +1087,7 @@
             <div class="form-group"><label for="salePriceTier">Price Tier</label><select id="salePriceTier" onchange="applySalePriceTier()"><option value="retail">Retail Price</option><option value="wholesale">Wholesale / Dealer</option></select></div>
             <div class="form-group"><label for="salePaymentMode">Payment Mode</label><select id="salePaymentMode" onchange="onSalePaymentModeChange()"></select></div>
             <div class="form-group"><label for="saleTaxMode">Billing Tax Mode</label><select id="saleTaxMode" onchange="recalcSaleSummary()"><option value="none">No GST (Non-GST Bill)</option><option value="add">Add GST on Rate (+GST)</option><option value="inclusive">Rate Includes GST</option></select></div>
-            <div class="form-group"><label for="saleShipping">Shipping / Packing (&#8377;)</label><input type="number" id="saleShipping" min="0" step="0.01" value="0" oninput="recalcSaleSummary()" /></div>
+            <div class="form-group"><label for="saleShipping">Shipping / Packing (&#8377;)</label><input type="number" id="saleShipping" min="0" step="0.01" value="0" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" /></div>
             <div class="form-group"><label style="display:flex;align-items:center;gap:6px;cursor:pointer;padding-bottom:8px;"><input type="checkbox" id="saleRoundOff" checked onchange="recalcSaleSummary()" /> Auto Round-Off (&plusmn;&#8377;1)</label></div>
             <div class="form-group"><label for="saleTransport">Transport Name (Optional)</label><input type="text" id="saleTransport" placeholder="Transporter / Courier" /></div>
             <div class="form-group"><label for="saleVehicle">Vehicle / LR No. (Optional)</label><input type="text" id="saleVehicle" placeholder="MH12AB1234" /></div>
@@ -1319,6 +1318,7 @@
               <input type="search" id="itemSearch" placeholder="Search products / SKU..." style="max-width:190px;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadItemsCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importItemsCsvInput').click()">Import CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="mergeDuplicateProductsBtn" onclick="mergeDuplicateProducts()">Merge Duplicates</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal()">Print Labels</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('productsStockCard','csv','products_stock_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('productsStockCard','pdf','Products Stock List')">All PDF</button>
@@ -3043,6 +3043,22 @@ function initAllSearchableControls() {
     else if (inp._updateSelectedHighlight) inp._updateSelectedHighlight();
   });
 }
+
+
+document.addEventListener("blur", e => {
+  const inp = e.target;
+  if (!inp || inp.tagName !== "INPUT" || inp.type !== "number") return;
+  const step = String(inp.getAttribute("step") || "");
+  if (!step.includes(".") && step !== "any") return;
+  const raw = String(inp.value || "").trim();
+  if (!raw) return;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return;
+  if (raw.startsWith(".") || raw.startsWith("-.") || (step === "0.01" && Math.abs(num) > 0 && Math.abs(num) < 1)) {
+    const decimals = step === "0.01" ? Math.max(2, (raw.split(".")[1] || "").length) : Math.max(1, (raw.split(".")[1] || "").length);
+    inp.value = num.toFixed(Math.min(decimals, 4));
+  }
+}, true);
 
 /* Safe Storage Wrappers + IndexedDB Mirror */
 function lsGet(k) { try { return localStorage.getItem(k); } catch (_) { return null; } }
@@ -5373,6 +5389,88 @@ function renderWarrantyLookup() {
     : `<tr><td colspan="7" class="empty-state">No matching warranty or serial records found.</td></tr>`;
 }
 
+function normalizeItemNameKey(name) {
+  return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function getDuplicateProductGroups() {
+  const groups = new Map();
+  (state.items || []).forEach(it => {
+    const k = normalizeItemNameKey(it.name);
+    if (!k) return;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(it);
+  });
+  return [...groups.values()].filter(g => g.length > 1);
+}
+
+function updateMergeDuplicatesBtn() {
+  const btn = document.getElementById("mergeDuplicateProductsBtn");
+  if (!btn) return;
+  const dupGroups = getDuplicateProductGroups();
+  if (dupGroups.length) {
+    btn.textContent = `Merge Duplicates (${dupGroups.length})`;
+    btn.className = "btn btn-danger btn-sm";
+  } else {
+    btn.textContent = "Merge Duplicates";
+    btn.className = "btn btn-secondary btn-sm";
+  }
+}
+
+function mergeDuplicateProducts() {
+  const dupGroups = getDuplicateProductGroups();
+  if (!dupGroups.length) { showToast("No duplicate products found"); return; }
+  const namesPreview = dupGroups.slice(0, 3).map(g => g[0].name).join(", ") + (dupGroups.length > 3 ? ` (+${dupGroups.length - 3} more)` : "");
+  openWarningModal("Merge Duplicate Products", `Found ${dupGroups.length} duplicate product group(s): ${namesPreview}. Merge stock and re-link all existing orders, bills, and invoices to one item each?`, () => {
+    const idMap = {};
+    const removeIds = new Set();
+    dupGroups.forEach(group => {
+      group.sort((a, b) => {
+        const scoreA = (Number(a.stock || 0) > 0 ? 4 : 0) + (Number(a.sellPrice || 0) > 0 ? 2 : 0) + (Number(a.buyPrice || 0) > 0 ? 1 : 0);
+        const scoreB = (Number(b.stock || 0) > 0 ? 4 : 0) + (Number(b.sellPrice || 0) > 0 ? 2 : 0) + (Number(b.buyPrice || 0) > 0 ? 1 : 0);
+        return scoreB - scoreA;
+      });
+      const keep = group[0];
+      const mergedSerials = new Set(Array.isArray(keep.serials) ? keep.serials : []);
+      group.slice(1).forEach(dup => {
+        keep.stock = Number(keep.stock || 0) + Number(dup.stock || 0);
+        if (!keep.buyPrice && dup.buyPrice) keep.buyPrice = dup.buyPrice;
+        if (!keep.sellPrice && dup.sellPrice) keep.sellPrice = dup.sellPrice;
+        if (!keep.wholesalePrice && dup.wholesalePrice) keep.wholesalePrice = dup.wholesalePrice;
+        if (!keep.gstRate && dup.gstRate) keep.gstRate = dup.gstRate;
+        if (!keep.hsn && dup.hsn) keep.hsn = dup.hsn;
+        if (!keep.sku && dup.sku) keep.sku = dup.sku;
+        if (!keep.desc && dup.desc) keep.desc = dup.desc;
+        if (Array.isArray(dup.serials)) dup.serials.forEach(s => mergedSerials.add(s));
+        idMap[dup.id] = keep.id;
+        removeIds.add(dup.id);
+      });
+      keep.serials = [...mergedSerials];
+    });
+
+    const docLists = ["quotations", "saleOrders", "challans", "sales", "creditNotes", "purchaseOrders", "purchases", "purchaseReturns"];
+    docLists.forEach(listKey => {
+      (state[listKey] || []).forEach(doc => {
+        if (doc.itemId && idMap[doc.itemId]) doc.itemId = idMap[doc.itemId];
+        if (Array.isArray(doc.lines)) {
+          doc.lines.forEach(ln => {
+            if (ln.itemId && idMap[ln.itemId]) ln.itemId = idMap[ln.itemId];
+            if (ln.catalogKey && ln.catalogKey.startsWith("prod:")) {
+              const oldId = ln.catalogKey.slice(5);
+              if (idMap[oldId]) ln.catalogKey = "prod:" + idMap[oldId];
+            }
+          });
+        }
+      });
+    });
+
+    state.items = state.items.filter(it => !removeIds.has(it.id));
+    saveState();
+    renderAll();
+    showToast(`Merged ${dupGroups.length} duplicate product group(s)`);
+  });
+}
+
 document.getElementById("productForm").addEventListener("submit", e => {
   e.preventDefault();
   const editId = document.getElementById("editProductId").value;
@@ -5390,6 +5488,12 @@ document.getElementById("productForm").addEventListener("submit", e => {
     alertQty: parseInt(document.getElementById("prodAlert").value, 10) || 0, desc: document.getElementById("prodDesc").value.trim(), serials
   };
   if (!item.name) return;
+  const dup = state.items.find(i => i.id !== editId && normalizeItemNameKey(i.name) === normalizeItemNameKey(item.name));
+  if (dup) {
+    showToast(`Duplicate product: "${dup.name}" already exists`);
+    openWarningModal("Duplicate Product Found", `"${dup.name}" already exists in your inventory. Edit the existing product instead?`, () => startEditProduct(dup.id));
+    return;
+  }
   if (editId) { const idx = state.items.findIndex(i => i.id === editId); if (idx !== -1) state.items[idx] = item; logActivity("Updated Product", item.name); showToast("Product updated"); }
   else { state.items.push(item); logActivity("Added Product", item.name); showToast("Product saved"); }
   saveState(); resetProductForm(); renderAll();
@@ -5416,6 +5520,7 @@ function exportSingleProductPdf(id) {
 
 document.getElementById("itemSearch").addEventListener("input", renderProductsTable);
 function renderProductsTable() {
+  updateMergeDuplicatesBtn();
   const q = (document.getElementById("itemSearch").value || "").toLowerCase().trim();
   const filterOn = document.getElementById("prodFilterToggle") && document.getElementById("prodFilterToggle").checked;
   const catFilter = filterOn ? (document.getElementById("prodFilterCategory").value || "") : "";
@@ -5622,10 +5727,10 @@ function addMultiLineRow(key, preset, autoFocus = false) {
   row.innerHTML = `
     <span class="line-handle" title="Drag to reorder">&#8942;&#8942; <span class="line-sr">${container.children.length + 1}</span></span>
     <select class="line-item" onchange="onMultiLineItemChange(this, '${key}')">${opts}</select>
-    <input type="number" class="line-qty" min="1" step="1" value="${preset ? (preset.qty || 1) : 1}" oninput="recalcMultiSummary('${key}')" />
-    <input type="number" class="line-rate" min="0" step="0.01" value="${rateVal}" oninput="recalcMultiSummary('${key}')" />
-    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcMultiSummary('${key}')" />
-    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-qty" min="1" step="1" value="${preset ? (preset.qty || 1) : 1}" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-rate" min="0" step="0.01" value="${rateVal}" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
     <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeMultiLineRow(this, '${key}')">&times;</button>
     <input type="text" class="line-desc" placeholder="Item description / specs (optional)" value="${escapeAttr(descVal)}" />
@@ -5652,6 +5757,7 @@ function onMultiLineItemChange(sel, key) {
     const entry = resolveCatalogEntry(sel.value);
     if (key === "cn" && entry) row.querySelector(".line-rate").value = entry.sellPrice;
     else row.querySelector(".line-rate").value = opt.dataset.price;
+    row.querySelector(".line-disc").value = 0;
     row.querySelector(".line-gst").value = opt.dataset.gst || 0;
     const descInp = row.querySelector(".line-desc");
     if (descInp && opt.dataset.desc && !descInp.value.trim()) descInp.value = opt.dataset.desc;
@@ -5680,6 +5786,9 @@ function getMultiLineComputation(key) {
     let lineTaxable = afterDisc, lineTax = 0, lineTotal = afterDisc;
     if (taxMode === "add" && gstRate > 0) { lineTax = lineTaxable * (gstRate / 100); lineTotal = lineTaxable + lineTax; }
     else if (taxMode === "inclusive" && gstRate > 0) { lineTaxable = afterDisc / (1 + gstRate / 100); lineTax = afterDisc - lineTaxable; lineTotal = afterDisc; }
+    lineTaxable = Number(lineTaxable.toFixed(2));
+    lineTax = Number(lineTax.toFixed(2));
+    lineTotal = Number(lineTotal.toFixed(2));
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
       discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; total += lineTotal;
@@ -5812,7 +5921,7 @@ function convertQuoteToOrder(id) {
   const q = state.quotations.find(x => x.id === id); if (!q) return;
   const docNo = getNextDocNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders");
   recordSequenceNumber(getSavedPrefix("saleOrders", "SO-"), "saleOrders", docNo);
-  state.saleOrders.push({ id: docNo, sourceQuoteId: q.id, date: TODAY, deliveryDate: "", customer: q.customer, phone: q.phone || "", taxMode: q.taxMode || "add", lines: q.lines || [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, rate: q.rate, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }], itemId: q.itemId, itemName: q.itemName, qty: q.qty, rate: q.rate, taxableTotal: q.taxableTotal ?? q.total, gstTotal: q.gstTotal || 0, total: q.total, status: "Confirmed", notes: `From ${q.id}`, terms: q.terms || STANDARD_TERMS.soTerms });
+  state.saleOrders.push({ id: docNo, sourceQuoteId: q.id, date: TODAY, deliveryDate: "", customer: q.customer, phone: q.phone || "", taxMode: q.taxMode || "add", lines: q.lines || [{ kind: "product", itemId: q.itemId, name: q.itemName, qty: q.qty, rate: q.rate, sellPrice: q.rate, gstRate: q.gstRate || 0, taxAmt: q.gstTotal || 0, lineTotal: q.total }], itemId: q.itemId, itemName: q.itemName, qty: q.qty, rate: q.rate, discTotal: q.discTotal || 0, taxableTotal: q.taxableTotal ?? q.total, gstTotal: q.gstTotal || 0, roundOff: q.roundOff ?? Number((Math.round(q.total) - Number(q.total || 0)).toFixed(2)), autoRoundOff: q.autoRoundOff !== undefined ? q.autoRoundOff : true, total: q.roundOff !== undefined ? q.total : Math.round(Number(q.total || 0)), status: "Confirmed", notes: `From ${q.id}`, terms: q.terms || STANDARD_TERMS.soTerms });
   if (!["Ordered", "Invoiced"].includes(q.status)) q.prevStatus = q.status; q.status = "Ordered"; q.linkedOrderId = docNo; saveState(); renderAll(); switchSaleSubtab("order"); showToast(`Converted ${q.id} to Sale Order ${docNo}`);
 }
 function convertQuoteToInvoice(id) {
@@ -6003,7 +6112,7 @@ function convertOrderToChallan(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
   const docNo = getNextDocNumber(getSavedPrefix("challans", "DC-"), "challans");
   recordSequenceNumber(getSavedPrefix("challans", "DC-"), "challans", docNo);
-  state.challans.push({ id: docNo, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "", date: TODAY, customer: so.customer, phone: so.phone || "", purpose: "Delivery", taxMode: so.taxMode || "none", lines: so.lines || [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }], itemId: so.itemId, itemName: so.itemName, qty: so.qty, rate: so.rate, taxableTotal: so.taxableTotal ?? so.total, gstTotal: so.gstTotal || 0, total: so.total, address: so.notes || "", status: "Pending Billing", terms: STANDARD_TERMS.challanTerms });
+  state.challans.push({ id: docNo, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "", date: TODAY, customer: so.customer, phone: so.phone || "", purpose: "Delivery", taxMode: so.taxMode || "none", lines: so.lines || [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, rate: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }], itemId: so.itemId, itemName: so.itemName, qty: so.qty, rate: so.rate, discTotal: so.discTotal || 0, taxableTotal: so.taxableTotal ?? so.total, gstTotal: so.gstTotal || 0, roundOff: so.roundOff ?? Number((Math.round(so.total) - Number(so.total || 0)).toFixed(2)), autoRoundOff: so.autoRoundOff !== undefined ? so.autoRoundOff : true, total: so.roundOff !== undefined ? so.total : Math.round(Number(so.total || 0)), address: so.notes || "", status: "Pending Billing", terms: STANDARD_TERMS.challanTerms });
   if (!["Challan Sent", "Invoiced"].includes(so.status)) so.prevStatus = so.status; so.status = "Challan Sent"; so.linkedChallanId = docNo; saveState(); renderAll(); switchSaleSubtab("challan"); showToast(`Converted ${so.id} to Delivery Challan ${docNo}`);
 }
 function convertOrderToInvoice(id) {
@@ -6128,10 +6237,10 @@ function addSaleRow(preset, autoFocus = false) {
   row.innerHTML = `
     <span class="line-handle" title="Drag to reorder">&#8942;&#8942; <span class="line-sr">${saleLinesContainer.children.length + 1}</span></span>
     <select class="line-item" onchange="onSaleLineItemChange(this)">${getBillableCatalogOptions()}</select>
-    <input type="number" class="line-qty" min="1" step="1" value="${preset ? preset.qty : 1}" oninput="recalcSaleSummary()" />
-    <input type="number" class="line-rate" min="0" step="0.01" value="${preset ? preset.sellPrice : 0}" oninput="recalcSaleSummary()" />
-    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcSaleSummary()" />
-    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcSaleSummary()" />
+    <input type="number" class="line-qty" min="1" step="1" value="${preset ? preset.qty : 1}" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
+    <input type="number" class="line-rate" min="0" step="0.01" value="${preset ? preset.sellPrice : 0}" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
+    <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
     <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
     <input type="text" class="line-desc" placeholder="Item description / specs (optional)" value="${escapeAttr(descVal)}" />
@@ -6150,7 +6259,7 @@ function addSaleRow(preset, autoFocus = false) {
   if (autoFocus && !preset && sel._ssTrigger) { setTimeout(() => sel._ssTrigger.click(), 10); }
 }
 
-function onSaleLineItemChange(sel) { const opt = sel.selectedOptions[0]; const row = sel.closest(".invoice-line"); if (opt && opt.dataset.price !== undefined) { row.querySelector(".line-rate").value = opt.dataset.price; row.querySelector(".line-gst").value = opt.dataset.gst || 0; const descInp = row.querySelector(".line-desc"); if (descInp && opt.dataset.desc && !descInp.value.trim()) descInp.value = opt.dataset.desc; } updateRowRateHint(row, "sale"); recalcSaleSummary(); }
+function onSaleLineItemChange(sel) { const opt = sel.selectedOptions[0]; const row = sel.closest(".invoice-line"); if (opt && opt.dataset.price !== undefined) { row.querySelector(".line-rate").value = opt.dataset.price; row.querySelector(".line-disc").value = 0; row.querySelector(".line-gst").value = opt.dataset.gst || 0; const descInp = row.querySelector(".line-desc"); if (descInp && opt.dataset.desc && !descInp.value.trim()) descInp.value = opt.dataset.desc; } updateRowRateHint(row, "sale"); recalcSaleSummary(); }
 function removeSaleRow(btn) { if (saleLinesContainer.children.length <= 1) { showToast("At least one item row required"); return; } btn.closest(".invoice-line").remove(); renumberLineRows(saleLinesContainer); recalcSaleSummary(); }
 document.getElementById("addSaleRowBtn").addEventListener("click", () => addSaleRow(null, true));
 document.getElementById("salePaidAmount").addEventListener("input", recalcSaleSummary);
@@ -6219,6 +6328,9 @@ function getSaleComputation() {
     let lineTaxable = afterDisc, lineTax = 0, lineTotal = afterDisc;
     if (taxMode === "add" && gstRate > 0) { lineTax = lineTaxable * (gstRate / 100); lineTotal = lineTaxable + lineTax; }
     else if (taxMode === "inclusive" && gstRate > 0) { lineTaxable = afterDisc / (1 + gstRate / 100); lineTax = afterDisc - lineTaxable; lineTotal = afterDisc; }
+    lineTaxable = Number(lineTaxable.toFixed(2));
+    lineTax = Number(lineTax.toFixed(2));
+    lineTotal = Number(lineTotal.toFixed(2));
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
       discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; itemsTotal += lineTotal;
@@ -6269,13 +6381,19 @@ function createSaleFromLines({ customer, phone, lines, taxMode, transportName = 
     enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: inv ? Number(inv.buyPrice || 0) : 0, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
   }
   enriched.forEach(ln => { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - Number(ln.qty || 0); } });
-  const taxableTotal = enriched.reduce((a, b) => a + (Number(b.lineTotal || 0) - Number(b.taxAmt || 0)), 0);
-  const gstTotal = enriched.reduce((a, b) => a + Number(b.taxAmt || 0), 0);
-  const total = enriched.reduce((a, b) => a + Number(b.lineTotal || 0), 0);
-  const profit = enriched.reduce((a, b) => a + ((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)) - Number(b.buyPrice || 0) * Number(b.qty || 0)), 0);
+  const discTotal = Number(enriched.reduce((a, b) => a + Number(b.discAmt || 0), 0).toFixed(2));
+  const taxableTotal = Number(enriched.reduce((a, b) => a + (Number(b.lineTotal || 0) - Number(b.taxAmt || 0)), 0).toFixed(2));
+  const gstTotal = Number(enriched.reduce((a, b) => a + Number(b.taxAmt || 0), 0).toFixed(2));
+  const rawTotal = Number(enriched.reduce((a, b) => a + Number(b.lineTotal || 0), 0).toFixed(2));
+  const total = Math.round(rawTotal);
+  const roundOff = Number((total - rawTotal).toFixed(2));
+  const profit = Number(enriched.reduce((a, b) => {
+    const uCost = getEffectiveItemBuyCost({ kind: b.kind || "product", id: b.itemId, name: b.name, buyPrice: b.buyPrice });
+    return a + ((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)) - uCost * Number(b.qty || 0));
+  }, 0).toFixed(2));
   const docNo = getNextDocNumber(getSavedPrefix("sales", "BILL-"), "sales");
   recordSequenceNumber(getSavedPrefix("sales", "BILL-"), "sales", docNo);
-  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, date: TODAY, customer, phone: phone || "", mode: getDefaultBankPaymentMode(), taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff: 0, lines: enriched, discTotal: 0, taxableTotal, gstTotal, total, profit, paid: total, due: 0 };
+  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, date: TODAY, customer, phone: phone || "", mode: getDefaultBankPaymentMode(), taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff, autoRoundOff: true, lines: enriched, discTotal, taxableTotal, gstTotal, total, profit, paid: 0, due: total };
   state.sales.push(bill); logActivity("Created Invoice", `${bill.id} (${bill.customer})`); return bill;
 }
 
@@ -7331,10 +7449,12 @@ function confirmReceivePurchaseOrder(poId) {
   if (!receivedLines.length) { showToast("Enter at least 1 quantity to receive"); return; }
   const purNo = getNextDocNumber(getSavedPrefix("purchases", "PUR-"), "purchases");
   recordSequenceNumber(getSavedPrefix("purchases", "PUR-"), "purchases", purNo);
-  const discTotal = receivedLines.reduce((a, b) => a + Number(b.discAmt || 0), 0);
-  const total = receivedLines.reduce((a, b) => a + b.lineTotal, 0);
-  const taxableTotal = receivedLines.reduce((a, b) => a + (b.lineTotal - b.taxAmt), 0);
-  const gstTotal = receivedLines.reduce((a, b) => a + b.taxAmt, 0);
+  const discTotal = Number(receivedLines.reduce((a, b) => a + Number(b.discAmt || 0), 0).toFixed(2));
+  const rawTotal = Number(receivedLines.reduce((a, b) => a + b.lineTotal, 0).toFixed(2));
+  const total = Math.round(rawTotal);
+  const roundOff = Number((total - rawTotal).toFixed(2));
+  const taxableTotal = Number(receivedLines.reduce((a, b) => a + (b.lineTotal - b.taxAmt), 0).toFixed(2));
+  const gstTotal = Number(receivedLines.reduce((a, b) => a + b.taxAmt, 0).toFixed(2));
   const effTaxMode = po.taxMode && po.taxMode !== "none" ? po.taxMode : (gstTotal > 0 ? "add" : "none");
   const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("rcvPurPaid").value) || 0));
   const mode = document.getElementById("rcvPurMode").value || "Cash";
@@ -7345,7 +7465,7 @@ function confirmReceivePurchaseOrder(poId) {
     id: purNo, sourcePoId: po.id, sourceSaleOrderId: po.sourceSaleOrderId || "", date, supplier: po.supplier,
     taxMode: effTaxMode, lines: receivedLines, itemId: first.itemId,
     itemName: receivedLines.length > 1 ? `${first.name} (+${receivedLines.length - 1} more)` : first.name,
-    qty: receivedLines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, total, paid, due: Math.max(0, total - paid),
+    qty: receivedLines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff: true, total, paid, due: Math.max(0, Number((total - paid).toFixed(2))),
     mode, terms: po.terms || STANDARD_TERMS.purchaseTerms
   });
 
