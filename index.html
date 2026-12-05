@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -885,7 +886,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="quoteLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="quoteSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -956,7 +957,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="soLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="soSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1020,7 +1021,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="challanLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="challanSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1224,7 +1225,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Returned Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="cnLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('cn')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('cn', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="cnSummary"></div>
             </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="cnReason">Return Reason / Notes</label><input type="text" id="cnReason" placeholder="Defective, size exchange, or damaged in transit" /></div>
@@ -1481,7 +1482,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><label style="font-size:13px;font-weight:700;">Purchase Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><div style="display:flex;gap:6px;align-items:center;"><input type="text" id="purchaseQuickSku" placeholder="Scan SKU / Barcode + Enter" style="max-width:200px;padding:5px 8px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddBySku('purchase',this);}" /></div></div>
               <div id="purchaseLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="purchaseSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1578,7 +1579,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="prLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="prSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1640,7 +1641,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="poLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po')">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="poSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -2820,8 +2821,37 @@ function enhanceSelectWithSearch(sel) {
     if (selectedEl) selectedEl.scrollIntoView({ block: "nearest" });
   });
 
+  trig.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      closeAllSearchDropdowns(wrap);
+      searchInp.value = "";
+      renderSearchableSelectOptions(sel, "");
+      dd.classList.add("open");
+      const items = [...listEl.querySelectorAll(".ss-opt")];
+      items.forEach(x => x.classList.remove("ss-opt-active"));
+      if (items.length) {
+        const idx = e.key === "ArrowUp" ? items.length - 1 : 0;
+        items[idx].classList.add("ss-opt-active");
+        items[idx].scrollIntoView({ block: "nearest" });
+      }
+      setTimeout(() => searchInp.focus(), 10);
+    } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && e.key !== " ") {
+      e.preventDefault();
+      closeAllSearchDropdowns(wrap);
+      searchInp.value = e.key;
+      renderSearchableSelectOptions(sel, e.key);
+      dd.classList.add("open");
+      const items = [...listEl.querySelectorAll(".ss-opt")];
+      if (items.length) { items[0].classList.add("ss-opt-active"); items[0].scrollIntoView({ block: "nearest" }); }
+      setTimeout(() => { searchInp.focus(); searchInp.setSelectionRange(searchInp.value.length, searchInp.value.length); }, 10);
+    }
+  });
+
   searchInp.addEventListener("input", () => {
     renderSearchableSelectOptions(sel, searchInp.value);
+    const items = [...listEl.querySelectorAll(".ss-opt")];
+    if (items.length) items[0].classList.add("ss-opt-active");
   });
 
   searchInp.addEventListener("keydown", e => {
@@ -2845,9 +2875,20 @@ function enhanceSelectWithSearch(sel) {
         dd.classList.remove("open");
         syncSearchableSelect(sel);
         sel.dispatchEvent(new Event("change", { bubbles: true }));
+        trig.focus();
       }
+    } else if (e.key === "Tab") {
+      const target = curIdx >= 0 ? items[curIdx] : (searchInp.value.trim() && items.length ? items[0] : null);
+      if (target) {
+        sel.value = target.dataset.val;
+        syncSearchableSelect(sel);
+        sel.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+      dd.classList.remove("open");
+      trig.focus();
     } else if (e.key === "Escape") {
       dd.classList.remove("open");
+      trig.focus();
     }
   });
 
@@ -5569,7 +5610,7 @@ function getProductCatalogOptions() {
   return [`<option value="">-- Select Product --</option>`, ...opts].join("");
 }
 
-function addMultiLineRow(key, preset) {
+function addMultiLineRow(key, preset, autoFocus = false) {
   const cfg = MULTI_FORM_CONFIG[key];
   const container = document.getElementById(cfg.container);
   if (!container) return;
@@ -5602,6 +5643,7 @@ function addMultiLineRow(key, preset) {
   }
   updateRowRateHint(row, key);
   recalcMultiSummary(key);
+  if (autoFocus && !preset && sel._ssTrigger) { setTimeout(() => sel._ssTrigger.click(), 10); }
 }
 
 function onMultiLineItemChange(sel, key) {
@@ -6080,7 +6122,7 @@ function renderChallansTable() {
 const saleLinesContainer = document.getElementById("saleLines");
 function initSaleLines() { if (!saleLinesContainer.children.length) addSaleRow(); recalcSaleSummary(); }
 
-function addSaleRow(preset) {
+function addSaleRow(preset, autoFocus = false) {
   const row = document.createElement("div"); row.className = "invoice-line";
   const descVal = preset ? (preset.desc || "") : "";
   row.innerHTML = `
@@ -6105,11 +6147,12 @@ function addSaleRow(preset) {
     sel.value = key;
     syncSearchableSelect(sel);
   }
+  if (autoFocus && !preset && sel._ssTrigger) { setTimeout(() => sel._ssTrigger.click(), 10); }
 }
 
 function onSaleLineItemChange(sel) { const opt = sel.selectedOptions[0]; const row = sel.closest(".invoice-line"); if (opt && opt.dataset.price !== undefined) { row.querySelector(".line-rate").value = opt.dataset.price; row.querySelector(".line-gst").value = opt.dataset.gst || 0; const descInp = row.querySelector(".line-desc"); if (descInp && opt.dataset.desc && !descInp.value.trim()) descInp.value = opt.dataset.desc; } updateRowRateHint(row, "sale"); recalcSaleSummary(); }
 function removeSaleRow(btn) { if (saleLinesContainer.children.length <= 1) { showToast("At least one item row required"); return; } btn.closest(".invoice-line").remove(); renumberLineRows(saleLinesContainer); recalcSaleSummary(); }
-document.getElementById("addSaleRowBtn").addEventListener("click", () => addSaleRow());
+document.getElementById("addSaleRowBtn").addEventListener("click", () => addSaleRow(null, true));
 document.getElementById("salePaidAmount").addEventListener("input", recalcSaleSummary);
 
 function syncSplitPaymentTotal() {
