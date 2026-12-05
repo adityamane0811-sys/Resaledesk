@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4447,6 +4446,10 @@ function getCashInHand() {
 
 function getTotalBankBalance() { return state.bankAccounts.reduce((sum, b) => sum + getBankBalance(b.id), 0); }
 
+function getDefaultBankPaymentMode() {
+  return (state.bankAccounts && state.bankAccounts.length) ? ("bank:" + state.bankAccounts[0].id) : "Cash";
+}
+
 function getPaymentAccountOptions(includeCredit = false, includeSplit = false) {
   const opts = [`<option value="Cash">Cash in Hand</option>`];
   state.bankAccounts.forEach(b => opts.push(`<option value="bank:${b.id}">${escapeHtml(b.name)} (Bank)</option>`));
@@ -5479,7 +5482,7 @@ function renderSaleCatalogSelects() {
   const saleOpts = getBillableCatalogOptions();
   saleLinesContainer.querySelectorAll("select.line-item").forEach(sel => { const prev = sel.value; sel.innerHTML = saleOpts; if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; });
   ["quoteDate", "soDate", "challanDate", "saleDate", "payInDate", "cnDate", "purchaseDate", "payOutDate", "prDate", "poDate", "expDate", "cashAdjDate", "chequeDate"].forEach(id => { const el = document.getElementById(id); if (el && !el.value) el.value = TODAY; });
-  const payModeSel = document.getElementById("salePaymentMode"); const prevPayMode = payModeSel.value; payModeSel.innerHTML = getPaymentAccountOptions(true, true); if (prevPayMode) payModeSel.value = prevPayMode;
+  const payModeSel = document.getElementById("salePaymentMode"); const prevPayMode = payModeSel.value; payModeSel.innerHTML = getPaymentAccountOptions(true, true); payModeSel.value = (prevPayMode && [...payModeSel.options].some(o => o.value === prevPayMode)) ? prevPayMode : getDefaultBankPaymentMode();
   const splitBankSel = document.getElementById("saleSplitBank"); if (splitBankSel) { const pb = splitBankSel.value; splitBankSel.innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => `<option value="${b.id}">${escapeHtml(b.name)}</option>`).join("") : `<option value="">No Bank Added</option>`; if (pb) splitBankSel.value = pb; }
   const payInModeSel = document.getElementById("payInMode"); const prevPayInMode = payInModeSel.value; payInModeSel.innerHTML = getPaymentAccountOptions(false); if (prevPayInMode) payInModeSel.value = prevPayInMode;
   ["purchaseMode", "payOutMode", "expMode"].forEach(id => { const el = document.getElementById(id); const p = el.value; el.innerHTML = getPaymentAccountOptions(false); if (p) el.value = p; });
@@ -6081,14 +6084,15 @@ function onSalePaymentModeChange(preservePaid = false) {
   if (splitBox) splitBox.style.display = mode === "split" ? "block" : "none";
   if (!preservePaid) {
     if (mode === "split") {
-      const tot = getSaleComputation().total;
-      document.getElementById("saleSplitCash").value = tot.toFixed(2);
+      document.getElementById("saleSplitCash").value = 0;
       document.getElementById("saleSplitBankAmt").value = 0;
       syncSplitPaymentTotal();
       updateSalePaidAmountVisibility();
       return;
     }
-    document.getElementById("salePaidAmount").value = (mode === "Credit" || mode === "Credit (Balance Due)") ? 0 : getSaleComputation().total;
+    if (mode === "Credit" || mode === "Credit (Balance Due)") {
+      document.getElementById("salePaidAmount").value = 0; const pmEl = document.getElementById("salePaymentMode"); if (pmEl) pmEl.value = getDefaultBankPaymentMode();
+    }
   }
   updateSalePaidAmountVisibility();
   recalcSaleSummary();
@@ -6179,7 +6183,7 @@ function createSaleFromLines({ customer, phone, lines, taxMode, transportName = 
   const profit = enriched.reduce((a, b) => a + ((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)) - Number(b.buyPrice || 0) * Number(b.qty || 0)), 0);
   const docNo = getNextDocNumber(getSavedPrefix("sales", "BILL-"), "sales");
   recordSequenceNumber(getSavedPrefix("sales", "BILL-"), "sales", docNo);
-  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, date: TODAY, customer, phone: phone || "", mode: "Cash", taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff: 0, lines: enriched, discTotal: 0, taxableTotal, gstTotal, total, profit, paid: total, due: 0 };
+  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, date: TODAY, customer, phone: phone || "", mode: getDefaultBankPaymentMode(), taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff: 0, lines: enriched, discTotal: 0, taxableTotal, gstTotal, total, profit, paid: total, due: 0 };
   state.sales.push(bill); logActivity("Created Invoice", `${bill.id} (${bill.customer})`); return bill;
 }
 
@@ -9533,3 +9537,4 @@ initPinLock();
 </script>
 </body>
 </html>
+
