@@ -10033,6 +10033,76 @@ function renderGstReportSection() {
   }
 }
 
+
+function getItemPoSupplierTrace(it) {
+  const nk = normalizeItemNameKey(it.name);
+  const matches = (ln) => (it.id && ln.itemId === it.id) || (nk && normalizeItemNameKey(ln.name) === nk);
+  const poList = [];
+  const purList = [];
+  const saleList = [];
+  const suppliers = new Set();
+
+  (state.purchaseOrders || []).forEach(po => {
+    getDocLinesNormalized(po, "buyPrice").forEach(ln => {
+      if (matches(ln)) {
+        poList.push({ id: po.id, date: po.date, supplier: po.supplier || "-", qty: Number(ln.qty || 0), rate: Number(ln.rate || 0), status: getPoFulfillmentSummary(po).computedStatus });
+        if (po.supplier) suppliers.add(po.supplier);
+      }
+    });
+  });
+
+  (state.purchases || []).forEach(p => {
+    getDocLinesNormalized(p, "buyPrice").forEach(ln => {
+      if (matches(ln)) {
+        purList.push({ id: p.id, date: p.date, supplier: p.supplier || "-", sourcePoId: p.sourcePoId || "", qty: Number(ln.qty || 0), rate: Number(ln.rate || 0), discPct: Number(ln.discPct || 0) });
+        if (p.supplier) suppliers.add(p.supplier);
+      }
+    });
+  });
+
+  (state.sales || []).forEach(s => {
+    getDocLinesNormalized(s, "sellPrice").forEach(ln => {
+      if (ln.kind !== "service" && matches(ln)) {
+        saleList.push({ id: s.id, date: s.date, customer: s.customer || "-", qty: Number(ln.qty || 0), rate: Number(ln.rate || 0) });
+      }
+    });
+  });
+
+  return { poList, purList, saleList, suppliers: [...suppliers] };
+}
+
+function openItemFullTrackingModal(itemId) {
+  const it = state.items.find(i => i.id === itemId);
+  if (!it) return;
+  const tr = getItemPoSupplierTrace(it);
+  document.getElementById("modalTitle").textContent = `Item PO & Supplier Tracking — ${it.name}`;
+  modalBody.innerHTML = `
+    <div style="margin-top:8px;">
+      <div class="stats-grid" style="margin-bottom:10px;">
+        <div class="stat-card"><div class="stat-label">Current Stock</div><div class="stat-value">${it.stock}</div></div>
+        <div class="stat-card"><div class="stat-label">Purchase Orders</div><div class="stat-value">${tr.poList.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Purchase Bills</div><div class="stat-value">${tr.purList.length}</div></div>
+        <div class="stat-card"><div class="stat-label">Sale Invoices</div><div class="stat-value">${tr.saleList.length}</div></div>
+      </div>
+      <div style="font-size:12.5px;font-weight:700;margin:8px 0 4px;">Purchase Orders (${tr.poList.length})</div>
+      <div class="table-wrap" style="max-height:150px;overflow-y:auto;margin-bottom:10px;">
+        <table style="font-size:12px;"><thead><tr><th>PO #</th><th>Date</th><th>Supplier</th><th>Qty</th><th>Rate</th><th>Status</th></tr></thead>
+        <tbody>${tr.poList.map(x => `<tr><td><strong>${escapeHtml(x.id)}</strong></td><td>${escapeHtml(formatSlashDate(x.date))}</td><td>${escapeHtml(x.supplier)}</td><td>${x.qty}</td><td>${fmtINR(x.rate)}</td><td><span class="badge ${x.status === "Received" ? "badge-ok" : "badge-low"}">${escapeHtml(x.status)}</span></td></tr>`).join("") || '<tr><td colspan="6" class="empty-state">No POs for this item.</td></tr>'}</tbody></table>
+      </div>
+      <div style="font-size:12.5px;font-weight:700;margin:8px 0 4px;">Purchase Bills (${tr.purList.length})</div>
+      <div class="table-wrap" style="max-height:150px;overflow-y:auto;margin-bottom:10px;">
+        <table style="font-size:12px;"><thead><tr><th>Bill #</th><th>Date</th><th>Supplier</th><th>Against PO</th><th>Qty</th><th>Rate</th></tr></thead>
+        <tbody>${tr.purList.map(x => `<tr><td><strong>${escapeHtml(x.id)}</strong></td><td>${escapeHtml(formatSlashDate(x.date))}</td><td>${escapeHtml(x.supplier)}</td><td>${x.sourcePoId ? `<span class="badge badge-ok">${escapeHtml(x.sourcePoId)}</span>` : "-"}</td><td>${x.qty}</td><td>${fmtINR(x.rate)}${x.discPct > 0 ? ` (${x.discPct}% disc)` : ""}</td></tr>`).join("") || '<tr><td colspan="6" class="empty-state">No Purchase Bills for this item.</td></tr>'}</tbody></table>
+      </div>
+      <div style="font-size:12.5px;font-weight:700;margin:8px 0 4px;">Sale Invoices (${tr.saleList.length})</div>
+      <div class="table-wrap" style="max-height:150px;overflow-y:auto;">
+        <table style="font-size:12px;"><thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Qty</th><th>Rate</th></tr></thead>
+        <tbody>${tr.saleList.map(x => `<tr><td><strong>${escapeHtml(x.id)}</strong></td><td>${escapeHtml(formatSlashDate(x.date))}</td><td>${escapeHtml(x.customer)}</td><td>${x.qty}</td><td>${fmtINR(x.rate)}</td></tr>`).join("") || '<tr><td colspan="5" class="empty-state">No Sale Invoices for this item.</td></tr>'}</tbody></table>
+      </div>
+    </div>`;
+  modalBackdrop.classList.add("open");
+}
+
 function renderItemStockReportSection() {
   const sales = state.sales.filter(s => inDateRange(s.date)), titleEl = document.getElementById("itemStockReportTitle"), statsEl = document.getElementById("itemStockReportStats"), contentEl = document.getElementById("itemStockReportContent");
   const labelMap = { item_detail: "Item Detail Report", item_serial: "Item Serial Report", item_discount: "Item Wise Discount" };
@@ -10052,7 +10122,14 @@ function renderItemStockReportSection() {
     const filtSvcs = stkMode === "all" ? state.services : [];
     const stockVal = filtItems.reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0);
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Products</div><div class="stat-value">${filtItems.length}</div></div><div class="stat-card"><div class="stat-label">Services</div><div class="stat-value">${filtSvcs.length}</div></div><div class="stat-card owner-only"><div class="stat-label">Stock Value (Cost)</div><div class="stat-value">${fmtINR(stockVal)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Item</th><th>Type</th><th>Category</th><th>Unit</th><th>Sold Qty</th><th>Current Stock</th><th class="owner-only">Stock Value</th></tr></thead><tbody>${filtItems.map(i => `<tr><td><strong>${escapeHtml(i.name)}</strong></td><td>Product</td><td>${escapeHtml(i.category || "General")}</td><td>${escapeHtml(i.unit || "PCS")}</td><td>${soldMap[i.id] || 0}</td><td>${i.stock}</td><td class="owner-only">${fmtINR(Number(i.stock || 0) * Number(i.buyPrice || 0))}</td></tr>`).join("")}${filtSvcs.map(sv => `<tr><td><strong>${escapeHtml(sv.name)}</strong></td><td>Service</td><td>${escapeHtml(sv.category || "Services")}</td><td>${escapeHtml(sv.unit || "HR")}</td><td>${soldMap[sv.id] || 0}</td><td>-</td><td class="owner-only">-</td></tr>`).join("") || (!filtItems.length ? `<tr><td colspan="7" class="empty-state">No items matching stock filter.</td></tr>` : "")}</tbody></table>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Item</th><th>Type</th><th>Category</th><th>Unit</th><th>Sold Qty</th><th>Current Stock</th><th>Supplier(s)</th><th>PO # / Bill #</th><th class="owner-only">Stock Value</th><th>Track</th></tr></thead><tbody>${filtItems.map(i => {
+      const tr = getItemPoSupplierTrace(i);
+      const supStr = tr.suppliers.length ? tr.suppliers.map(s => escapeHtml(s)).join(", ") : "-";
+      const poBadges = tr.poList.map(x => `<span class="badge badge-low">${escapeHtml(x.id)}</span>`).join(" ");
+      const purBadges = tr.purList.map(x => `<span class="badge badge-ok">${escapeHtml(x.id)}</span>`).join(" ");
+      const refHtml = [poBadges, purBadges].filter(Boolean).join(" ") || "-";
+      return `<tr><td><strong>${escapeHtml(i.name)}</strong></td><td>Product</td><td>${escapeHtml(i.category || "General")}</td><td>${escapeHtml(i.unit || "PCS")}</td><td>${soldMap[i.id] || 0}</td><td>${i.stock}</td><td style="font-size:11.5px;">${supStr}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${refHtml}</div></td><td class="owner-only">${fmtINR(Number(i.stock || 0) * Number(i.buyPrice || 0))}</td><td><button type="button" class="btn btn-secondary btn-sm" onclick="openItemFullTrackingModal('${escapeAttr(i.id)}')">Track</button></td></tr>`;
+    }).join("")}${filtSvcs.map(sv => `<tr><td><strong>${escapeHtml(sv.name)}</strong></td><td>Service</td><td>${escapeHtml(sv.category || "Services")}</td><td>${escapeHtml(sv.unit || "HR")}</td><td>${soldMap[sv.id] || 0}</td><td>-</td><td>-</td><td>-</td><td class="owner-only">-</td><td>-</td></tr>`).join("") || (!filtItems.length ? `<tr><td colspan="10" class="empty-state">No items matching stock filter.</td></tr>` : "")}</tbody></table>`;
   } else if (activeItemStockReport === "item_serial") {
     const rows = [];
     state.items.forEach(i => (i.serials || []).forEach(sn => rows.push({ item: i.name, serial: sn, source: "Item Master", status: "In Stock" })));
