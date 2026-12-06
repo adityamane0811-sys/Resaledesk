@@ -6607,9 +6607,15 @@ function onSalePaymentModeChange(preservePaid = false) {
 }
 
 
+function isZeroCostChargeItem(entry) {
+  if (!entry) return false;
+  if (entry.kind === "service") return true;
+  const name = String(entry.name || "").toLowerCase();
+  return /\b(transport|freight|porter|courier|delivery\s*charge|packing|forwarding|loading|unloading|hamali)\b/i.test(name);
+}
 function getEffectiveItemBuyCost(entry) {
   if (!entry) return 0;
-  if (entry.kind === "service") return Number(entry.buyPrice || 0);
+  if (isZeroCostChargeItem(entry)) return 0;
   const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(entry.id, entry.name) : null;
   if (lastBuy && Number(lastBuy.rate) > 0) return Number(lastBuy.rate);
   return Number(entry.buyPrice || 0);
@@ -6617,6 +6623,7 @@ function getEffectiveItemBuyCost(entry) {
 function syncItemBuyPricesFromPurchases() {
   if (!state || !Array.isArray(state.items) || !Array.isArray(state.purchases) || !state.purchases.length) return;
   state.items.forEach(it => {
+    if (isZeroCostChargeItem(it)) { it.buyPrice = 0; return; }
     const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(it.id, it.name) : null;
     if (lastBuy && Number(lastBuy.rate) > 0) it.buyPrice = Number(lastBuy.rate);
   });
