@@ -1496,13 +1496,11 @@
             <input type="hidden" id="purchaseSourcePoId" />
             <div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface-alt);padding:8px 12px;border-radius:8px;border:1px solid var(--border);">
               <span style="font-size:12px;color:var(--muted);" id="purchaseSourceLinkBadge">Direct Purchase Bill (or pull pending items against a Sale Order)</span>
-              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                <select id="purchaseLinkPoSelect" style="max-width:210px;padding:4px 8px;font-size:12px;" onchange="onPurchaseLinkPoChange(this.value)" title="Link this Purchase Bill to a Purchase Order"><option value="">-- Link PO (Optional) --</option></select>
-                <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('purchase')">&#128269; Select Pending Sale Order</button>
-              </div>
+              <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('purchase')">&#128269; Select Pending Sale Order</button>
             </div>
             <div class="form-group"><label for="purchaseDocNo">Purchase Bill No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="purchaseDocMode" class="doc-mode-sel" onchange="onDocModeChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="purchaseDocPrefix" class="doc-prefix-inp" value="PUR-" placeholder="Prefix" oninput="onDocPrefixChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')" /><input type="text" id="purchaseDocNo" readonly required /></div></div>
             <div class="form-group"><label for="purchaseSupplier">Supplier Name *</label><input type="text" id="purchaseSupplier" onchange="refreshAllHintsForForm('purchase')" class="party-autocomplete" data-party-kind="supplier" placeholder="Search or type supplier..." autocomplete="off" oninput="autoFillPartyTerms('purchase')" required /></div>
+            <div class="form-group"><label for="purchaseLinkPoSelect">Against Purchase Order (Optional)</label><select id="purchaseLinkPoSelect" onchange="onPurchaseLinkPoChange(this.value)"><option value="">-- Optional / Direct Purchase --</option></select></div>
             <div class="form-group"><label for="purchaseDate">Date</label><input type="date" id="purchaseDate" onchange="updatePurchaseDueDatePreview()" /></div>
             <div class="form-group"><label for="purchasePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="purchasePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updatePurchaseDueDatePreview()" /><div id="purchaseDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
             <div class="form-group"><label for="purchaseMode">Payment Account</label><select id="purchaseMode"></select></div>
@@ -3105,7 +3103,7 @@ function enhancePartyInputWithSearch(inp) {
 }
 
 function initAllSearchableControls() {
-  const skipSelectIds = new Set(["payOutBillSelect", "purchaseLinkPoSelect", "pmOpeningType", "saleLinkPoSelect", "saleLinkSoSelect", "dashPeriod", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
+  const skipSelectIds = new Set(["payOutBillSelect", "pmOpeningType", "saleLinkPoSelect", "saleLinkSoSelect", "dashPeriod", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
   document.querySelectorAll("#appShell select").forEach(sel => {
     if (sel.classList.contains("doc-mode-sel") || skipSelectIds.has(sel.id)) return;
     if (!sel._ssEnhanced) enhanceSelectWithSearch(sel);
@@ -6515,6 +6513,15 @@ function renderSaleSourceLinkSelects() {
 function onSaleLinkPoChange(val) {
   const el = document.getElementById("saleSourcePoId");
   if (el) el.value = val || "";
+  const po = val ? state.purchaseOrders.find(x => x.id === val) : null;
+  if (po && po.sourceSaleOrderId) {
+    const soHid = document.getElementById("saleSourceOrderId");
+    const soSel = document.getElementById("saleLinkSoSelect");
+    if (soHid) soHid.value = po.sourceSaleOrderId;
+    if (soSel) { soSel.value = po.sourceSaleOrderId; syncSearchableSelect(soSel); }
+    const badge = document.getElementById("saleSourceLinkBadge");
+    if (badge) badge.innerHTML = `Linked to PO <strong>${escapeHtml(po.id)}</strong> &rarr; Auto-linked SO <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>`;
+  }
 }
 function onSaleLinkSoChange(val) {
   const el = document.getElementById("saleSourceOrderId");
@@ -6524,13 +6531,23 @@ function renderPurchaseLinkPoSelect() {
   const poSel = document.getElementById("purchaseLinkPoSelect");
   if (poSel) {
     const cur = document.getElementById("purchaseSourcePoId")?.value || "";
-    poSel.innerHTML = `<option value="">-- Link PO (Optional) --</option>` + [...state.purchaseOrders].reverse().map(po => `<option value="${escapeAttr(po.id)}">${escapeHtml(po.id)} (${escapeHtml(po.supplier)})</option>`).join("");
+    poSel.innerHTML = `<option value="">-- Optional / Direct Purchase --</option>` + [...state.purchaseOrders].reverse().map(po => `<option value="${escapeAttr(po.id)}">${escapeHtml(po.id)} — ${escapeHtml(po.supplier)}${po.sourceSaleOrderId ? " (SO: " + escapeHtml(po.sourceSaleOrderId) + ")" : ""}</option>`).join("");
     poSel.value = cur;
+    syncSearchableSelect(poSel);
   }
 }
 function onPurchaseLinkPoChange(val) {
   const el = document.getElementById("purchaseSourcePoId");
   if (el) el.value = val || "";
+  const po = val ? state.purchaseOrders.find(x => x.id === val) : null;
+  const soHid = document.getElementById("purchaseSourceSaleOrderId");
+  const badge = document.getElementById("purchaseSourceLinkBadge");
+  if (po) {
+    if (po.sourceSaleOrderId && soHid) soHid.value = po.sourceSaleOrderId;
+    if (badge) badge.innerHTML = `Linked to PO <strong>${escapeHtml(po.id)}</strong> (${escapeHtml(po.supplier)})${po.sourceSaleOrderId ? ` &rarr; Auto-linked SO <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>` : ""}`;
+  } else if (badge) {
+    badge.textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)";
+  }
 }
 
 function getDocPendingQtyForInvoice(doc, linkField, rateKey) {
