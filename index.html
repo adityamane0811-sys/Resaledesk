@@ -793,7 +793,7 @@
         </div>
       </div>
 
-      <div class="stats-grid" id="dashboardStats"></div>
+      <div id="dashboardStats"></div>
 
       <div class="card" id="dashboardGraphCard">
         <div class="section-head">
@@ -5226,6 +5226,45 @@ function openDashboardDrilldownReport(sec, subKey) {
   else if (sec === "party") selectPartyReport(subKey);
 }
 
+function getDashboardPendingSummary() {
+  const pendQuotes = (state.quotations || []).filter(q => {
+    if (!inDashboardDateRange(q.date)) return false;
+    const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
+    return q.status === "Open" || (p.totalBilled > 0 && p.totalPend > 0);
+  });
+  const pendQuotesVal = pendQuotes.reduce((sum, q) => sum + Number(q.total || 0), 0);
+
+  const pendSos = (state.saleOrders || []).filter(so => {
+    if (!inDashboardDateRange(so.date)) return false;
+    const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
+    return p.totalPend > 0 && so.status !== "Challan Sent";
+  });
+  const pendSosVal = pendSos.reduce((sum, so) => {
+    const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
+    const ratio = p.totalOrd > 0 ? (p.totalPend / p.totalOrd) : 1;
+    return sum + Number(so.total || 0) * ratio;
+  }, 0);
+
+  const pendPos = (state.purchaseOrders || []).filter(po => {
+    if (!inDashboardDateRange(po.date)) return false;
+    return getPoFulfillmentSummary(po).totalPend > 0;
+  });
+  const pendPosVal = pendPos.reduce((sum, po) => {
+    const f = getPoFulfillmentSummary(po);
+    const ratio = f.totalOrd > 0 ? (f.totalPend / f.totalOrd) : 1;
+    return sum + Number(po.total || 0) * ratio;
+  }, 0);
+
+  return {
+    pendQuotesCount: pendQuotes.length,
+    pendQuotesVal: Number(pendQuotesVal.toFixed(2)),
+    pendSosCount: pendSos.length,
+    pendSosVal: Number(pendSosVal.toFixed(2)),
+    pendPosCount: pendPos.length,
+    pendPosVal: Number(pendPosVal.toFixed(2))
+  };
+}
+
 function exportDashboardCsv() {
   const filtSales = state.sales.filter(s => inDashboardDateRange(s.date));
   const filtPurs = state.purchases.filter(p => inDashboardDateRange(p.date));
@@ -5238,9 +5277,13 @@ function exportDashboardCsv() {
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
   const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
   const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
+  const pend = getDashboardPendingSummary();
   downloadRowsAsCsv([
     ["Metric", "Amount"], ["Total Sale", totalSales], ["Total Purchase", totalPurchases], ["Cash in Hand", cashHand],
-    ["Bank Balance", bankTotal], ["Net Profit", netProfit], ["To Receive (Balances Due)", totalBalanceDue], ["To Pay (Supplier Payables)", totalPayableDue]
+    ["Bank Balance", bankTotal], ["Net Profit", netProfit], ["To Receive (Balances Due)", totalBalanceDue], ["To Pay (Supplier Payables)", totalPayableDue],
+    ["Pending Quotations (" + pend.pendQuotesCount + ")", pend.pendQuotesVal],
+    ["Pending Sale Orders (" + pend.pendSosCount + ")", pend.pendSosVal],
+    ["Pending Purchase Orders (" + pend.pendPosCount + ")", pend.pendPosVal]
   ], "dashboard_summary");
 }
 
@@ -5262,36 +5305,62 @@ function renderDashboard() {
   const custDueCnt = custBalances.filter(p => p.due > 0.005).length;
   const supDueCnt = supBalances.filter(s => s.due > 0.005).length;
 
+  const pend = getDashboardPendingSummary();
   document.getElementById("dashboardStats").innerHTML = `
-    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','sale_report')" title="Click for full Sale Report">
-      <div class="stat-label">Total Sale</div>
-      <div class="stat-value" style="color:var(--primary);">${fmtINR(totalSales)}</div>
-      <div class="stat-note">${filtSales.length} bill(s) &bull; Click for full report &rarr;</div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px;">Purchase &amp; Cash Overview</div>
+      <div class="stats-grid">
+        <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','purchase_report')" title="Click for full Purchase Report">
+          <div class="stat-label">Total Purchase</div>
+          <div class="stat-value">${fmtINR(totalPurchases)}</div>
+          <div class="stat-note">${filtPurs.length} bill(s) &bull; Click for full report &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="switchView('purchase');switchPurchaseSubtab('orders')" title="Click to open Purchase Orders">
+          <div class="stat-label">Pending Purchase Orders</div>
+          <div class="stat-value" style="color:var(--warning);">${fmtINR(pend.pendPosVal)}</div>
+          <div class="stat-note">${pend.pendPosCount} pending PO(s) &bull; Click to view &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','supplier_payables')" title="Click for Payable Report">
+          <div class="stat-label">To Pay (Supplier Payables)</div>
+          <div class="stat-value" style="color:var(--danger);">${fmtINR(totalPayableDue)}</div>
+          <div class="stat-note">${supDueCnt} supplier(s) due &bull; Click for report &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','cash_flow')" title="Click for Cash Flow Report">
+          <div class="stat-label">Cash &amp; Bank</div>
+          <div class="stat-value">${fmtINR(cashHand + bankTotal)}</div>
+          <div class="stat-note">Cash: ${formatPlainINR(cashHand)} &bull; Bank: ${formatPlainINR(bankTotal)} &rarr;</div>
+        </div>
+      </div>
     </div>
-    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','purchase_report')" title="Click for full Purchase Report">
-      <div class="stat-label">Total Purchase</div>
-      <div class="stat-value">${fmtINR(totalPurchases)}</div>
-      <div class="stat-note">${filtPurs.length} bill(s) &bull; Click for full report &rarr;</div>
-    </div>
-    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','cash_flow')" title="Click for Cash Flow Report">
-      <div class="stat-label">Cash &amp; Bank</div>
-      <div class="stat-value">${fmtINR(cashHand + bankTotal)}</div>
-      <div class="stat-note">Cash: ${formatPlainINR(cashHand)} &bull; Bank: ${formatPlainINR(bankTotal)} &rarr;</div>
-    </div>
-    <div class="stat-card stat-card-clickable owner-only" onclick="openDashboardDrilldownReport('transaction','pnl')" title="Click for Profit &amp; Loss Report">
-      <div class="stat-label">Net Profit (${marginPct}%)</div>
-      <div class="stat-value" style="color:${netProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(netProfit)}</div>
-      <div class="stat-note">Gross ${formatPlainINR(grossProfit)} &minus; Exp ${formatPlainINR(totalExpenses)} &rarr;</div>
-    </div>
-    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','customer_receivables')" title="Click for Receivables / Sale Aging Report">
-      <div class="stat-label">To Receive (Balances Due)</div>
-      <div class="stat-value" style="color:var(--success);">${fmtINR(totalBalanceDue)}</div>
-      <div class="stat-note">${custDueCnt} customer(s) due &bull; Click for report &rarr;</div>
-    </div>
-    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','supplier_payables')" title="Click for Payable Report">
-      <div class="stat-label">To Pay (Supplier Payables)</div>
-      <div class="stat-value" style="color:var(--danger);">${fmtINR(totalPayableDue)}</div>
-      <div class="stat-note">${supDueCnt} supplier(s) due &bull; Click for report &rarr;</div>
+    <div style="margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:8px;">Sale Overview</div>
+      <div class="stats-grid">
+        <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','sale_report')" title="Click for full Sale Report">
+          <div class="stat-label">Total Sale</div>
+          <div class="stat-value" style="color:var(--primary);">${fmtINR(totalSales)}</div>
+          <div class="stat-note">${filtSales.length} bill(s) &bull; Click for full report &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="openSaleSubtab('quotation')" title="Click to open Quotations">
+          <div class="stat-label">Pending Quotations</div>
+          <div class="stat-value">${fmtINR(pend.pendQuotesVal)}</div>
+          <div class="stat-note">${pend.pendQuotesCount} open quotation(s) &bull; Click to view &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="openSaleSubtab('order')" title="Click to open Sale Orders">
+          <div class="stat-label">Pending Sale Orders</div>
+          <div class="stat-value" style="color:var(--warning);">${fmtINR(pend.pendSosVal)}</div>
+          <div class="stat-note">${pend.pendSosCount} pending SO(s) &bull; Click to view &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','customer_receivables')" title="Click for Receivable Report">
+          <div class="stat-label">To Receive (Balances Due)</div>
+          <div class="stat-value" style="color:var(--success);">${fmtINR(totalBalanceDue)}</div>
+          <div class="stat-note">${custDueCnt} customer(s) due &bull; Click for report &rarr;</div>
+        </div>
+        <div class="stat-card stat-card-clickable owner-only" onclick="openDashboardDrilldownReport('transaction','pnl')" title="Click for Profit &amp; Loss Report">
+          <div class="stat-label">Net Profit (${marginPct}%)</div>
+          <div class="stat-value" style="color:${netProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(netProfit)}</div>
+          <div class="stat-note">Gross ${formatPlainINR(grossProfit)} &minus; Exp ${formatPlainINR(totalExpenses)} &rarr;</div>
+        </div>
+      </div>
     </div>
   `;
 
