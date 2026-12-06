@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -293,7 +294,9 @@
   .subpanel.active { display: block; }
 
   .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow); transition: border-color .15s, transform .15s, box-shadow .15s; }
+  .stat-card-clickable { cursor: pointer; }
+  .stat-card-clickable:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37,99,235,.12); }
   .stat-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
   .stat-value { font-size: 22px; font-weight: 700; margin-top: 4px; }
   .stat-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
@@ -766,6 +769,28 @@
           <button class="btn btn-secondary" onclick="exportDashboardCsv()">Download CSV</button>
           <button class="btn btn-secondary" onclick="printBlock('view-dashboard')">Download PDF</button>
           <button class="btn btn-secondary" onclick="switchView('reports')">Open Reports</button>
+        </div>
+      </div>
+
+      <div class="card" style="padding:10px 14px;margin-bottom:12px;">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <label for="dashPeriod" style="font-size:12px;font-weight:700;">Time Period:</label>
+            <select id="dashPeriod" style="max-width:175px;" onchange="onDashboardPeriodChange()">
+              <option value="all">All Time</option>
+              <option value="today">Today</option>
+              <option value="this_week">This Week</option>
+              <option value="this_month">This Month</option>
+              <option value="this_quarter">This Quarter</option>
+              <option value="fy">This Financial Year</option>
+              <option value="custom">Custom Range</option>
+            </select>
+            <label for="dashFromDate" style="font-size:12px;color:var(--muted);">From:</label>
+            <input type="date" id="dashFromDate" style="max-width:145px;" onchange="onDashboardCustomDateChange()" />
+            <label for="dashToDate" style="font-size:12px;color:var(--muted);">To:</label>
+            <input type="date" id="dashToDate" style="max-width:145px;" onchange="onDashboardCustomDateChange()" />
+          </div>
+          <div id="dashErpPipelineStrip" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"></div>
         </div>
       </div>
 
@@ -3064,7 +3089,7 @@ function enhancePartyInputWithSearch(inp) {
 }
 
 function initAllSearchableControls() {
-  const skipSelectIds = new Set(["payOutBillSelect", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
+  const skipSelectIds = new Set(["payOutBillSelect", "dashPeriod", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
   document.querySelectorAll("#appShell select").forEach(sel => {
     if (sel.classList.contains("doc-mode-sel") || skipSelectIds.has(sel.id)) return;
     if (!sel._ssEnhanced) enhanceSelectWithSearch(sel);
@@ -5100,36 +5125,134 @@ function exportDashboardGraphCsv() {
   downloadRowsAsCsv([["Category", "Value"], ...data.rows.map(r => [r.label, r.value])], "dashboard_graph_" + document.getElementById("dashGraphCategory").value);
 }
 
+function onDashboardPeriodChange() {
+  const p = document.getElementById("dashPeriod")?.value || "all";
+  const fromEl = document.getElementById("dashFromDate");
+  const toEl = document.getElementById("dashToDate");
+  if (!fromEl || !toEl) return;
+  const now = new Date(), toStr = TODAY;
+  if (p === "all") { fromEl.value = ""; toEl.value = ""; }
+  else if (p === "today") { fromEl.value = toStr; toEl.value = toStr; }
+  else if (p === "this_week") { const d = new Date(now); d.setDate(now.getDate() - now.getDay()); fromEl.value = d.toISOString().slice(0, 10); toEl.value = toStr; }
+  else if (p === "this_month") { fromEl.value = toStr.slice(0, 8) + "01"; toEl.value = toStr; }
+  else if (p === "this_quarter") { const qStartMonth = Math.floor(now.getMonth() / 3) * 3; fromEl.value = new Date(now.getFullYear(), qStartMonth, 1).toISOString().slice(0, 10); toEl.value = toStr; }
+  else if (p === "fy") { const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1; fromEl.value = `${fyStartYear}-04-01`; toEl.value = `${fyStartYear + 1}-03-31`; }
+  renderDashboard();
+}
+
+function onDashboardCustomDateChange() {
+  const sel = document.getElementById("dashPeriod");
+  if (sel) sel.value = "custom";
+  renderDashboard();
+}
+
+function inDashboardDateRange(dateStr) {
+  const from = document.getElementById("dashFromDate")?.value || "";
+  const to = document.getElementById("dashToDate")?.value || "";
+  if (!dateStr) return true;
+  if (from && dateStr < from) return false;
+  if (to && dateStr > to) return false;
+  return true;
+}
+
+function openDashboardDrilldownReport(sec, subKey) {
+  const dashP = document.getElementById("dashPeriod")?.value || "all";
+  const dashFrom = document.getElementById("dashFromDate")?.value || "";
+  const dashTo = document.getElementById("dashToDate")?.value || "";
+  const rptP = document.getElementById("rptPeriod");
+  const rptFrom = document.getElementById("rptFromDate");
+  const rptTo = document.getElementById("rptToDate");
+  if (rptP) rptP.value = dashP;
+  if (rptFrom) rptFrom.value = dashFrom;
+  if (rptTo) rptTo.value = dashTo;
+  switchView("reports");
+  switchReportSubsection(sec);
+  if (sec === "transaction") selectTxReport(subKey);
+  else if (sec === "party") selectPartyReport(subKey);
+}
+
 function exportDashboardCsv() {
-  const todaysSales = state.sales.filter(s => s.date === TODAY).reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const grossProfit = state.sales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
-  const totalExpenses = state.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const filtSales = state.sales.filter(s => inDashboardDateRange(s.date));
+  const filtPurs = state.purchases.filter(p => inDashboardDateRange(p.date));
+  const filtExp = state.expenses.filter(e => inDashboardDateRange(e.date));
+  const totalSales = filtSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const totalPurchases = filtPurs.reduce((sum, p) => sum + Number(p.total || 0), 0);
+  const grossProfit = filtSales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+  const totalExpenses = filtExp.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const netProfit = grossProfit - totalExpenses;
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
   const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
   const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
   downloadRowsAsCsv([
-    ["Metric", "Amount"], ["Today's Sales", todaysSales], ["Cash in Hand", cashHand],
+    ["Metric", "Amount"], ["Total Sale", totalSales], ["Total Purchase", totalPurchases], ["Cash in Hand", cashHand],
     ["Bank Balance", bankTotal], ["Net Profit", netProfit], ["To Receive (Balances Due)", totalBalanceDue], ["To Pay (Supplier Payables)", totalPayableDue]
   ], "dashboard_summary");
 }
 
 function renderDashboard() {
-  const todaysSales = state.sales.filter(s => s.date === TODAY).reduce((sum, s) => sum + Number(s.total || 0), 0);
-  const grossProfit = state.sales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
-  const totalExpenses = state.expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const filtSales = state.sales.filter(s => inDashboardDateRange(s.date));
+  const filtPurs = state.purchases.filter(p => inDashboardDateRange(p.date));
+  const filtExp = state.expenses.filter(e => inDashboardDateRange(e.date));
+  const totalSales = filtSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
+  const totalPurchases = filtPurs.reduce((sum, p) => sum + Number(p.total || 0), 0);
+  const grossProfit = filtSales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+  const totalExpenses = filtExp.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const netProfit = grossProfit - totalExpenses;
+  const marginPct = totalSales > 0 ? ((netProfit / totalSales) * 100).toFixed(1) : "0.0";
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
-  const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
-  const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
+  const custBalances = computePartyBalances();
+  const supBalances = computeSupplierBalances();
+  const totalBalanceDue = custBalances.reduce((sum, p) => sum + Math.max(0, p.due), 0);
+  const totalPayableDue = supBalances.reduce((sum, s) => sum + Math.max(0, s.due), 0);
+  const custDueCnt = custBalances.filter(p => p.due > 0.005).length;
+  const supDueCnt = supBalances.filter(s => s.due > 0.005).length;
 
   document.getElementById("dashboardStats").innerHTML = `
-    <div class="stat-card"><div class="stat-label">Today's Sales</div><div class="stat-value">${fmtINR(todaysSales)}</div><div class="stat-note">${state.sales.filter(s => s.date === TODAY).length} bill(s) today</div></div>
-    <div class="stat-card"><div class="stat-label">Cash &amp; Bank</div><div class="stat-value">${fmtINR(cashHand + bankTotal)}</div><div class="stat-note">Cash: ${formatPlainINR(cashHand)} &bull; Bank: ${formatPlainINR(bankTotal)}</div></div>
-    <div class="stat-card owner-only"><div class="stat-label">Net Profit</div><div class="stat-value" style="color:${netProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(netProfit)}</div><div class="stat-note">Gross ${formatPlainINR(grossProfit)} &minus; Exp ${formatPlainINR(totalExpenses)}</div></div>
-    <div class="stat-card"><div class="stat-label">To Receive (Balances Due)</div><div class="stat-value" style="color:var(--success);">${fmtINR(totalBalanceDue)}</div><div class="stat-note">Customer balance due</div></div>
-    <div class="stat-card"><div class="stat-label">To Pay (Supplier Payables)</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totalPayableDue)}</div><div class="stat-note">Supplier payable due</div></div>
+    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','sale_report')" title="Click for full Sale Report">
+      <div class="stat-label">Total Sale</div>
+      <div class="stat-value" style="color:var(--primary);">${fmtINR(totalSales)}</div>
+      <div class="stat-note">${filtSales.length} bill(s) &bull; Click for full report &rarr;</div>
+    </div>
+    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','purchase_report')" title="Click for full Purchase Report">
+      <div class="stat-label">Total Purchase</div>
+      <div class="stat-value">${fmtINR(totalPurchases)}</div>
+      <div class="stat-note">${filtPurs.length} bill(s) &bull; Click for full report &rarr;</div>
+    </div>
+    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','cash_flow')" title="Click for Cash Flow Report">
+      <div class="stat-label">Cash &amp; Bank</div>
+      <div class="stat-value">${fmtINR(cashHand + bankTotal)}</div>
+      <div class="stat-note">Cash: ${formatPlainINR(cashHand)} &bull; Bank: ${formatPlainINR(bankTotal)} &rarr;</div>
+    </div>
+    <div class="stat-card stat-card-clickable owner-only" onclick="openDashboardDrilldownReport('transaction','pnl')" title="Click for Profit &amp; Loss Report">
+      <div class="stat-label">Net Profit (${marginPct}%)</div>
+      <div class="stat-value" style="color:${netProfit >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(netProfit)}</div>
+      <div class="stat-note">Gross ${formatPlainINR(grossProfit)} &minus; Exp ${formatPlainINR(totalExpenses)} &rarr;</div>
+    </div>
+    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('transaction','sale_aging')" title="Click for Receivables / Sale Aging Report">
+      <div class="stat-label">To Receive (Balances Due)</div>
+      <div class="stat-value" style="color:var(--success);">${fmtINR(totalBalanceDue)}</div>
+      <div class="stat-note">${custDueCnt} customer(s) due &bull; Click for report &rarr;</div>
+    </div>
+    <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','supplier_payables')" title="Click for Payable Report">
+      <div class="stat-label">To Pay (Supplier Payables)</div>
+      <div class="stat-value" style="color:var(--danger);">${fmtINR(totalPayableDue)}</div>
+      <div class="stat-note">${supDueCnt} supplier(s) due &bull; Click for report &rarr;</div>
+    </div>
   `;
+
+  const pipeEl = document.getElementById("dashErpPipelineStrip");
+  if (pipeEl) {
+    const openQuotes = state.quotations.filter(q => q.status === "Open").length;
+    const openSos = state.saleOrders.filter(so => !["Invoiced", "Challan Sent"].includes(so.status)).length;
+    const openPos = state.purchaseOrders.filter(po => { const s = getPoFulfillmentSummary(po); return s.computedStatus !== "Received"; }).length;
+    const lowCnt = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0)).length;
+    pipeEl.innerHTML = `
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openSaleSubtab('quotation')">Open Quotes: <strong>${openQuotes}</strong></button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openSaleSubtab('order')">Pending SOs: <strong>${openSos}</strong></button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('purchase');switchPurchaseSubtab('orders')">Pending POs: <strong>${openPos}</strong></button>
+      <button type="button" class="btn btn-secondary btn-sm" style="${lowCnt > 0 ? "border-color:var(--danger);color:var(--danger);" : ""}" onclick="switchView('items')">Low Stock: <strong>${lowCnt}</strong></button>
+    `;
+  }
 
   renderDashboardGraph();
   renderDeadStockAndPriorityQueue();
