@@ -1099,6 +1099,7 @@
           <input type="hidden" id="saleSourceQuoteId" />
           <input type="hidden" id="saleSourceOrderId" />
           <input type="hidden" id="saleSourceChallanId" />
+          <input type="hidden" id="saleSourcePoId" />
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface-alt);padding:8px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:12px;">
             <span style="font-size:12px;color:var(--muted);" id="saleSourceLinkBadge">Direct Sale Invoice (or pull pending items from a Sale Order / Quotation)</span>
             <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('sale')">&#128269; Select Pending Sale Order / Quote</button>
@@ -2617,7 +2618,7 @@
   <div class="modal">
     <div style="display:flex;justify-content:space-between;align-items:center;">
       <div style="font-weight:700;font-size:16px;" id="modalTitle">Receipt</div>
-      <button class="btn btn-secondary btn-sm" id="closeModalBtn">Close</button>
+      <div style="display:flex;gap:6px;align-items:center;"><button type="button" class="btn btn-secondary btn-sm" onclick="closeModalToBack()">&larr; Back</button><button type="button" class="btn btn-secondary btn-sm" onclick="closeModalToHome()">&#8962; Home</button><button class="btn btn-secondary btn-sm" id="closeModalBtn">Close &times;</button></div>
     </div>
     <div id="modalBody"></div>
   </div>
@@ -4809,13 +4810,55 @@ function turnOffPinLock() {
   });
 }
 
-function switchView(viewName) {
+let viewNavHistory = ["dashboard"];
+function switchView(viewName, skipHistory = false) {
   if (viewName !== "reports") resetLinkedUnbilledFilter();
+  if (!skipHistory && currentActiveView && currentActiveView !== viewName) {
+    viewNavHistory.push(currentActiveView);
+    if (viewNavHistory.length > 25) viewNavHistory.shift();
+  }
   currentActiveView = viewName;
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + viewName);
   if (el) el.classList.add("active");
   renderAll();
+}
+function goBackView() {
+  const prev = viewNavHistory.length ? viewNavHistory.pop() : "dashboard";
+  switchView(prev || "dashboard", true);
+}
+function goHomeView() {
+  viewNavHistory = ["dashboard"];
+  switchView("dashboard", true);
+}
+function closeCurrentWindow() {
+  if (modalBackdrop && modalBackdrop.classList.contains("open")) {
+    modalBackdrop.classList.remove("open");
+    return;
+  }
+  if (currentActiveView !== "dashboard") goBackView();
+}
+function closeModalToBack() {
+  if (modalBackdrop) modalBackdrop.classList.remove("open");
+}
+function closeModalToHome() {
+  if (modalBackdrop) modalBackdrop.classList.remove("open");
+  goHomeView();
+}
+function injectWindowNavControls() {
+  document.querySelectorAll(".view .page-header").forEach(hdr => {
+    if (hdr.querySelector(".win-nav-bar")) return;
+    const navBar = document.createElement("div");
+    navBar.className = "win-nav-bar";
+    navBar.style.cssText = "display:inline-flex;gap:5px;align-items:center;";
+    navBar.innerHTML = `<button type="button" class="btn btn-secondary btn-sm" onclick="goBackView()" title="Go Back">&larr; Back</button><button type="button" class="btn btn-secondary btn-sm" onclick="goHomeView()" title="Dashboard Home">&#8962; Home</button><button type="button" class="btn btn-secondary btn-sm" onclick="closeCurrentWindow()" title="Close Window">Close &times;</button>`;
+    const children = [...hdr.children];
+    if (children.length >= 2) {
+      children[children.length - 1].appendChild(navBar);
+    } else {
+      hdr.appendChild(navBar);
+    }
+  });
 }
 
 function switchSaleSubtab(tab) {
@@ -6589,7 +6632,7 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
   if (editId) {
     const oldBill = state.sales.find(b => b.id === editId);
     if (oldBill) {
-      oldLinks = { sourceQuoteId: oldBill.sourceQuoteId || "", sourceOrderId: oldBill.sourceOrderId || "", sourceChallanId: oldBill.sourceChallanId || "" };
+      oldLinks = { sourceQuoteId: oldBill.sourceQuoteId || "", sourceOrderId: oldBill.sourceOrderId || "", sourceChallanId: oldBill.sourceChallanId || "", sourcePoId: oldBill.sourcePoId || "" };
       (oldBill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) + Number(ln.qty || 0); } });
       syncSerialsOnSale(oldBill.serials, false);
     }
@@ -6614,8 +6657,8 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
   const sTermsDays = Math.max(0, parseInt(document.getElementById("salePaymentTermsDays").value, 10) || 0);
   const srcQtS = (document.getElementById('saleSourceQuoteId') && document.getElementById('saleSourceQuoteId').value) || '';
   const srcSoS = (document.getElementById('saleSourceOrderId') && document.getElementById('saleSourceOrderId').value) || '';
-  const srcDcS = (document.getElementById('saleSourceChallanId') && document.getElementById('saleSourceChallanId').value) || '';
-  if (!editId) oldLinks = { sourceQuoteId: srcQtS, sourceOrderId: srcSoS, sourceChallanId: srcDcS };
+  const srcDcS = (document.getElementById('saleSourceChallanId') && document.getElementById('saleSourceChallanId').value) || ''; const srcPoS = (document.getElementById('saleSourcePoId') && document.getElementById('saleSourcePoId').value) || '';
+  if (!editId) oldLinks = { sourceQuoteId: srcQtS, sourceOrderId: srcSoS, sourceChallanId: srcDcS, sourcePoId: srcPoS };
   const bill = { id: docNo, ...oldLinks, date: sDateVal, paymentTermsDays: sTermsDays, dueDate: getEffectiveDueDate(sDateVal, sTermsDays), splitCash, splitBankId, splitBankAmt, shipping, roundOff, ...readShipTo("saleShip"), transportName: document.getElementById("saleTransport").value.trim(), vehicleNo: document.getElementById("saleVehicle").value.trim(), terms: document.getElementById("saleTerms").value.trim(), stdTerms: document.getElementById("saleStdTerms").value.trim(), customer: document.getElementById("saleCustomer").value.trim() || "Walk-in Customer", phone: document.getElementById("salePhone").value.trim(), mode: payModeVal, taxMode, serials, lines, discTotal, taxableTotal, gstTotal, total, profit, paid, due };
   if (editId) { const idx = state.sales.findIndex(b => b.id === editId); if (idx !== -1) state.sales[idx] = bill; logActivity("Updated Invoice", bill.id); showToast("Sale invoice updated: " + bill.id); }
   else { state.sales.push(bill); logActivity("Created Invoice", `${bill.id} (${bill.customer})`); showToast("Sale invoice saved: " + bill.id); }
@@ -6635,7 +6678,7 @@ function startEditSale(billId) {
   updateSalePaidAmountVisibility(); recalcSaleSummary(); openSaleSubtab("invoice"); initAllSearchableControls();
 }
 
-function resetSaleForm() { document.getElementById("editSaleId").value = ""; ["saleSourceQuoteId","saleSourceOrderId","saleSourceChallanId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("saleSourceLinkBadge")) document.getElementById("saleSourceLinkBadge").textContent = "Direct Sale Invoice (or pull pending items from a Sale Order / Quotation)"; resetDocNoField("saleDocNo", "saleDocMode", "BILL-", "sales"); fillShipTo("saleShip", null); document.getElementById("saleCustomer").value = ""; document.getElementById("salePhone").value = ""; document.getElementById("saleSerials").value = ""; document.getElementById("saleShipping").value = 0; document.getElementById("salePaidAmount").value = 0; if (document.getElementById("saleSplitPaymentBox")) document.getElementById("saleSplitPaymentBox").style.display = "none"; document.getElementById("salePaymentTermsDays").value = 0; updateSaleDueDatePreview(); document.getElementById("saleInvoiceFormTitle").textContent = "Create Sale Invoice"; document.getElementById("saveSaleBtn").textContent = "Save & Generate Bill"; saleLinesContainer.innerHTML = ""; addSaleRow(); recalcSaleSummary(); initAllSearchableControls(); }
+function resetSaleForm() { document.getElementById("editSaleId").value = ""; ["saleSourceQuoteId","saleSourceOrderId","saleSourceChallanId","saleSourcePoId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("saleSourceLinkBadge")) document.getElementById("saleSourceLinkBadge").textContent = "Direct Sale Invoice (or pull pending items from a Sale Order / Quotation)"; resetDocNoField("saleDocNo", "saleDocMode", "BILL-", "sales"); fillShipTo("saleShip", null); document.getElementById("saleCustomer").value = ""; document.getElementById("salePhone").value = ""; document.getElementById("saleSerials").value = ""; document.getElementById("saleShipping").value = 0; document.getElementById("salePaidAmount").value = 0; if (document.getElementById("saleSplitPaymentBox")) document.getElementById("saleSplitPaymentBox").style.display = "none"; document.getElementById("salePaymentTermsDays").value = 0; updateSaleDueDatePreview(); document.getElementById("saleInvoiceFormTitle").textContent = "Create Sale Invoice"; document.getElementById("saveSaleBtn").textContent = "Save & Generate Bill"; saleLinesContainer.innerHTML = ""; addSaleRow(); recalcSaleSummary(); initAllSearchableControls(); }
 
 function deleteSale(billId) {
   const bill = state.sales.find(b => b.id === billId); if (!bill) return;
@@ -7699,6 +7742,53 @@ function exportSinglePoPdf(id) {
   }));
 }
 
+
+function getPoPendingToInvoiceLines(po) {
+  const poLines = getDocLinesNormalized(po, "buyPrice");
+  const billedMap = {};
+  state.sales.filter(b => b.sourcePoId === po.id || (po.sourceSaleOrderId && b.sourceOrderId === po.sourceSaleOrderId)).forEach(b => {
+    getDocLinesNormalized(b, "sellPrice").forEach(l => {
+      const k = (l.itemId || l.name || "").toLowerCase();
+      billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+    });
+  });
+  const linkedSo = po.sourceSaleOrderId ? state.saleOrders.find(s => s.id === po.sourceSaleOrderId) : null;
+  const pendingLines = [];
+  poLines.forEach(l => {
+    const k = (l.itemId || l.name || "").toLowerCase();
+    const rem = Math.max(0, Number(l.qty || 0) - Number(billedMap[k] || 0));
+    if (rem > 0) {
+      const inv = l.itemId ? state.items.find(i => i.id === l.itemId) : null;
+      const soLine = linkedSo ? getDocLinesNormalized(linkedSo, "rate").find(sl => (sl.itemId || sl.name || "").toLowerCase() === k) : null;
+      const sellRate = soLine ? Number(soLine.rate || 0) : (inv ? Number(inv.sellPrice || 0) : Number(l.rate || 0));
+      pendingLines.push({ kind: inv ? "product" : "service", itemId: l.itemId, name: l.name, qty: rem, sellPrice: sellRate, rate: sellRate, gstRate: inv ? Number(inv.gstRate || 0) : Number(l.gstRate || 0) });
+    }
+  });
+  return { pendingLines, linkedSo, pendingQty: pendingLines.reduce((s, l) => s + Number(l.qty || 0), 0) };
+}
+
+function invoicePendingFromPo(poId) {
+  const po = state.purchaseOrders.find(p => p.id === poId);
+  if (!po) return;
+  const { pendingLines, linkedSo } = getPoPendingToInvoiceLines(po);
+  if (!pendingLines.length) { showToast("All items in this PO are already invoiced"); return; }
+  resetSaleForm();
+  document.getElementById("saleSourcePoId").value = po.id;
+  document.getElementById("saleSourceOrderId").value = po.sourceSaleOrderId || "";
+  if (linkedSo) {
+    document.getElementById("saleCustomer").value = linkedSo.customer || "";
+    if (linkedSo.phone) document.getElementById("salePhone").value = linkedSo.phone;
+  }
+  saleLinesContainer.innerHTML = "";
+  pendingLines.forEach(l => addSaleRow(l));
+  recalcSaleSummary();
+  const badge = document.getElementById("saleSourceLinkBadge");
+  if (badge) badge.innerHTML = `Invoicing Pending Items from PO <strong>${escapeHtml(po.id)}</strong>${linkedSo ? " (" + escapeHtml(linkedSo.customer) + ")" : ""} — edit qty or remove rows as needed`;
+  openSaleSubtab("invoice");
+  initAllSearchableControls();
+  showToast(`Loaded ${pendingLines.length} pending item(s) from ${po.id}`);
+}
+
 function renderPoTable() {
   const tbody = document.getElementById("poTableBody");
   const q = (document.getElementById("poListSearch") && document.getElementById("poListSearch").value || "").trim();
@@ -7750,7 +7840,7 @@ function renderPoTable() {
         <button class="btn btn-secondary btn-sm" onclick="clonePo('${escapeAttr(po.id)}')">Clone</button>
         <button class="btn btn-secondary btn-sm" onclick="startEditPo('${escapeAttr(po.id)}')">Edit</button>
         ${po.status === "Draft" ? `<button class="btn btn-secondary btn-sm" onclick="markPoSent('${escapeAttr(po.id)}')">Mark Sent</button>` : ""}
-        ${totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${escapeAttr(po.id)}')">Receive</button>` : ""}
+        ${totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${escapeAttr(po.id)}')">Receive</button>` : ""}${(() => { const invP = getPoPendingToInvoiceLines(po); return invP.pendingQty > 0 ? `<button class="btn btn-primary btn-sm" onclick="invoicePendingFromPo('${escapeAttr(po.id)}')">To Invoice (${invP.pendingQty})</button>` : ""; })()}
         <button class="btn btn-danger btn-sm owner-only" onclick="deletePo('${escapeAttr(po.id)}')">Delete</button>
       </td>
     </tr>`;
@@ -8849,6 +8939,54 @@ function getPendingItemsForTarget(targetForm) {
         results.push({ docType: "Quotation", id: qt.id, date: qt.date, party: qt.customer, phone: qt.phone || "", pendingLines });
       }
     });
+    state.challans.forEach(dc => {
+      const dcLines = getDocLinesNormalized(dc, "rate");
+      const billedMap = {};
+      state.sales.filter(b => b.sourceChallanId === dc.id).forEach(b => {
+        getDocLinesNormalized(b, "sellPrice").forEach(l => {
+          const k = (l.itemId || l.name || "").toLowerCase();
+          billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+        });
+      });
+      const pendingLines = [];
+      dcLines.forEach(l => {
+        const k = (l.itemId || l.name || "").toLowerCase();
+        const rem = Math.max(0, Number(l.qty || 0) - Number(billedMap[k] || 0));
+        if (rem > 0) {
+          const inv = l.itemId ? state.items.find(i => i.id === l.itemId) : null;
+          pendingLines.push({ kind: inv ? "product" : "service", itemId: l.itemId, name: l.name, qty: rem, sellPrice: l.rate, rate: l.rate, gstRate: inv ? Number(inv.gstRate || 0) : 0 });
+        }
+      });
+      if (pendingLines.length) {
+        results.push({ docType: "Delivery Challan", id: dc.id, sourceOrderId: dc.sourceOrderId || "", sourceQuoteId: dc.sourceQuoteId || "", date: dc.date, party: dc.customer, phone: dc.phone || "", pendingLines });
+      }
+    });
+    state.purchaseOrders.forEach(po => {
+      const poLines = getDocLinesNormalized(po, "buyPrice");
+      const billedMap = {};
+      state.sales.filter(b => b.sourcePoId === po.id || (po.sourceSaleOrderId && b.sourceOrderId === po.sourceSaleOrderId)).forEach(b => {
+        getDocLinesNormalized(b, "sellPrice").forEach(l => {
+          const k = (l.itemId || l.name || "").toLowerCase();
+          billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+        });
+      });
+      const linkedSo = po.sourceSaleOrderId ? state.saleOrders.find(s => s.id === po.sourceSaleOrderId) : null;
+      const partyName = linkedSo ? linkedSo.customer : po.supplier;
+      const pendingLines = [];
+      poLines.forEach(l => {
+        const k = (l.itemId || l.name || "").toLowerCase();
+        const rem = Math.max(0, Number(l.qty || 0) - Number(billedMap[k] || 0));
+        if (rem > 0) {
+          const inv = l.itemId ? state.items.find(i => i.id === l.itemId) : null;
+          const soLine = linkedSo ? getDocLinesNormalized(linkedSo, "rate").find(sl => (sl.itemId || sl.name || "").toLowerCase() === k) : null;
+          const sellRate = soLine ? Number(soLine.rate || 0) : (inv ? Number(inv.sellPrice || 0) : Number(l.rate || 0));
+          pendingLines.push({ kind: inv ? "product" : "service", itemId: l.itemId, name: l.name, qty: rem, sellPrice: sellRate, rate: sellRate, gstRate: inv ? Number(inv.gstRate || 0) : Number(l.gstRate || 0) });
+        }
+      });
+      if (pendingLines.length) {
+        results.push({ docType: "Purchase Order", id: po.id, sourceOrderId: po.sourceSaleOrderId || "", date: po.date, party: partyName, phone: linkedSo ? (linkedSo.phone || "") : "", pendingLines });
+      }
+    });
   }
   return results;
 }
@@ -8953,14 +9091,24 @@ function applySelectedPendingOrder() {
     const badge = document.getElementById("soSourceLinkBadge");
     if (badge) badge.innerHTML = `Linked to Quotation <strong>${escapeHtml(sel.id)}</strong> (${escapeHtml(sel.party)}) — remove unwanted rows if needed`;
   } else if (targetForm === "sale") {
+    document.getElementById("saleSourceOrderId").value = "";
+    document.getElementById("saleSourceQuoteId").value = "";
+    document.getElementById("saleSourceChallanId").value = "";
+    document.getElementById("saleSourcePoId").value = "";
     if (sel.docType === "Sale Order") {
       document.getElementById("saleSourceOrderId").value = sel.id;
       document.getElementById("saleSourceQuoteId").value = sel.sourceQuoteId || "";
+    } else if (sel.docType === "Delivery Challan") {
+      document.getElementById("saleSourceChallanId").value = sel.id;
+      document.getElementById("saleSourceOrderId").value = sel.sourceOrderId || "";
+      document.getElementById("saleSourceQuoteId").value = sel.sourceQuoteId || "";
+    } else if (sel.docType === "Purchase Order") {
+      document.getElementById("saleSourcePoId").value = sel.id;
+      document.getElementById("saleSourceOrderId").value = sel.sourceOrderId || "";
     } else {
       document.getElementById("saleSourceQuoteId").value = sel.id;
-      document.getElementById("saleSourceOrderId").value = "";
     }
-    document.getElementById("saleCustomer").value = sel.party;
+    if (sel.docType !== "Purchase Order" || sel.sourceOrderId) document.getElementById("saleCustomer").value = sel.party;
     if (sel.phone) document.getElementById("salePhone").value = sel.phone;
     saleLinesContainer.innerHTML = "";
     sel.pendingLines.forEach(l => addSaleRow(l));
@@ -9426,6 +9574,7 @@ function escapeHtml(str) { return String(str ?? "").replace(/&/g, "&amp;").repla
 function escapeAttr(str) { return escapeHtml(str).replace(/'/g, "&#39;"); }
 
 function renderAll() {
+  injectWindowNavControls();
   syncItemBuyPricesFromPurchases();
   refreshAllAutoDocNumbers(); initStandardTermsFields(); updateCompanyHeader();
   renderItemDropdowns(); renderProductsTable(); renderServicesTable(); renderCategoriesTable(); renderUnitsTable(); renderWarrantyLookup();
