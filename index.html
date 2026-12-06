@@ -3573,7 +3573,7 @@ function restoreTrashItem(trashId) {
   if (entry.listKey === "sales") {
     (entry.data.lines || []).forEach(ln => {
       if (ln.kind !== "service") {
-        const inv = state.items.find(i => i.id === ln.itemId);
+        const inv = findInventoryItem(ln.itemId, ln.name);
         if (inv) inv.stock = Math.max(0, Number(inv.stock || 0) - Number(ln.qty || 0));
       }
     });
@@ -5594,7 +5594,7 @@ function renderWarrantyLookup() {
   state.sales.forEach(s => {
     const serList = (s.serials && s.serials.length) ? s.serials : ["-"];
     (s.lines || []).forEach(ln => {
-      const inv = state.items.find(i => i.id === ln.itemId);
+      const inv = findInventoryItem(ln.itemId, ln.name);
       const wMonths = Number(ln.warrantyMonths ?? (inv && inv.warrantyMonths) ?? 0);
       if (wMonths <= 0 && serList[0] === "-") return;
       const start = new Date(s.date + "T00:00:00");
@@ -5616,6 +5616,99 @@ function renderWarrantyLookup() {
 
 function normalizeItemNameKey(name) {
   return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+
+function findInventoryItem(itemId, itemName = "") {
+  if (itemId) {
+    const byId = state.items.find(i => i.id === itemId);
+    if (byId) return byId;
+  }
+  const nk = normalizeItemNameKey(itemName);
+  if (nk) return state.items.find(i => normalizeItemNameKey(i.name) === nk) || null;
+  return null;
+}
+
+function getItemStockBreakdown(it) {
+  const nk = normalizeItemNameKey(it.name);
+  const matches = (ln) => (it.id && ln.itemId === it.id) || (nk && normalizeItemNameKey(ln.name) === nk);
+  let purchased = 0, purReturned = 0, sold = 0, cnRestocked = 0;
+  const entries = [];
+  (state.purchases || []).forEach(p => {
+    getDocLinesNormalized(p, "buyPrice").forEach(ln => {
+      if (matches(ln)) {
+        const q = Number(ln.qty || 0);
+        purchased += q;
+        entries.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier || "-", inQty: q, outQty: 0 });
+      }
+    });
+  });
+  (state.purchaseReturns || []).forEach(pr => {
+    getDocLinesNormalized(pr, "rate").forEach(ln => {
+      if (matches(ln)) {
+        const q = Number(ln.qty || 0);
+        purReturned += q;
+        entries.push({ date: pr.date, type: "Purchase Return", ref: pr.id, party: pr.supplier || "-", inQty: 0, outQty: q });
+      }
+    });
+  });
+  (state.sales || []).forEach(s => {
+    getDocLinesNormalized(s, "sellPrice").forEach(ln => {
+      if (ln.kind !== "service" && matches(ln)) {
+        const q = Number(ln.qty || 0);
+        sold += q;
+        entries.push({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer || "-", inQty: 0, outQty: q });
+      }
+    });
+  });
+  (state.creditNotes || []).forEach(cn => {
+    getDocLinesNormalized(cn, "rate").forEach(ln => {
+      if (matches(ln)) {
+        const q = Number(ln.qty || 0);
+        cnRestocked += q;
+        entries.push({ date: cn.date, type: "Credit Note", ref: cn.id, party: cn.customer || "-", inQty: q, outQty: 0 });
+      }
+    });
+  });
+  entries.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+  const netFromBills = Math.max(0, purchased - purReturned - sold + cnRestocked);
+  return { purchased, purReturned, sold, cnRestocked, netFromBills, entries };
+}
+
+function openItemStockLedger(itemId) {
+  const it = state.items.find(i => i.id === itemId);
+  if (!it) return;
+  const bk = getItemStockBreakdown(it);
+  document.getElementById("modalTitle").textContent = `Stock Ledger — ${it.name}`;
+  modalBody.innerHTML = `
+    <div style="margin-top:8px;">
+      <div class="stats-grid" style="margin-bottom:10px;">
+        <div class="stat-card"><div class="stat-label">Current Stock</div><div class="stat-value">${it.stock}</div></div>
+        <div class="stat-card"><div class="stat-label">Purchased (+)</div><div class="stat-value" style="color:var(--success);">+${bk.purchased}</div></div>
+        <div class="stat-card"><div class="stat-label">Sold (&minus;)</div><div class="stat-value" style="color:var(--danger);">&minus;${bk.sold}</div></div>
+        <div class="stat-card"><div class="stat-label">Net From Bills</div><div class="stat-value" style="color:var(--primary);">${bk.netFromBills}</div></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+        <span style="font-size:12px;color:var(--muted);">Formula: Purchased (${bk.purchased}) &minus; Pur. Return (${bk.purReturned}) &minus; Sold (${bk.sold}) + Credit Note (${bk.cnRestocked}) = <strong>${bk.netFromBills}</strong></span>
+        ${Number(it.stock) !== bk.netFromBills ? `<button type="button" class="btn btn-primary btn-sm" onclick="syncSingleItemStock('${escapeAttr(it.id)}', ${bk.netFromBills})">Sync Stock to ${bk.netFromBills}</button>` : `<span class="badge badge-ok">In Sync</span>`}
+      </div>
+      <div class="table-wrap" style="max-height:300px;overflow-y:auto;">
+        <table style="font-size:12px;"><thead><tr><th>Date</th><th>Type</th><th>Ref #</th><th>Party</th><th>In (+)</th><th>Out (&minus;)</th></tr></thead>
+        <tbody>${bk.entries.map(e => `<tr><td>${escapeHtml(formatSlashDate(e.date))}</td><td><strong>${escapeHtml(e.type)}</strong></td><td>${escapeHtml(e.ref)}</td><td>${escapeHtml(e.party)}</td><td style="color:var(--success);font-weight:600;">${e.inQty ? "+" + e.inQty : "-"}</td><td style="color:var(--danger);font-weight:600;">${e.outQty ? "&minus;" + e.outQty : "-"}</td></tr>`).join("") || '<tr><td colspan="6" class="empty-state">No bill movements recorded for this item.</td></tr>'}</tbody></table>
+      </div>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
+function syncSingleItemStock(itemId, targetQty) {
+  const it = state.items.find(i => i.id === itemId);
+  if (!it) return;
+  it.stock = Math.max(0, Number(targetQty || 0));
+  saveState();
+  renderAll();
+  openItemStockLedger(itemId);
+  showToast(`Synced ${it.name} stock to ${it.stock}`);
 }
 
 function getDuplicateProductGroups() {
@@ -5769,7 +5862,7 @@ function renderProductsTable() {
     let badge = `<span class="badge badge-ok">In Stock</span>`;
     if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
     else if (Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
-    return `<tr><td><strong>${escapeHtml(it.name)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(it.sku)}</div>` : ""}</td><td>${escapeHtml(it.category || "General")}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${escapeHtml(it.hsn || "-")}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
+    return `<tr><td><strong>${escapeHtml(it.name)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(it.sku)}</div>` : ""}</td><td>${escapeHtml(it.category || "General")}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${escapeHtml(it.hsn || "-")}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
   }).join("");
 }
 
@@ -6711,7 +6804,7 @@ function createSaleFromLines({ customer, phone, lines, taxMode, transportName = 
     if (kind === "product" && (!inv || Number(inv.stock) < qty)) { showToast(`Insufficient stock for ${ln.name}`); return null; }
     enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: inv ? Number(inv.buyPrice || 0) : 0, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
   }
-  enriched.forEach(ln => { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - Number(ln.qty || 0); } });
+  enriched.forEach(ln => { if (ln.kind === "product") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock) - Number(ln.qty || 0); } });
   const discTotal = Number(enriched.reduce((a, b) => a + Number(b.discAmt || 0), 0).toFixed(2));
   const taxableTotal = Number(enriched.reduce((a, b) => a + (Number(b.lineTotal || 0) - Number(b.taxAmt || 0)), 0).toFixed(2));
   const gstTotal = Number(enriched.reduce((a, b) => a + Number(b.taxAmt || 0), 0).toFixed(2));
@@ -6749,20 +6842,20 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
     const oldBill = state.sales.find(b => b.id === editId);
     if (oldBill) {
       oldLinks = { sourceQuoteId: oldBill.sourceQuoteId || "", sourceOrderId: oldBill.sourceOrderId || "", sourceChallanId: oldBill.sourceChallanId || "", sourcePoId: oldBill.sourcePoId || "" };
-      (oldBill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) + Number(ln.qty || 0); } });
+      (oldBill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock) + Number(ln.qty || 0); } });
       syncSerialsOnSale(oldBill.serials, false);
     }
   }
   for (const ln of lines) {
     if (ln.kind === "product") {
-      const inv = state.items.find(i => i.id === ln.itemId);
+      const inv = findInventoryItem(ln.itemId, ln.name);
       if (!inv || Number(inv.stock) < ln.qty) {
-        if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = state.items.find(i => i.id === ol.itemId); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); }
+        if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = findInventoryItem(ol.itemId, ol.name); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); }
         showToast(`Insufficient stock for ${ln.name}`); return;
       }
     }
   }
-  lines.forEach(ln => { if (ln.kind === "product") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock) - ln.qty; } });
+  lines.forEach(ln => { if (ln.kind === "product") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock) - ln.qty; } });
   const serials = document.getElementById("saleSerials").value.split(",").map(s => s.trim()).filter(Boolean);
   syncSerialsOnSale(serials, true);
   const payModeVal = document.getElementById("salePaymentMode").value;
@@ -6801,7 +6894,7 @@ function deleteSale(billId) {
   const linked = (state.paymentIns || []).filter(pi => pi.invoiceId === billId);
   const extraWarn = linked.length ? ` Also removes ${linked.length} linked Payment In entry(s).` : "";
   openWarningModal("Warning: Delete Sale Invoice", `Move bill ${bill.id} to Trash? Stock quantities will be restored.${extraWarn}`, () => {
-    (bill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = state.items.find(i => i.id === ln.itemId); if (inv) inv.stock = Number(inv.stock || 0) + Number(ln.qty || 0); } });
+    (bill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock || 0) + Number(ln.qty || 0); } });
     syncSerialsOnSale(bill.serials, false);
     moveToTrash("sales", `Invoice ${bill.id} (${bill.customer})`, bill);
     state.sales = state.sales.filter(b => b.id !== billId);
@@ -6926,11 +7019,11 @@ document.getElementById("creditNoteForm").addEventListener("submit", e => {
   if (editId) {
     const oldCn = state.creditNotes.find(x => x.id === editId);
     if (oldCn) {
-      (oldCn.lines || []).forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+      (oldCn.lines || []).forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
       if (oldCn.invoiceRef) { const ob = state.sales.find(s => s.id === oldCn.invoiceRef); if (ob) { ob.due = Number(ob.due || 0) + Number(oldCn.total || 0); } }
     }
   }
-  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) it.stock = Number(it.stock || 0) + Number(ln.qty || 0); });
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Number(it.stock || 0) + Number(ln.qty || 0); });
   if (invoiceRef) {
     const bill = state.sales.find(s => s.id === invoiceRef);
     if (bill) bill.due = Math.max(0, Number(bill.due || 0) - total);
@@ -6952,7 +7045,7 @@ function startEditCn(id) { const cn = (state.creditNotes || []).find(x => x.id =
 function deleteCn(id) {
   const cn = (state.creditNotes || []).find(x => x.id === id); if (!cn) return;
   openWarningModal("Warning: Delete Credit Note", `Move Credit Note ${cn.id} to Trash? Restocked quantities will be reversed.`, () => {
-    (cn.lines || []).forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) it.stock = Math.max(0, Number(it.stock || 0) - Number(ln.qty || 0)); });
+    (cn.lines || []).forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Math.max(0, Number(it.stock || 0) - Number(ln.qty || 0)); });
     if (cn.invoiceRef) { const bill = state.sales.find(s => s.id === cn.invoiceRef); if (bill) bill.due = Number(bill.due || 0) + Number(cn.total || 0); }
     moveToTrash("creditNotes", `Credit Note ${cn.id} (${cn.customer})`, cn);
     state.creditNotes = state.creditNotes.filter(x => x.id !== id); saveState(); renderAll(); showToast("Credit Note moved to Trash");
@@ -6997,10 +7090,10 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
     if (oldP) {
       oldLinks = { sourcePoId: oldP.sourcePoId || "", sourceSaleOrderId: oldP.sourceSaleOrderId || "" };
       const oldLines = (oldP.lines && oldP.lines.length) ? oldP.lines : [{ itemId: oldP.itemId, qty: oldP.qty }];
-      oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+      oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     }
   }
-  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); const netBuy = Number((Number(ln.rate || 0) * (1 - (Number(ln.discPct || 0) / 100))).toFixed(2)); if (netBuy > 0) it.buyPrice = netBuy; } });
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); const netBuy = Number((Number(ln.rate || 0) * (1 - (Number(ln.discPct || 0) / 100))).toFixed(2)); if (netBuy > 0) it.buyPrice = netBuy; } });
   const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("purchasePaidNow").value) || 0));
   const due = Math.max(0, total - paid), first = lines[0];
   const pDateVal = document.getElementById("purchaseDate").value || TODAY;
@@ -7027,7 +7120,7 @@ function deletePurchase(id) {
   const linked = state.paymentOuts.filter(po => payOutLinksBill(po, id));
   openWarningModal("Warning: Delete Purchase Bill", `Move purchase ${p.id} to Trash? Stock will be deducted.${linked.length ? ` Also updates/removes ${linked.length} linked Payment Out entry(s).` : ""}`, () => {
     const oldLines = (p.lines && p.lines.length) ? p.lines : [{ itemId: p.itemId, qty: p.qty }];
-    oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+    oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     moveToTrash("purchases", `Purchase ${p.id} (${p.supplier})`, p);
     state.purchases = state.purchases.filter(x => x.id !== id);
     syncUpstreamOnPurchaseDelete(id, p);
@@ -7508,9 +7601,9 @@ document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editPrId").value; const docNo = resolveDocNo("prDocNo", editId, "PRET-", "purchaseReturns"); if (!docNo) return;
   const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("pr");
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
-  if (editId) { const oldPr = state.purchaseReturns.find(x => x.id === editId); if (oldPr) { const oldLines = (oldPr.lines && oldPr.lines.length) ? oldPr.lines : [{ itemId: oldPr.itemId, qty: oldPr.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } }
-  for (const ln of lines) { const it = state.items.find(i => i.id === ln.itemId); if (!it || Number(it.stock || 0) < ln.qty) { showToast(`Return qty exceeds stock for ${ln.name}`); return; } }
-  lines.forEach(ln => { const it = state.items.find(i => i.id === ln.itemId); if (it) it.stock = Number(it.stock) - Number(ln.qty || 0); });
+  if (editId) { const oldPr = state.purchaseReturns.find(x => x.id === editId); if (oldPr) { const oldLines = (oldPr.lines && oldPr.lines.length) ? oldPr.lines : [{ itemId: oldPr.itemId, qty: oldPr.qty }]; oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } }
+  for (const ln of lines) { const it = findInventoryItem(ln.itemId, ln.name); if (!it || Number(it.stock || 0) < ln.qty) { showToast(`Return qty exceeds stock for ${ln.name}`); return; } }
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Number(it.stock) - Number(ln.qty || 0); });
   const first = lines[0];
   const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, ...readShipTo("prShip"), terms: document.getElementById("prTerms").value.trim(), stdTerms: document.getElementById("prStdTerms").value.trim() };
   if (editId) { const idx = state.purchaseReturns.findIndex(x => x.id === editId); if (idx !== -1) state.purchaseReturns[idx] = rec; showToast("Purchase return updated"); } else { state.purchaseReturns.push(rec); showToast("Purchase return saved"); }
@@ -7518,7 +7611,7 @@ document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
 });
 function resetPrForm() { document.getElementById("editPrId").value = ""; document.getElementById("purchaseReturnForm").reset(); resetDocNoField("prDocNo", "prDocMode", "PRET-", "purchaseReturns"); fillShipTo("prShip", null); document.getElementById("prDate").value = TODAY; document.getElementById("prTerms").value = STANDARD_TERMS.prTerms; populateMultiLines("pr", []); document.getElementById("prFormTitle").textContent = "Record Purchase Return"; document.getElementById("savePrBtn").textContent = "Save Return"; document.getElementById("cancelPrEditBtn").style.display = "none"; }
 function startEditPr(id) { const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return; document.getElementById("editPrId").value = pr.id; setDocNoForEdit("prDocNo", "prDocMode", pr.id); document.getElementById("prSupplier").value = pr.supplier; document.getElementById("prDate").value = pr.date; document.getElementById("prTaxMode").value = pr.taxMode || (Number(pr.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("prRoundOff")) document.getElementById("prRoundOff").checked = pr.autoRoundOff !== undefined ? Boolean(pr.autoRoundOff) : true; fillShipTo("prShip", pr); document.getElementById("prTerms").value = pr.terms || STANDARD_TERMS.prTerms; document.getElementById("prStdTerms").value = pr.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("pr", pr.lines, { itemId: pr.itemId, qty: pr.qty, rate: pr.rate }); document.getElementById("prFormTitle").textContent = "Edit Purchase Return"; document.getElementById("savePrBtn").textContent = "Update Return"; document.getElementById("cancelPrEditBtn").style.display = "inline-flex"; initAllSearchableControls(); }
-function deletePr(id) { openWarningModal("Warning: Delete Purchase Return", `Delete purchase return ${id}?`, () => { const pr = state.purchaseReturns.find(x => x.id === id); if (pr) { const oldLines = (pr.lines && pr.lines.length) ? pr.lines : [{ itemId: pr.itemId, qty: pr.qty }]; oldLines.forEach(ol => { const it = state.items.find(i => i.id === ol.itemId); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } state.purchaseReturns = state.purchaseReturns.filter(x => x.id !== id); saveState(); renderAll(); }); }
+function deletePr(id) { openWarningModal("Warning: Delete Purchase Return", `Delete purchase return ${id}?`, () => { const pr = state.purchaseReturns.find(x => x.id === id); if (pr) { const oldLines = (pr.lines && pr.lines.length) ? pr.lines : [{ itemId: pr.itemId, qty: pr.qty }]; oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } state.purchaseReturns = state.purchaseReturns.filter(x => x.id !== id); saveState(); renderAll(); }); }
 function exportSinglePrPdf(id) {
   const pr = state.purchaseReturns.find(x => x.id === id); if (!pr) return;
   const lines = (pr.lines && pr.lines.length) ? pr.lines : [{ name: pr.itemName, qty: pr.qty, rate: pr.rate, gstRate: 0, taxAmt: 0, lineTotal: pr.total }];
