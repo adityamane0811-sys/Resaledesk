@@ -707,7 +707,7 @@
     <div class="topbar-actions">
       <button type="button" class="role-pill" id="syncStatusPill" style="border:none;cursor:pointer;" onclick="openCloudSyncSettings()" title="2-Device Firebase Sync">Sync: Off</button>
       <span class="role-pill" id="sessionRoleBadge">Owner Mode</span>
-      <button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
+      <input type="search" id="sapGlobalDocSearch" placeholder="Find Doc # (SO/PO/BILL)..." style="max-width:170px;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);}" title="SAP-style T-Code / Document # Quick Jump (press Enter)" /><button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
       <button class="btn btn-secondary btn-sm" id="exportFormatToggleBtn" onclick="toggleExportFormatMode()" title="Switch PDF/Print/CSV Format between Horizontal and Vertical">Format: Horizontal</button>
       <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
       <button class="btn btn-secondary btn-sm" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
@@ -1499,7 +1499,7 @@
               <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('purchase')">&#128269; Select Pending Sale Order</button>
             </div>
             <div class="form-group"><label for="purchaseDocNo">Purchase Bill No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="purchaseDocMode" class="doc-mode-sel" onchange="onDocModeChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="purchaseDocPrefix" class="doc-prefix-inp" value="PUR-" placeholder="Prefix" oninput="onDocPrefixChange('purchaseDocNo','purchaseDocMode','purchaseDocPrefix','purchases')" /><input type="text" id="purchaseDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="purchaseSupplier">Supplier Name *</label><input type="text" id="purchaseSupplier" onchange="refreshAllHintsForForm('purchase')" class="party-autocomplete" data-party-kind="supplier" placeholder="Search or type supplier..." autocomplete="off" oninput="autoFillPartyTerms('purchase')" required /></div>
+            <div class="form-group"><label for="purchaseSupplier">Supplier Name *</label><input type="text" id="purchaseSupplier" onchange="refreshAllHintsForForm('purchase');renderPurchaseLinkPoSelect()" class="party-autocomplete" data-party-kind="supplier" placeholder="Search or type supplier..." autocomplete="off" oninput="autoFillPartyTerms('purchase')" required /></div>
             <div class="form-group"><label for="purchaseLinkPoSelect">Against Purchase Order (Optional)</label><select id="purchaseLinkPoSelect" onchange="onPurchaseLinkPoChange(this.value)"><option value="">-- Optional / Direct Purchase --</option></select></div>
             <div class="form-group"><label for="purchaseDate">Date</label><input type="date" id="purchaseDate" onchange="updatePurchaseDueDatePreview()" /></div>
             <div class="form-group"><label for="purchasePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="purchasePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updatePurchaseDueDatePreview()" /><div id="purchaseDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
@@ -4836,6 +4836,25 @@ function switchView(viewName, skipHistory = false) {
   if (el) el.classList.add("active");
   renderAll();
 }
+
+function jumpToSapDocument(rawQuery) {
+  const q = String(rawQuery || "").trim().toLowerCase();
+  if (!q) return;
+  const hitSale = state.sales.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitSale) { startEditSale(hitSale.id); showToast("Opened Sale Invoice " + hitSale.id); return; }
+  const hitSo = state.saleOrders.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitSo) { startEditSo(hitSo.id); showToast("Opened Sale Order " + hitSo.id); return; }
+  const hitQt = state.quotations.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitQt) { startEditQuote(hitQt.id); showToast("Opened Quotation " + hitQt.id); return; }
+  const hitPo = state.purchaseOrders.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitPo) { switchView("purchase"); switchPurchaseSubtab("orders"); startEditPo(hitPo.id); showToast("Opened PO " + hitPo.id); return; }
+  const hitPur = state.purchases.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitPur) { startEditPurchase(hitPur.id); showToast("Opened Purchase Bill " + hitPur.id); return; }
+  const hitDc = state.challans.find(x => (x.id || "").toLowerCase().includes(q));
+  if (hitDc) { startEditChallan(hitDc.id); showToast("Opened Challan " + hitDc.id); return; }
+  showToast("No document matching: " + rawQuery);
+}
+
 function goBackView() {
   const prev = viewNavHistory.length ? viewNavHistory.pop() : "dashboard";
   switchView(prev || "dashboard", true);
@@ -6531,7 +6550,10 @@ function renderPurchaseLinkPoSelect() {
   const poSel = document.getElementById("purchaseLinkPoSelect");
   if (poSel) {
     const cur = document.getElementById("purchaseSourcePoId")?.value || "";
-    poSel.innerHTML = `<option value="">-- Optional / Direct Purchase --</option>` + [...state.purchaseOrders].reverse().map(po => `<option value="${escapeAttr(po.id)}">${escapeHtml(po.id)} — ${escapeHtml(po.supplier)}${po.sourceSaleOrderId ? " (SO: " + escapeHtml(po.sourceSaleOrderId) + ")" : ""}</option>`).join("");
+    const supVal = (document.getElementById("purchaseSupplier")?.value || "").trim().toLowerCase();
+    const list = [...state.purchaseOrders].reverse().filter(po => !supVal || (po.supplier || "").trim().toLowerCase() === supVal || po.id === cur);
+    const emptyOpt = supVal && !list.length ? `-- No POs for ${escapeHtml(document.getElementById("purchaseSupplier").value.trim())} --` : "-- Optional / Direct Purchase --";
+    poSel.innerHTML = `<option value="">${emptyOpt}</option>` + list.map(po => `<option value="${escapeAttr(po.id)}">${escapeHtml(po.id)} — ${escapeHtml(po.supplier)}${po.sourceSaleOrderId ? " (SO: " + escapeHtml(po.sourceSaleOrderId) + ")" : ""}</option>`).join("");
     poSel.value = cur;
     syncSearchableSelect(poSel);
   }
@@ -6543,6 +6565,8 @@ function onPurchaseLinkPoChange(val) {
   const soHid = document.getElementById("purchaseSourceSaleOrderId");
   const badge = document.getElementById("purchaseSourceLinkBadge");
   if (po) {
+    const supInp = document.getElementById("purchaseSupplier");
+    if (supInp && !supInp.value.trim() && po.supplier) supInp.value = po.supplier;
     if (po.sourceSaleOrderId && soHid) soHid.value = po.sourceSaleOrderId;
     if (badge) badge.innerHTML = `Linked to PO <strong>${escapeHtml(po.id)}</strong> (${escapeHtml(po.supplier)})${po.sourceSaleOrderId ? ` &rarr; Auto-linked SO <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>` : ""}`;
   } else if (badge) {
@@ -8166,24 +8190,33 @@ function renderPoTable() {
       <td>${escapeHtml(formatSlashDate(po.date))}</td>
       <td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td>
       <td>${escapeHtml(po.supplier)}</td>
-      <td>${po.sourceSaleOrderId ? `<span class="badge badge-ok">${escapeHtml(po.sourceSaleOrderId)}</span>` : "-"}</td>
-      <td><strong>${escapeHtml(first.name)}</strong>${isMulti && !isExpanded ? ` <span style="font-size:11px;color:var(--muted);">(+${itemDetails.length - 1} more)</span>` : ""}</td>
+      <td>${(() => {
+        if (!po.sourceSaleOrderId) return "-";
+        const soObj = state.saleOrders.find(s => s.id === po.sourceSaleOrderId);
+        return `<span class="badge badge-ok">${escapeHtml(po.sourceSaleOrderId)}</span>${soObj && soObj.customer ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;white-space:normal;">${escapeHtml(soObj.customer)}</div>` : ""}`;
+      })()}</td>
+      <td style="min-width:150px;max-width:210px;white-space:normal;"><strong>${escapeHtml(first.name)}</strong>${isMulti && !isExpanded ? ` <span style="font-size:11px;color:var(--muted);">(+${itemDetails.length - 1} more)</span>` : ""}</td>
       <td>${totalOrd}</td>
       <td>${isMulti ? (isExpanded ? "-" : fmtINR(first.rate) + "+") : fmtINR(first.rate)}</td>
       <td><strong>${fmtINR(po.total)}</strong></td>
       <td>${linkedPurs.length ? linkedPurs.map(pId => `<span class="badge badge-ok">${escapeHtml(pId)}</span>`).join(" ") : "-"}</td>
       <td style="color:var(--success);font-weight:600;">${totalRec}</td>
       <td style="color:${totalPend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${totalPend}</td>
-      <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && computedStatus !== "Received" ? computedStatus + " (Overdue)" : computedStatus)}</span></td>
-      <td style="display:flex;gap:4px;flex-wrap:wrap;">
-        <button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button>
-        <button class="btn btn-secondary btn-sm" onclick="exportSinglePoPdf('${escapeAttr(po.id)}')">PDF</button>
-        <button class="btn btn-secondary btn-sm" onclick="sharePoOnWhatsApp('${escapeAttr(po.id)}')">WA</button>
-        <button class="btn btn-secondary btn-sm" onclick="clonePo('${escapeAttr(po.id)}')">Clone</button>
-        <button class="btn btn-secondary btn-sm" onclick="startEditPo('${escapeAttr(po.id)}')">Edit</button>
-        ${po.status === "Draft" ? `<button class="btn btn-secondary btn-sm" onclick="markPoSent('${escapeAttr(po.id)}')">Mark Sent</button>` : ""}
-        ${totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${escapeAttr(po.id)}')">Receive</button>` : ""}${(() => { const invP = getPoPendingToInvoiceLines(po); return invP.pendingQty > 0 ? `<button class="btn btn-primary btn-sm" onclick="invoicePendingFromPo('${escapeAttr(po.id)}')">To Invoice (${invP.pendingQty})</button>` : ""; })()}
-        <button class="btn btn-danger btn-sm owner-only" onclick="deletePo('${escapeAttr(po.id)}')">Delete</button>
+      <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && computedStatus !== "Received" ? computedStatus + " (Overdue)" : computedStatus)}</span>${(() => {
+        const linkedInvs = state.sales.filter(b => b.sourcePoId === po.id || (po.sourceSaleOrderId && b.sourceOrderId === po.sourceSaleOrderId));
+        return linkedInvs.length ? `<div style="font-size:10.5px;color:var(--primary);margin-top:2px;">Inv: ${linkedInvs.map(b => escapeHtml(b.id)).join(", ")}</div>` : "";
+      })()}</td>
+      <td style="min-width:175px;">
+        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
+          <button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button>
+          <button class="btn btn-secondary btn-sm" onclick="exportSinglePoPdf('${escapeAttr(po.id)}')">PDF</button>
+          <button class="btn btn-secondary btn-sm" onclick="sharePoOnWhatsApp('${escapeAttr(po.id)}')">WA</button>
+          <button class="btn btn-secondary btn-sm" onclick="clonePo('${escapeAttr(po.id)}')">Clone</button>
+          <button class="btn btn-secondary btn-sm" onclick="startEditPo('${escapeAttr(po.id)}')">Edit</button>
+          ${po.status === "Draft" ? `<button class="btn btn-secondary btn-sm" onclick="markPoSent('${escapeAttr(po.id)}')">Mark Sent</button>` : ""}
+          ${totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${escapeAttr(po.id)}')">Receive</button>` : ""}${(() => { const invP = getPoPendingToInvoiceLines(po); return invP.pendingQty > 0 ? `<button class="btn btn-primary btn-sm" onclick="invoicePendingFromPo('${escapeAttr(po.id)}')">To Invoice (${invP.pendingQty})</button>` : ""; })()}
+          <button class="btn btn-danger btn-sm owner-only" onclick="deletePo('${escapeAttr(po.id)}')">Delete</button>
+        </div>
       </td>
     </tr>`;
 
