@@ -1251,8 +1251,6 @@
             <div class="form-group"><label for="payInMode">Received Into</label><select id="payInMode"></select></div>
             <div class="form-group"><label for="payInDate">Date</label><input type="date" id="payInDate" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="payInNote">Note / Reference (Optional)</label><input type="text" id="payInNote" placeholder="UPI ref, cheque no., or settlement note" /></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="payInTerms">Terms &amp; Conditions</label><textarea id="payInTerms" rows="3" style="resize:vertical;font-size:12px;"></textarea></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="payInStdTerms">Standard Terms &amp; Conditions</label><textarea id="payInStdTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-success" id="savePayInBtn">Save Payment In</button>
               <button type="button" class="btn btn-secondary" id="cancelPayInEditBtn" style="display:none;" onclick="resetPayInForm()">Cancel</button>
@@ -1611,8 +1609,6 @@
             <div class="form-group"><label for="payOutMode">Paid From</label><select id="payOutMode"></select></div>
             <div class="form-group"><label for="payOutDate">Date</label><input type="date" id="payOutDate" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="payOutNote">Note / Reference</label><input type="text" id="payOutNote" placeholder="NEFT/UPI ref, cheque no., or settlement note" /></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="payOutTerms">Terms &amp; Conditions</label><textarea id="payOutTerms" rows="3" style="resize:vertical;font-size:12px;"></textarea></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="payOutStdTerms">Standard Terms &amp; Conditions</label><textarea id="payOutStdTerms" rows="2" style="resize:vertical;font-size:12px;"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-success" id="savePayOutBtn">Save Payment Out</button>
               <button type="button" class="btn btn-secondary" id="cancelPayOutEditBtn" style="display:none;" onclick="resetPayOutForm()">Cancel</button>
@@ -4161,10 +4157,10 @@ const BILLING_STANDARD_TERMS = `1. Goods once sold will not be taken back or exc
 
 const STANDARD_TERMS = {
   quoteTerms: ORDER_COMMERCIAL_TERMS, soTerms: ORDER_COMMERCIAL_TERMS, challanTerms: ORDER_COMMERCIAL_TERMS,
-  saleTerms: ORDER_COMMERCIAL_TERMS, payInTerms: ORDER_COMMERCIAL_TERMS, purchaseTerms: ORDER_COMMERCIAL_TERMS,
-  payOutTerms: ORDER_COMMERCIAL_TERMS, prTerms: ORDER_COMMERCIAL_TERMS, poTerms: ORDER_COMMERCIAL_TERMS
+  saleTerms: ORDER_COMMERCIAL_TERMS, purchaseTerms: ORDER_COMMERCIAL_TERMS,
+  prTerms: ORDER_COMMERCIAL_TERMS, poTerms: ORDER_COMMERCIAL_TERMS
 };
-const STD_TERMS_IDS = ["quoteStdTerms", "soStdTerms", "challanStdTerms", "saleStdTerms", "payInStdTerms", "purchaseStdTerms", "payOutStdTerms", "prStdTerms", "poStdTerms"];
+const STD_TERMS_IDS = ["quoteStdTerms", "soStdTerms", "challanStdTerms", "saleStdTerms", "purchaseStdTerms", "prStdTerms", "poStdTerms"];
 
 function getDefaultTermsForDocType() { return ORDER_COMMERCIAL_TERMS; }
 
@@ -4547,7 +4543,7 @@ function buildErpPrintDocument(payload) {
                 </div>
               </div>
 
-              ${(payload.hideTerms || /^Expense\b/i.test(String(docType || ""))) ? "" : `<div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
+              ${(payload.hideTerms || /^(Expense|Payment Out|Payment In)\b/i.test(String(docType || ""))) ? "" : `<div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
               <div class="erp-terms-box" style="background:#ffffff;"><strong>Standard Terms &amp; Conditions:</strong> ${escapeHtml(resolvedStdTerms)}</div>`}
             </div>
           </td></tr>
@@ -5460,7 +5456,7 @@ function exportSingleRecordPdf(title, subtitle, pairs) {
     docNo: (pairs.find(x => /#|No|ID/i.test(x[0])) || ["", TODAY])[1],
     docDate: (pairs.find(x => /Date/i.test(x[0])) || ["", TODAY])[1],
     columns: ["Particular / Field", "Value / Details"], rows: pairs,
-    hideTerms: /^Expense\b/i.test(String(title || ""))
+    hideTerms: /^(Expense|Payment Out|Payment In)\b/i.test(String(title || ""))
   }));
 }
 function exportTableRowCsv(btn) {
@@ -7748,12 +7744,12 @@ document.getElementById("paymentInForm").addEventListener("submit", e => {
   if (editId) { const oldPi = state.paymentIns.find(x => x.id === editId); if (oldPi) { const oldBill = state.sales.find(b => b.id === oldPi.invoiceId); if (oldBill) { oldBill.paid = Math.max(0, Number(oldBill.paid || 0) - Number(oldPi.amount || 0)); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } }
   if (amount > Number(bill.due || 0) + 0.01) { if (editId) { const oldPi = state.paymentIns.find(x => x.id === editId); if (oldPi) { const oldBill = state.sales.find(b => b.id === oldPi.invoiceId); if (oldBill) { oldBill.paid = Number(oldBill.paid || 0) + Number(oldPi.amount || 0); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } } showToast("Amount exceeds invoice due (" + formatPlainINR(bill.due) + ")"); return; }
   bill.paid = Number(bill.paid || 0) + amount; bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-  const rec = { id: docNo, date, party, invoiceId, amount, mode, note, terms: document.getElementById("payInTerms").value.trim(), stdTerms: document.getElementById("payInStdTerms").value.trim() };
+  const rec = { id: docNo, date, party, invoiceId, amount, mode, note };
   if (editId) { const idx = state.paymentIns.findIndex(x => x.id === editId); if (idx !== -1) state.paymentIns[idx] = rec; showToast("Payment In updated"); } else { state.paymentIns.push(rec); logActivity("Payment In", `${rec.id} ${formatPlainINR(amount)} (${party})`); showToast(`Received ${formatPlainINR(amount)} against ${invoiceId}`); }
   saveState(); resetPayInForm(); renderAll();
 });
 function resetPayInForm() { document.getElementById("editPayInId").value = ""; document.getElementById("paymentInForm").reset(); resetDocNoField("payInDocNo", "payInDocMode", "PIN-", "paymentIns"); document.getElementById("payInDate").value = TODAY; document.getElementById("payInFormTitle").textContent = "Record Payment In (Against Party Invoice)"; document.getElementById("savePayInBtn").textContent = "Save Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "none"; renderPayInPartySelect(); }
-function startEditPayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; document.getElementById("editPayInId").value = pi.id; setDocNoForEdit("payInDocNo", "payInDocMode", pi.id); document.getElementById("payInParty").value = pi.party; onPayInPartyChange(); document.getElementById("payInInvoiceSelect").value = pi.invoiceId; document.getElementById("payInAmount").value = pi.amount; document.getElementById("payInMode").value = pi.mode || "Cash"; document.getElementById("payInDate").value = pi.date; document.getElementById("payInNote").value = pi.note || ""; document.getElementById("payInTerms").value = pi.terms || STANDARD_TERMS.payInTerms; document.getElementById("payInStdTerms").value = pi.stdTerms || BILLING_STANDARD_TERMS; document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id; document.getElementById("savePayInBtn").textContent = "Update Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "inline-flex"; openSaleSubtab("paymentin"); initAllSearchableControls(); }
+function startEditPayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; document.getElementById("editPayInId").value = pi.id; setDocNoForEdit("payInDocNo", "payInDocMode", pi.id); document.getElementById("payInParty").value = pi.party; onPayInPartyChange(); document.getElementById("payInInvoiceSelect").value = pi.invoiceId; document.getElementById("payInAmount").value = pi.amount; document.getElementById("payInMode").value = pi.mode || "Cash"; document.getElementById("payInDate").value = pi.date; document.getElementById("payInNote").value = pi.note || ""; document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id; document.getElementById("savePayInBtn").textContent = "Update Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "inline-flex"; openSaleSubtab("paymentin"); initAllSearchableControls(); }
 function deletePayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; openWarningModal("Warning: Delete Payment In", `Delete receipt ${pi.id}? Invoice due balance will increase.`, () => { const bill = state.sales.find(b => b.id === pi.invoiceId); if (bill) { bill.paid = Math.max(0, Number(bill.paid || 0) - Number(pi.amount || 0)); bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0)); } state.paymentIns = state.paymentIns.filter(x => x.id !== id); saveState(); renderAll(); showToast("Payment In deleted"); }); }
 function exportSinglePayInCsv(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; exportSingleRecordCsv("payment_in_" + pi.id, ["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], [pi.id, pi.date, pi.party, pi.invoiceId, describeMode(pi.mode), pi.amount, pi.note || "-"]); }
 function exportSinglePayInExcel(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; const p = state.profile || DEFAULT_PROFILE; downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Payment In Receipt ${escapeHtml(pi.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td>${escapeHtml(pi.id)}</td><td>${escapeHtml(pi.date)}</td><td>${escapeHtml(pi.party)}</td><td>${escapeHtml(pi.invoiceId)}</td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${pi.amount}</td><td>${escapeHtml(pi.note || "-")}</td></tr></tbody></table>`, `resaledesk-payment-in-${pi.id}.xls`); }
@@ -8267,9 +8263,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     billAllocations,
     amount,
     mode,
-    note,
-    terms: document.getElementById("payOutTerms").value.trim(),
-    stdTerms: document.getElementById("payOutStdTerms").value.trim()
+    note
   };
 
   if (editId) {
@@ -8309,8 +8303,6 @@ function startEditPayOut(id) {
   document.getElementById("payOutMode").value = po.mode || "Cash";
   document.getElementById("payOutDate").value = po.date;
   document.getElementById("payOutNote").value = po.note || "";
-  document.getElementById("payOutTerms").value = po.terms || STANDARD_TERMS.payOutTerms;
-  document.getElementById("payOutStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS;
   document.getElementById("payOutFormTitle").textContent = "Edit Payment Out " + po.id;
   document.getElementById("savePayOutBtn").textContent = "Update Payment Out";
   document.getElementById("cancelPayOutEditBtn").style.display = "inline-flex";
@@ -11823,4 +11815,3 @@ initPinLock();
 </script>
 </body>
 </html>
- 
