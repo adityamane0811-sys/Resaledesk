@@ -7976,12 +7976,20 @@ function payOutLinksBill(po, targetBillId) {
 }
 
 function renderPayOutSupplierSelect() {
-  const supps = [...new Set(state.purchases.map(p => (p.supplier || "Supplier").trim()).filter(Boolean))];
+  const set = new Set();
+  (state.purchases || []).forEach(p => { const s = (p.supplier || "").trim(); if (s) set.add(s); });
+  (state.purchaseOrders || []).forEach(po => { const s = (po.supplier || "").trim(); if (s) set.add(s); });
+  (state.paymentOuts || []).forEach(po => { const s = (po.supplier || "").trim(); if (s) set.add(s); });
+  (state.partiesMaster || []).forEach(pm => {
+    const s = (pm.name || "").trim();
+    if (s && (!pm.type || /supplier|vendor|both/i.test(pm.type))) set.add(s);
+  });
+  const supps = [...set].sort((a, b) => a.localeCompare(b));
   const sel = document.getElementById("payOutSupplier");
   const prev = sel.value;
   sel.innerHTML = supps.length
     ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("")
-    : `<option value="">No purchase bills yet</option>`;
+    : `<option value="">No suppliers yet</option>`;
   if (prev && supps.includes(prev)) sel.value = prev;
   onPayOutSupplierChange();
 }
@@ -7995,7 +8003,7 @@ function onPayOutSupplierChange(preserveSelection = false) {
     getPayOutAllocations(editingRec).forEach(a => { editAllocMap[a.billId] = (editAllocMap[a.billId] || 0) + Number(a.amount || 0); });
   }
 
-  payOutAvailableBills = state.purchases.filter(p => {
+  const billItems = state.purchases.filter(p => {
     if ((p.supplier || "Supplier").trim() !== supplier) return false;
     const rawBal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
     const availDue = rawBal + (editAllocMap[p.id] || 0);
@@ -8003,8 +8011,29 @@ function onPayOutSupplierChange(preserveSelection = false) {
   }).map(b => {
     const rawBal = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
     const availDue = Number((rawBal + (editAllocMap[b.id] || 0)).toFixed(2));
-    return { bill: b, availDue, dueDt: resolveDueDateForRecord(b, supplier) };
+    return { bill: b, availDue, dueDt: resolveDueDateForRecord(b, supplier), isPo: false };
   });
+
+  const poItems = (state.purchaseOrders || []).filter(po => {
+    if ((po.supplier || "").trim() !== supplier) return false;
+    const paidAgainstPo = (state.paymentOuts || []).reduce((sum, pOut) => {
+      if (editId && pOut.id === editId) return sum;
+      const alloc = getPayOutAllocations(pOut).find(a => a.billId === po.id);
+      return sum + (alloc ? Number(alloc.amount || 0) : 0);
+    }, 0);
+    const availDue = Number((Math.max(0, Number(po.total || 0) - paidAgainstPo) + (editAllocMap[po.id] || 0)).toFixed(2));
+    return availDue > 0.005 || Boolean(editAllocMap[po.id]);
+  }).map(po => {
+    const paidAgainstPo = (state.paymentOuts || []).reduce((sum, pOut) => {
+      if (editId && pOut.id === editId) return sum;
+      const alloc = getPayOutAllocations(pOut).find(a => a.billId === po.id);
+      return sum + (alloc ? Number(alloc.amount || 0) : 0);
+    }, 0);
+    const availDue = Number((Math.max(0, Number(po.total || 0) - paidAgainstPo) + (editAllocMap[po.id] || 0)).toFixed(2));
+    return { bill: po, availDue, dueDt: resolveDueDateForRecord(po, supplier), isPo: true };
+  });
+
+  payOutAvailableBills = [...billItems, ...poItems];
 
   if (preserveSelection) {
     const validSet = new Set(payOutAvailableBills.map(x => x.bill.id));
@@ -8042,7 +8071,7 @@ function renderPayOutBillOptions() {
       return `<label class="ss-opt ${checked ? "ss-opt-selected" : ""}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <span style="display:flex;align-items:center;gap:8px;min-width:0;">
           <input type="checkbox" ${checked ? "checked" : ""} onchange="togglePayOutBillSelection('${escapeAttr(b.id)}', this.checked)" style="width:15px;height:15px;accent-color:var(--primary);cursor:pointer;flex:0 0 auto;" />
-          <span style="overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(b.id)}</strong> <span class="ss-sub-meta">(${escapeHtml(b.date)}${escapeHtml(dueStr)})</span></span>
+          <span style="overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(b.id)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""} <span class="ss-sub-meta">(${escapeHtml(b.date)}${escapeHtml(dueStr)})</span></span>
         </span>
         <span style="font-weight:700;white-space:nowrap;font-size:12px;">${formatPlainINR(item.availDue)}</span>
       </label>`;
@@ -8068,7 +8097,7 @@ function updatePayOutBillTrigger() {
   if (!trig) return;
   const selItems = payOutAvailableBills.filter(x => selectedPayOutBillIds.includes(x.bill.id));
   if (!payOutAvailableBills.length) {
-    trig.textContent = "-- No pending bills for this supplier --";
+    trig.textContent = "-- Advance / Proforma Payment (No pending bill) --";
     trig.classList.remove("has-value");
   } else if (!selItems.length) {
     trig.textContent = `-- Select Pending Purchase Bill(s) (${payOutAvailableBills.length} pending) --`;
@@ -8191,18 +8220,12 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
   const date = document.getElementById("payOutDate").value || TODAY;
   const note = document.getElementById("payOutNote").value.trim();
 
-  if (!supplier || !selectedPayOutBillIds.length || amount <= 0) {
-    showToast("Select supplier, at least one purchase bill, and valid amount");
+  if (!supplier || amount <= 0) {
+    showToast("Select supplier and enter a valid amount");
     return;
   }
 
-  const orderedSelectedBills = payOutAvailableBills
-    .filter(x => selectedPayOutBillIds.includes(x.bill.id))
-    .map(x => x.bill);
-  if (!orderedSelectedBills.length) {
-    showToast("Selected purchase bill(s) not found");
-    return;
-  }
+  const selectedItems = payOutAvailableBills.filter(x => selectedPayOutBillIds.includes(x.bill.id));
 
   let oldAllocBackup = [];
   if (editId) {
@@ -8219,46 +8242,46 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     }
   }
 
-  const totalCurrentDue = Number(orderedSelectedBills.reduce((sum, bill) => {
-    const due = bill.due !== undefined ? Number(bill.due) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-    return sum + due;
-  }, 0).toFixed(2));
-
-  if (amount > totalCurrentDue + 0.01) {
-    if (editId && oldAllocBackup.length) {
-      oldAllocBackup.forEach(a => {
-        const oldBill = state.purchases.find(p => p.id === a.billId);
-        if (oldBill) {
-          oldBill.paid = Number((Number(oldBill.paid || 0) + Number(a.amount || 0)).toFixed(2));
-          oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
-        }
-      });
-    }
-    showToast("Amount exceeds selected bills' due (" + formatPlainINR(totalCurrentDue) + ")");
-    return;
-  }
-
-  let remaining = amount;
   const billAllocations = [];
-  orderedSelectedBills.forEach(bill => {
-    if (remaining <= 0.0001) return;
-    const currentDue = bill.due !== undefined ? Number(bill.due) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-    if (currentDue <= 0.0001) return;
-    const alloc = Number(Math.min(remaining, currentDue).toFixed(2));
-    if (alloc > 0) {
-      bill.paid = Number((Number(bill.paid || 0) + alloc).toFixed(2));
-      bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
-      billAllocations.push({ billId: bill.id, amount: alloc });
-      remaining = Number((remaining - alloc).toFixed(2));
+  if (selectedItems.length) {
+    const totalCurrentDue = Number(selectedItems.reduce((sum, item) => sum + Number(item.availDue || 0), 0).toFixed(2));
+    if (amount > totalCurrentDue + 0.01) {
+      if (editId && oldAllocBackup.length) {
+        oldAllocBackup.forEach(a => {
+          const oldBill = state.purchases.find(p => p.id === a.billId);
+          if (oldBill) {
+            oldBill.paid = Number((Number(oldBill.paid || 0) + Number(a.amount || 0)).toFixed(2));
+            oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
+          }
+        });
+      }
+      showToast("Amount exceeds selected bills/POs due (" + formatPlainINR(totalCurrentDue) + ")");
+      return;
     }
-  });
+    let remaining = amount;
+    selectedItems.forEach(item => {
+      if (remaining <= 0.0001) return;
+      const bill = item.bill;
+      const currentDue = Number(item.availDue || 0);
+      if (currentDue <= 0.0001) return;
+      const alloc = Number(Math.min(remaining, currentDue).toFixed(2));
+      if (alloc > 0) {
+        if (!item.isPo) {
+          bill.paid = Number((Number(bill.paid || 0) + alloc).toFixed(2));
+          bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+        }
+        billAllocations.push({ billId: bill.id, amount: alloc, isPo: Boolean(item.isPo) });
+        remaining = Number((remaining - alloc).toFixed(2));
+      }
+    });
+  }
 
   const billIds = billAllocations.map(a => a.billId);
   const rec = {
     id: docNo,
     date,
     supplier,
-    billId: billIds.join(", "),
+    billId: billIds.length ? billIds.join(", ") : "Advance / Proforma",
     billIds,
     billAllocations,
     amount,
@@ -8272,7 +8295,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     showToast("Payment out updated");
   } else {
     state.paymentOuts.push(rec);
-    showToast(`Released ${formatPlainINR(amount)} against ${billIds.join(", ")}`);
+    showToast(`Released ${formatPlainINR(amount)} against ${billIds.length ? billIds.join(", ") : "Advance / Proforma"}`);
   }
   saveState(); resetPayOutForm(); renderAll();
 });
@@ -11815,3 +11838,4 @@ initPinLock();
 </script>
 </body>
 </html>
+ 
