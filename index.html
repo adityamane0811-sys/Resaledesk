@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5184,6 +5185,7 @@ function turnOffPinLock() {
 
 let viewNavHistory = ["dashboard"];
 function switchView(viewName, skipHistory = false) {
+  if (typeof closeDrawer === "function") closeDrawer();
   if (viewName !== "reports") resetLinkedUnbilledFilter();
   if (!skipHistory && currentActiveView && currentActiveView !== viewName) {
     viewNavHistory.push(currentActiveView);
@@ -5195,7 +5197,7 @@ function switchView(viewName, skipHistory = false) {
   if (el) el.classList.add("active");
   renderAll();
   enhanceAllWideTableScrolls();
-  if (view === "reports" && !entryAuditDismissedSession && collectEntryErrorIssues().length > 0) { setTimeout(() => openEntryErrorsAuditModal(true), 120); }
+  if (viewName === "reports" && !entryAuditDismissedSession && collectEntryErrorIssues().length > 0) { setTimeout(() => openEntryErrorsAuditModal(true), 120); }
 }
 
 
