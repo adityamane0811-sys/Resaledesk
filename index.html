@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -506,6 +507,7 @@
   .doc-no-wrap { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .doc-no-wrap select.doc-mode-sel { width: 88px; flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 9px 6px; background: var(--surface-alt); }
   .doc-no-wrap input.doc-prefix-inp { min-width: 105px; flex: 1 1 105px; font-size: 13px; font-weight: 700; padding: 9px 8px; background: var(--surface-alt); }
+    .doc-prefix-inp:disabled { opacity: 0.45; background: #e2e8f0; color: #64748b; cursor: not-allowed; }
   .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 125px; flex: 1.4 1 125px; font-size: 13.5px; font-weight: 700; }
   .doc-no-wrap input[readonly] { background: var(--surface-alt); font-weight: 700; color: var(--primary-dark); }
   .split-addr-box { grid-column: 1 / -1; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -1754,6 +1756,8 @@
             <div class="form-group"><label for="expCategory">Expense Category *</label><select id="expCategory" required></select></div>
             <div class="form-group"><label for="expItemSelect">Expense Item</label><select id="expItemSelect" onchange="onExpenseItemSelect()"></select></div>
             <div class="form-group"><label for="expParty">Paid To (Party / Vendor)</label><input type="text" id="expParty" class="party-autocomplete" data-party-kind="all" placeholder="Search or type party/transporter name..." autocomplete="off" /></div>
+            <div class="form-group"><label for="expRefNo">Paid Against Doc / Ref No.</label><input type="text" id="expRefNo" placeholder="e.g. LR No., Bill No., PO #, UTR..." /></div>
+            <div class="form-group"><label for="expRefDate">Reference Date</label><input type="date" id="expRefDate" /></div>
             <div class="form-group"><label for="expAmount">Amount (&#8377;) *</label><input type="number" id="expAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="expMode">Paid From</label><select id="expMode"></select></div>
             <div class="form-group"><label for="expRecurring">Recurring Schedule</label><select id="expRecurring"><option value="none">One-Time</option><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></div>
@@ -1777,7 +1781,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Voucher #</th><th>Date</th><th>Category</th><th>Expense Item</th><th>Paid To</th><th>Description</th><th>Schedule</th><th>Paid From</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
+            <table><thead><tr><th>Voucher #</th><th>Date</th><th>Category</th><th>Expense Item</th><th>Paid To</th><th>Paid Against Ref #</th><th>Ref Date</th><th>Description</th><th>Schedule</th><th>Paid From</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -4007,18 +4011,25 @@ function onDocModeChange(inputId, modeId, prefixId, listKey) {
   const prefEl = document.getElementById(prefixId);
   if (!inp || !sel) return;
   const prefix = prefEl ? prefEl.value : "";
-  if (sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey); }
-  else {
+  if (sel.value === "auto") {
+    if (prefEl) prefEl.disabled = false;
+    inp.readOnly = true;
+    inp.value = getNextDocNumber(prefix, listKey);
+  } else {
+    if (prefEl) prefEl.disabled = true;
     inp.readOnly = false;
-    const curVal = inp.value;
-    if (prefix && curVal.startsWith(prefix)) inp.value = curVal.slice(prefix.length);
-    inp.placeholder = "Enter number (e.g. 100)"; inp.focus(); inp.select();
+    inp.value = "";
+    inp.placeholder = "Enter manual serial no.";
+    inp.focus();
   }
 }
 
 function setDocNoForEdit(inputId, modeId, existingId) {
+  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
+  const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
+  if (prefEl) prefEl.disabled = true;
   sel.value = "manual"; inp.readOnly = false; inp.value = existingId || "";
 }
 
@@ -4028,6 +4039,7 @@ function resetDocNoField(inputId, modeId, prefixIdOrPrefix, listKey) {
   const prefix = prefEl ? prefEl.value : getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
+  if (prefEl) prefEl.disabled = false;
   sel.value = "auto"; inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey);
 }
 
@@ -4060,7 +4072,10 @@ function refreshAllAutoDocNumbers() {
   DOC_NO_CONFIGS.forEach(cfg => {
     const editEl = document.getElementById(cfg.editId), inp = document.getElementById(cfg.inputId), sel = document.getElementById(cfg.modeId), prefEl = document.getElementById(cfg.prefixId);
     if (!inp || !sel) return;
-    if (prefEl && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) prefEl.value = state.docPrefixes[cfg.listKey];
+    if (prefEl) {
+      if (state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) prefEl.value = state.docPrefixes[cfg.listKey];
+      prefEl.disabled = (sel.value === "manual");
+    }
     const prefix = prefEl ? prefEl.value : cfg.defaultPrefix;
     if ((!editEl || !editEl.value) && sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
   });
@@ -4070,16 +4085,24 @@ function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
   const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const sel = cfg ? document.getElementById(cfg.modeId) : null;
+  const isManual = sel && sel.value === "manual";
   const prefix = prefEl ? prefEl.value : defaultPrefix;
   const inp = document.getElementById(inputId);
   let raw = (inp && inp.value || "").trim(), docNo = raw;
-  if (!raw) docNo = getNextDocNumber(prefix, listKey);
-  else if (sel && sel.value === "manual" && !editId && prefix && !raw.startsWith(prefix)) docNo = prefix + raw;
+  if (isManual) {
+    if (!raw) {
+      showToast("Please enter a manual Document / Serial No.");
+      if (inp) inp.focus();
+      return null;
+    }
+  } else {
+    if (!raw) docNo = getNextDocNumber(prefix, listKey);
+  }
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
   if (!editId && list.some(x => String(x.id).toLowerCase() === docNo.toLowerCase())) {
     showToast("Document No. " + docNo + " already exists."); if (inp) inp.focus(); return null;
   }
-  recordSequenceNumber(prefix, listKey, docNo);
+  if (!isManual) recordSequenceNumber(prefix, listKey, docNo);
   return docNo;
 }
 
@@ -4343,8 +4366,8 @@ function buildErpPrintDocument(payload) {
                 </div>
               </div>
 
-              <div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
-              <div class="erp-terms-box" style="background:#ffffff;"><strong>Standard Terms &amp; Conditions:</strong> ${escapeHtml(resolvedStdTerms)}</div>
+              ${(payload.hideTerms || /^Expense\b/i.test(String(docType || ""))) ? "" : `<div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
+              <div class="erp-terms-box" style="background:#ffffff;"><strong>Standard Terms &amp; Conditions:</strong> ${escapeHtml(resolvedStdTerms)}</div>`}
             </div>
           </td></tr>
         </tbody>
@@ -5185,7 +5208,8 @@ function exportSingleRecordPdf(title, subtitle, pairs) {
     docType: title, docSubTitle: subtitle || "ERP System Document",
     docNo: (pairs.find(x => /#|No|ID/i.test(x[0])) || ["", TODAY])[1],
     docDate: (pairs.find(x => /Date/i.test(x[0])) || ["", TODAY])[1],
-    columns: ["Particular / Field", "Value / Details"], rows: pairs
+    columns: ["Particular / Field", "Value / Details"], rows: pairs,
+    hideTerms: /^Expense\b/i.test(String(title || ""))
   }));
 }
 function exportTableRowCsv(btn) {
@@ -8600,6 +8624,8 @@ document.getElementById("expenseForm").addEventListener("submit", e => {
   const expItemId = (itemSel && itemSel.value) || "";
   const expItemName = (itemOpt && itemOpt.value) ? (itemOpt.dataset.name || itemOpt.textContent || "") : "";
   const party = (document.getElementById("expParty")?.value || "").trim();
+  const refNo = (document.getElementById("expRefNo")?.value || "").trim();
+  const refDate = (document.getElementById("expRefDate")?.value || "").trim();
   const titleVal = document.getElementById("expTitle").value.trim() || expItemName;
   const rec = {
     id: docNo,
@@ -8608,6 +8634,8 @@ document.getElementById("expenseForm").addEventListener("submit", e => {
     expItemId,
     expItemName,
     party,
+    refNo,
+    refDate,
     title: titleVal,
     amount: parseFloat(document.getElementById("expAmount").value) || 0,
     mode: document.getElementById("expMode").value || "Cash",
@@ -8625,6 +8653,8 @@ function resetExpForm() {
   document.getElementById("expenseForm").reset();
   resetDocNoField("expDocNo", "expDocMode", "EXP-", "expenses");
   document.getElementById("expDate").value = TODAY;
+  if (document.getElementById("expRefNo")) document.getElementById("expRefNo").value = "";
+  if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = "";
   document.getElementById("expTerms").value = "";
   document.getElementById("expStdTerms").value = "";
   document.getElementById("expFormTitle").textContent = "Record Expense";
@@ -8639,6 +8669,8 @@ function startEditExp(id) {
   document.getElementById("expCategory").value = ex.category;
   if (document.getElementById("expItemSelect")) document.getElementById("expItemSelect").value = ex.expItemId || "";
   if (document.getElementById("expParty")) document.getElementById("expParty").value = ex.party || "";
+  if (document.getElementById("expRefNo")) document.getElementById("expRefNo").value = ex.refNo || "";
+  if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = ex.refDate || "";
   document.getElementById("expTitle").value = ex.title;
   document.getElementById("expAmount").value = ex.amount;
   document.getElementById("expMode").value = ex.mode || "Cash";
@@ -8664,7 +8696,7 @@ function startEditExpItem(id) { const x = state.expenseItems.find(i => i.id === 
 function deleteExpItem(id) { openWarningModal("Warning: Delete Expense Item", "Delete this expense item?", () => { state.expenseItems = state.expenseItems.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 function renderExpenseTables() {
-  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense ${escapeAttr(e.id || "")}: ${escapeAttr(e.title)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="10" class="empty-state">No expenses recorded.</td></tr>`;
+  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense ${escapeAttr(e.id || "")}: ${escapeAttr(e.title)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="12" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
 }
