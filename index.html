@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -980,6 +981,7 @@
           <div class="section-head">
             <div class="card-title">Quotations List</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_quotations" onclick="toggleDuplicateListFilter('quotations')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','csv','quotations_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('quotations')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','pdf','Quotations List')">All PDF</button>
@@ -1051,6 +1053,7 @@
           <div class="section-head">
             <div class="card-title">Sale Orders List</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_saleOrders" onclick="toggleDuplicateListFilter('saleOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','csv','sale_orders_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('saleOrders')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','pdf','Sale Orders List')">All PDF</button>
@@ -1218,7 +1221,7 @@
           <div class="section-head">
             <div class="card-title">Sale Invoices List</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-              <select id="saleInvoiceFilter" style="max-width:140px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option></select>
+              <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option></select>
               <input type="search" id="saleInvoiceSearch" placeholder="Search invoice / party..." style="max-width:200px;" oninput="renderSaleInvoicesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','csv','sale_invoices_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('sales')">All Excel</button>
@@ -1583,7 +1586,7 @@
           <div class="section-head">
             <div class="card-title">Purchase Bills History</div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-              <select id="purchaseBillFilter" style="max-width:140px;" onchange="renderPurchasesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option></select>
+              <select id="purchaseBillFilter" style="max-width:165px;" onchange="renderPurchasesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Bills</option></select>
               <input type="search" id="purchaseBillSearch" placeholder="Search bill / supplier..." style="max-width:190px;" oninput="renderPurchasesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','csv','purchase_bills_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','pdf','Purchase Bills List')">All PDF</button>
@@ -1617,20 +1620,30 @@
           </form>
         </div>
 
-        <div class="card" id="payOutHistoryCard">
+        <div class="card" id="supplierBalancesCard">
           <div class="section-head">
-            <div class="card-title">Supplier Balances &amp; Payment Out Log</div>
-            <div style="display:flex;gap:6px;">
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payOutHistoryCard','csv','payment_out_history')">All CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payOutHistoryCard','pdf','Payment Out History')">All PDF</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('payOutHistoryCard','print','Payment Out History')">All Print</button>
+            <div class="card-title">Supplier Balances</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','csv','supplier_balances')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','pdf','Supplier Balances')">All PDF</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierBalancesCard','print','Supplier Balances')">All Print</button>
             </div>
           </div>
-          <div class="table-wrap" style="margin-bottom:14px;">
+          <div class="table-wrap">
             <table><thead><tr><th>Supplier</th><th>Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Payment Due Date</th><th>Export</th></tr></thead><tbody id="supplierBalancesBody"></tbody></table>
           </div>
+        </div>
+        <div class="card" id="paymentOutLogCard">
+          <div class="section-head">
+            <div class="card-title">Payment Out Log</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','csv','payment_out_log')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','pdf','Payment Out Log')">All PDF</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('paymentOutLogCard','print','Payment Out Log')">All Print</button>
+            </div>
+          </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Supplier</th><th>Purchase Bill #</th><th>Payment Due Date</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="paymentOutTableBody"></tbody></table>
+            <table><thead><tr><th>Voucher #</th><th>Date</th><th>Supplier</th><th>Purchase Bill #</th><th>Payment Due Date</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="paymentOutTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -1743,6 +1756,7 @@
             <div class="card-title">Purchase Orders List</div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input type="search" id="poListSearch" placeholder="Search PO #, supplier, SO, item..." style="max-width:220px;" oninput="renderPoTable()" />
+              <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_purchaseOrders" onclick="toggleDuplicateListFilter('purchaseOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','csv','purchase_orders_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','pdf','Purchase Orders List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('poHistoryCard','print','Purchase Orders List')">All Print</button>
@@ -1812,6 +1826,7 @@
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',-320)" title="Scroll table left">&#9664; Left</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',320)" title="Scroll table right">Right &#9654;</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_expenses" onclick="toggleDuplicateListFilter('expenses')">Duplicates Only</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="logDueRecurringExpenses()">Log Due Recurring</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','csv','expenses_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','pdf','Expenses List')">All PDF</button>
@@ -4975,6 +4990,48 @@ function togglePurchaseLock(purId) {
   showToast(`Purchase Bill ${p.id} ${p.locked ? "locked" : "unlocked"}`);
 }
 
+const activeDuplicateListFilters = new Set();
+function normalizeDupDocId(id, prefixes) {
+  let s = String(id || "").trim().toUpperCase().replace(/\s+/g, "");
+  (prefixes || []).forEach(p => {
+    const up = p.toUpperCase();
+    if (s.startsWith(up)) s = s.slice(up.length);
+  });
+  return s;
+}
+function getDuplicateEntryIds(list, prefixes, getParty, getAmt) {
+  const idMap = new Map(), sigMap = new Map(), dupIds = new Set();
+  (list || []).forEach(x => {
+    const normId = normalizeDupDocId(x.id, prefixes);
+    if (normId) {
+      if (!idMap.has(normId)) idMap.set(normId, []);
+      idMap.get(normId).push(x.id);
+    }
+    const party = String(getParty(x) || "").trim().toLowerCase();
+    const dt = String(x.date || "").trim();
+    const amt = Math.round((Number(getAmt(x) || 0)) * 100);
+    if (party && dt && amt > 0) {
+      const sig = `${party}|${dt}|${amt}`;
+      if (!sigMap.has(sig)) sigMap.set(sig, []);
+      sigMap.get(sig).push(x.id);
+    }
+  });
+  idMap.forEach(arr => { if (arr.length > 1) arr.forEach(id => dupIds.add(id)); });
+  sigMap.forEach(arr => { if (arr.length > 1) arr.forEach(id => dupIds.add(id)); });
+  return dupIds;
+}
+function toggleDuplicateListFilter(key) {
+  if (activeDuplicateListFilters.has(key)) activeDuplicateListFilters.delete(key);
+  else activeDuplicateListFilters.add(key);
+  const btn = document.getElementById("dupToggle_" + key);
+  if (btn) {
+    const on = activeDuplicateListFilters.has(key);
+    btn.classList.toggle("btn-danger", on);
+    btn.classList.toggle("btn-secondary", !on);
+    btn.textContent = on ? "Showing Duplicates (All)" : "Duplicates Only";
+  }
+  renderAll();
+}
 function openDocumentFlowModal(docType, docId) {
   let qtSet = new Set(), soSet = new Set(), dcSet = new Set(), poSet = new Set(), purSet = new Set(), saleSet = new Set();
   if (docType === "quote") qtSet.add(docId);
@@ -5061,9 +5118,36 @@ function openDocumentFlowModal(docType, docId) {
     addNode("6b. Payment In", pi.id, pi.date, pi.party, pi.amount, describeMode(pi.mode), "badge-ok", `modalBackdrop.classList.remove('open');startEditPayIn('${escapeAttr(pi.id)}')`);
   });
 
+  const flowDupHtml = (() => {
+    let list = [], prefixes = [], getParty = x => "", delFn = "";
+    if (docType === "sale") { list = state.sales; prefixes = ["BILL-", "INV-"]; getParty = x => x.customer; delFn = "deleteSale"; }
+    else if (docType === "purchase") { list = state.purchases; prefixes = ["PUR-"]; getParty = x => x.supplier; delFn = "deletePurchase"; }
+    else if (docType === "quote") { list = state.quotations; prefixes = ["QT-"]; getParty = x => x.customer; delFn = "deleteQuote"; }
+    else if (docType === "so") { list = state.saleOrders; prefixes = ["SO-"]; getParty = x => x.customer; delFn = "deleteSo"; }
+    else if (docType === "po") { list = state.purchaseOrders; prefixes = ["PO-"]; getParty = x => x.supplier; delFn = "deletePo"; }
+    const cur = list.find(x => x.id === docId);
+    if (!cur) return "";
+    const curNorm = normalizeDupDocId(cur.id, prefixes);
+    const curSig = `${String(getParty(cur) || "").trim().toLowerCase()}|${String(cur.date || "").trim()}|${Math.round(Number(cur.total || 0) * 100)}`;
+    const matches = list.filter(x => x.id !== docId && (
+      (curNorm && normalizeDupDocId(x.id, prefixes) === curNorm) ||
+      (`${String(getParty(x) || "").trim().toLowerCase()}|${String(x.date || "").trim()}|${Math.round(Number(x.total || 0) * 100)}` === curSig)
+    ));
+    if (!matches.length) return "";
+    return `<div style="margin-bottom:10px;padding:10px 12px;border:1px solid #fecaca;background:#fef2f2;border-radius:8px;">
+      <div style="font-size:12px;font-weight:700;color:#b91c1c;margin-bottom:6px;">&#9888; Possible Duplicate(s) Detected (${matches.length})</div>
+      ${matches.map(m => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;font-size:12px;border-top:1px dashed #fca5a5;">
+        <div><strong>${escapeHtml(m.id)}</strong> &bull; ${escapeHtml(formatSlashDate(m.date))} &bull; ${escapeHtml(getParty(m) || "-")} &bull; <strong>${fmtINR(m.total)}</strong></div>
+        <div style="display:flex;gap:5px;">
+          ${delFn ? `<button type="button" class="btn btn-danger btn-sm owner-only" style="padding:2px 8px;font-size:11px;" onclick="modalBackdrop.classList.remove('open');${delFn}('${escapeAttr(m.id)}')">Delete</button>` : ""}
+        </div>
+      </div>`).join("")}
+    </div>`;
+  })();
   document.getElementById("modalTitle").textContent = `SAP Document Flow — ${docId}`;
   modalBody.innerHTML = `
     <div style="margin-top:8px;">
+      ${flowDupHtml}
       <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Connected end-to-end chain for <strong>${escapeHtml(docId)}</strong> (${nodes.length} linked document(s)).</div>
       <div style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;">
         ${nodes.map(n => `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid ${n.isCurrent ? "var(--primary)" : "var(--border)"};border-radius:8px;background:${n.isCurrent ? "rgba(37,99,235,.06)" : "var(--surface-alt)"};">
@@ -7040,7 +7124,9 @@ function getDocPendingQtyForInvoice(doc, linkField, rateKey) {
 
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
-  tbody.innerHTML = state.quotations.length ? [...state.quotations].reverse().map(q => {
+  const dupQtIds = getDuplicateEntryIds(state.quotations, ["QT-"], x => x.customer, x => x.total);
+  const qtList = activeDuplicateListFilters.has("quotations") ? [...state.quotations].reverse().filter(q => dupQtIds.has(q.id)) : [...state.quotations].reverse();
+  tbody.innerHTML = qtList.length ? qtList.map(q => {
     const dueDt = resolveDueDateForRecord(q, q.customer);
     const lines = getDocLinesNormalized(q, "rate");
     const docKey = "qt:" + q.id;
@@ -7136,7 +7222,9 @@ function exportSingleSoPdf(id) {
 }
 function renderSaleOrdersTable() {
   const tbody = document.getElementById("saleOrdersTableBody");
-  tbody.innerHTML = state.saleOrders.length ? [...state.saleOrders].reverse().map(so => {
+  const dupSoIds = getDuplicateEntryIds(state.saleOrders, ["SO-"], x => x.customer, x => x.total);
+  const soList = activeDuplicateListFilters.has("saleOrders") ? [...state.saleOrders].reverse().filter(so => dupSoIds.has(so.id)) : [...state.saleOrders].reverse();
+  tbody.innerHTML = soList.length ? soList.map(so => {
     const soPend = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
     const soDispStatus = (soPend.totalBilled > 0 && soPend.totalPend > 0) ? "Partial" : (soPend.totalOrd > 0 && soPend.totalPend === 0 ? "Invoiced" : so.status);
     const done = soDispStatus === "Invoiced" || soDispStatus === "Challan Sent";
@@ -7528,11 +7616,14 @@ function exportSingleSalePdf(billId) { openBillModal(billId); printReceipt(); }
 function renderSaleInvoicesTable() {
   const q = (document.getElementById("saleInvoiceSearch").value || "").toLowerCase().trim();
   const sFilt = (document.getElementById("saleInvoiceFilter") && document.getElementById("saleInvoiceFilter").value) || "all";
+  const dupSaleIds = getDuplicateEntryIds(state.sales, ["BILL-", "INV-"], x => x.customer, x => x.total);
+  const saleDupOpt = document.querySelector('#saleInvoiceFilter option[value="duplicates"]');
+  if (saleDupOpt) saleDupOpt.textContent = dupSaleIds.size ? `Duplicate Invoices (${dupSaleIds.size})` : "Duplicate Invoices";
   const list = [...state.sales].reverse().filter(s => {
     const mTxt = !q || String(s.id).toLowerCase().includes(q) || String(s.customer || "").toLowerCase().includes(q);
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const dAmt = Number(s.due || 0);
-    const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY);
+    const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id));
     return mTxt && mF;
   });
   const tbody = document.getElementById("saleInvoicesTableBody");
@@ -7548,7 +7639,7 @@ function renderSaleInvoicesTable() {
     const isExp = expandedDocRows.has(docKey);
     const mainRow = `
     <tr>
-      <td><strong>${escapeHtml(s.id)}</strong>${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(itemSummary)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
+      <td><strong>${escapeHtml(s.id)}</strong>${dupSaleIds.has(s.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(itemSummary)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
       <td style="color:${Number(s.due || 0) > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due || 0)}</td>
       <td style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openBillModal('${s.id}')">Bill</button>
@@ -7775,14 +7866,14 @@ function exportSinglePurchasePdf(id) {
     summaryRows: buildSummaryRowsWithRoundOff(p.taxableTotal ?? p.total, p.roundOff, p.total), terms: p.terms, stdTerms: p.stdTerms
   }));
 }
-function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const list = [...state.purchases].reverse().filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
+function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const dupPurIds = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total); const purDupOpt = document.querySelector('#purchaseBillFilter option[value="duplicates"]'); if (purDupOpt) purDupOpt.textContent = dupPurIds.size ? `Duplicate Bills (${dupPurIds.size})` : "Duplicate Bills"; const list = [...state.purchases].reverse().filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY) || (pFilt === "duplicates" && dupPurIds.has(p.id)); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
     const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
     const dueDt = resolveDueDateForRecord(p, p.supplier);
     const isOverdue = bal > 0 && dueDt && dueDt < TODAY;
     const lines = getDocLinesNormalized(p, "buyPrice");
     const docKey = "pur:" + p.id;
     const isExp = expandedDocRows.has(docKey);
-    const mainRow = `<tr><td><strong>${escapeHtml(p.id)}</strong>${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
+    const mainRow = `<tr><td><strong>${escapeHtml(p.id)}</strong>${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
   }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; }
 
@@ -8223,19 +8314,19 @@ function renderPaymentOutAndSuppliers() {
           ? dueDateList.map(d => d === "On Receipt" ? `<span style="color:var(--muted);">On Receipt</span>` : escapeHtml(formatSlashDate(d))).join(", ")
           : "-";
         const expandHtml = allocs.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, allocs.length)}</div>` : "";
-        const mainRow = `<tr><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
+        const mainRow = `<tr><td><strong>${escapeHtml(po.id || "-")}</strong></td><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
         if (allocs.length > 1 && isExp) {
           const subRows = allocs.map(a => {
             const b = state.purchases.find(p => p.id === a.billId);
             const bDueDt = b ? resolveDueDateForRecord(b, po.supplier) : "";
             const bDueStr = b ? (bDueDt ? formatSlashDate(bDueDt) : "On Receipt") : "-";
-            return `<tr class="doc-sub-row"><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${b ? "(" + escapeHtml(b.date) + ")" : ""}</td><td><span class="badge badge-ok">${escapeHtml(a.billId)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
+            return `<tr class="doc-sub-row"><td></td><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${b ? "(" + escapeHtml(b.date) + ")" : ""}</td><td><span class="badge badge-ok">${escapeHtml(a.billId)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
           }).join("");
           return mainRow + subRows;
         }
         return mainRow;
       }).join("")
-    : `<tr><td colspan="8" class="empty-state">No payment out entries yet.</td></tr>`;
+    : `<tr><td colspan="9" class="empty-state">No payment out entries yet.</td></tr>`;
 }
 
 /* Purchase Return & PO */
@@ -8645,7 +8736,10 @@ function invoicePendingFromPo(poId) {
 function renderPoTable() {
   const tbody = document.getElementById("poTableBody");
   const q = (document.getElementById("poListSearch") && document.getElementById("poListSearch").value || "").trim();
+  const dupPoIds = getDuplicateEntryIds(state.purchaseOrders, ["PO-"], x => x.supplier, x => x.total);
+  const poDupOnly = activeDuplicateListFilters.has("purchaseOrders");
   const list = [...state.purchaseOrders].reverse().filter(po => {
+    if (poDupOnly && !dupPoIds.has(po.id)) return false;
     const dueDt = resolveDueDateForRecord(po, po.supplier);
     const { itemDetails, linkedPurs, computedStatus } = getPoFulfillmentSummary(po);
     const isOverdue = computedStatus !== "Received" && dueDt && dueDt < TODAY;
@@ -8933,7 +9027,10 @@ function startEditExpItem(id) { const x = state.expenseItems.find(i => i.id === 
 function deleteExpItem(id) { openWarningModal("Warning: Delete Expense Item", "Delete this expense item?", () => { state.expenseItems = state.expenseItems.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 function renderExpenseTables() {
-  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td>${escapeHtml(e.collectionFrom || "-")}</td><td>${escapeHtml(e.deliveredTo || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title || "-")}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="14" class="empty-state">No expenses recorded.</td></tr>`;
+  const dupExpIds = getDuplicateEntryIds(state.expenses, ["EXP-"], x => x.party || x.category, x => x.amount);
+  const expDupOnly = activeDuplicateListFilters.has("expenses");
+  const expList = expDupOnly ? [...state.expenses].reverse().filter(e => dupExpIds.has(e.id)) : [...state.expenses].reverse();
+  document.getElementById("expensesTableBody").innerHTML = expList.length ? expList.map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong>${dupExpIds.has(e.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}</td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td>${escapeHtml(e.collectionFrom || "-")}</td><td>${escapeHtml(e.deliveredTo || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title || "-")}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="14" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
   syncExpensesTopScrollWidth();
@@ -11647,4 +11744,4 @@ initPinLock();
 </script>
 </body>
 </html>
-
+ 
