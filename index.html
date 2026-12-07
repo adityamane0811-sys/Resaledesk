@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -4018,9 +4017,10 @@ function onDocModeChange(inputId, modeId, prefixId, listKey) {
   } else {
     if (prefEl) prefEl.disabled = true;
     inp.readOnly = false;
-    inp.value = "";
+    inp.value = getNextDocNumber(prefix, listKey);
     inp.placeholder = "Enter manual serial no.";
     inp.focus();
+    inp.select();
   }
 }
 
