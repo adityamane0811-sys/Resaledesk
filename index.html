@@ -1297,6 +1297,7 @@
           <div class="section-head">
             <div class="card-title">Sale Invoices List</div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="saleInvoiceCustomerFilter" style="max-width:190px;" onchange="renderSaleInvoicesTable()"><option value="">All Customers</option></select>
               <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option></select>
               <input type="search" id="saleInvoiceSearch" placeholder="Search invoice / party..." style="max-width:200px;" oninput="renderSaleInvoicesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','csv','sale_invoices_list')">All CSV</button>
@@ -1660,6 +1661,7 @@
           <div class="section-head">
             <div class="card-title">Purchase Bills History</div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="purchaseBillSupplierFilter" style="max-width:190px;" onchange="renderPurchasesTable()"><option value="">All Suppliers</option></select>
               <select id="purchaseBillFilter" style="max-width:165px;" onchange="renderPurchasesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Bills</option></select>
               <input type="search" id="purchaseBillSearch" placeholder="Search bill / supplier..." style="max-width:190px;" oninput="renderPurchasesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','csv','purchase_bills_list')">All CSV</button>
@@ -1696,6 +1698,7 @@
           <div class="section-head">
             <div class="card-title">Supplier Balances</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="supplierBalancePartyFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
               <select id="supplierBalanceFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="due" selected>Balance Payable Due</option><option value="all">All Payable List</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','csv','supplier_balances')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','pdf','Supplier Balances')">All PDF</button>
@@ -1710,6 +1713,7 @@
           <div class="section-head">
             <div class="card-title">Payment Out Log</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="payOutLogSupplierFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','csv','payment_out_log')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','pdf','Payment Out Log')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('paymentOutLogCard','print','Payment Out Log')">All Print</button>
@@ -8163,16 +8167,25 @@ function exportSingleSalePdf(billId) { openBillModal(billId); printReceipt(); }
 
 function renderSaleInvoicesTable() {
   const q = (document.getElementById("saleInvoiceSearch").value || "").toLowerCase().trim();
+  const cSel = document.getElementById("saleInvoiceCustomerFilter");
+  let cFilt = cSel ? cSel.value : "";
+  if (cSel) {
+    const custs = [...new Set((state.sales || []).map(s => (s.customer || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    cSel.innerHTML = [`<option value="">All Customers (${custs.length})</option>`].concat(custs.map(c => `<option value="${escapeAttr(c)}">${escapeHtml(c)}</option>`)).join("");
+    if (cFilt && custs.includes(cFilt)) cSel.value = cFilt; else { cSel.value = ""; cFilt = ""; }
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(cSel);
+  }
   const sFilt = (document.getElementById("saleInvoiceFilter") && document.getElementById("saleInvoiceFilter").value) || "all";
   const dupSaleIds = getDuplicateEntryIds(state.sales, ["BILL-", "INV-"], x => x.customer, x => x.total);
   const saleDupOpt = document.querySelector('#saleInvoiceFilter option[value="duplicates"]');
   if (saleDupOpt) saleDupOpt.textContent = dupSaleIds.size ? `Duplicate Invoices (${dupSaleIds.size})` : "Duplicate Invoices";
   const list = sortDocsSequentialDesc(state.sales).filter(s => {
+    const mCust = !cFilt || String(s.customer || "").trim() === cFilt;
     const mTxt = !q || String(s.id).toLowerCase().includes(q) || String(s.customer || "").toLowerCase().includes(q);
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const dAmt = Number(s.due || 0);
     const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id));
-    return mTxt && mF;
+    return mCust && mTxt && mF;
   });
   const tbody = document.getElementById("saleInvoicesTableBody");
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No sale invoices found.</td></tr>`; return; }
@@ -8414,7 +8427,7 @@ function exportSinglePurchasePdf(id) {
     summaryRows: buildSummaryRowsWithRoundOff(p.taxableTotal ?? p.total, p.roundOff, p.total), terms: p.terms, stdTerms: p.stdTerms
   }));
 }
-function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const dupPurIds = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total); const purDupOpt = document.querySelector('#purchaseBillFilter option[value="duplicates"]'); if (purDupOpt) purDupOpt.textContent = dupPurIds.size ? `Duplicate Bills (${dupPurIds.size})` : "Duplicate Bills"; const list = sortDocsSequentialDesc(state.purchases).filter(p => { const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY) || (pFilt === "duplicates" && dupPurIds.has(p.id)); return mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
+function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const sSel = document.getElementById("purchaseBillSupplierFilter"); let sFilt = sSel ? sSel.value : ""; if (sSel) { const sups = [...new Set((state.purchases || []).map(p => (p.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); sSel.innerHTML = [`<option value="">All Suppliers (${sups.length})</option>`].concat(sups.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join(""); if (sFilt && sups.includes(sFilt)) sSel.value = sFilt; else { sSel.value = ""; sFilt = ""; } if (typeof syncSearchableSelect === "function") syncSearchableSelect(sSel); } const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const dupPurIds = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total); const purDupOpt = document.querySelector('#purchaseBillFilter option[value="duplicates"]'); if (purDupOpt) purDupOpt.textContent = dupPurIds.size ? `Duplicate Bills (${dupPurIds.size})` : "Duplicate Bills"; const list = sortDocsSequentialDesc(state.purchases).filter(p => { const mSup = !sFilt || String(p.supplier || "").trim() === sFilt; const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY) || (pFilt === "duplicates" && dupPurIds.has(p.id)); return mSup && mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
     const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
     const dueDt = resolveDueDateForRecord(p, p.supplier);
     const isOverdue = bal > 0 && dueDt && dueDt < TODAY;
@@ -8828,7 +8841,15 @@ function deletePayOut(id) {
 function renderPaymentOutAndSuppliers() {
   const sbFilter = document.getElementById("supplierBalanceFilter")?.value || "due";
   const allSupps = computeSupplierBalances();
-  const supps = (sbFilter === "due" ? allSupps.filter(s => Number(s.due || 0) > 0.005) : allSupps).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+  const sbPartySel = document.getElementById("supplierBalancePartyFilter");
+  let sbPartyFilt = sbPartySel ? sbPartySel.value : "";
+  if (sbPartySel) {
+    const sbNames = [...new Set(allSupps.map(s => (s.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    sbPartySel.innerHTML = [`<option value="">All Suppliers (${sbNames.length})</option>`].concat(sbNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    if (sbPartyFilt && sbNames.includes(sbPartyFilt)) sbPartySel.value = sbPartyFilt; else { sbPartySel.value = ""; sbPartyFilt = ""; }
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(sbPartySel);
+  }
+  const supps = allSupps.filter(s => (!sbPartyFilt || String(s.supplier || "").trim() === sbPartyFilt) && (sbFilter !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
   document.getElementById("supplierBalancesBody").innerHTML = supps.length
     ? supps.map(s => {
         const supBills = state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier);
@@ -8868,8 +8889,17 @@ function renderPaymentOutAndSuppliers() {
       }).join("")
     : `<tr><td colspan="6" class="empty-state">No supplier balances yet.</td></tr>`;
 
-  document.getElementById("paymentOutTableBody").innerHTML = state.paymentOuts.length
-    ? sortDocsSequentialDesc(state.paymentOuts).map(po => {
+  const poutSupSel = document.getElementById("payOutLogSupplierFilter");
+  let poutSupFilt = poutSupSel ? poutSupSel.value : "";
+  if (poutSupSel) {
+    const pNames = [...new Set((state.paymentOuts || []).map(p => (p.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    poutSupSel.innerHTML = [`<option value="">All Suppliers (${pNames.length})</option>`].concat(pNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    if (poutSupFilt && pNames.includes(poutSupFilt)) poutSupSel.value = poutSupFilt; else { poutSupSel.value = ""; poutSupFilt = ""; }
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(poutSupSel);
+  }
+  const filteredPayOuts = sortDocsSequentialDesc(state.paymentOuts).filter(po => !poutSupFilt || String(po.supplier || "").trim() === poutSupFilt);
+  document.getElementById("paymentOutTableBody").innerHTML = filteredPayOuts.length
+    ? filteredPayOuts.map(po => {
         const allocs = getPayOutAllocations(po);
         const docKey = "pout:" + po.id;
         const isExp = expandedDocRows.has(docKey);
