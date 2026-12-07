@@ -2231,7 +2231,10 @@
         <div class="card" id="txReportCard">
           <div class="section-head">
             <div class="card-title" id="txReportTitle">Sale Report</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="importTxReportCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" id="txReportTemplateBtn" onclick="downloadTxReportCsvTemplate()" style="display:none;">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" id="txReportImportBtn" onclick="document.getElementById('importTxReportCsvInput').click()" style="display:none;">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('txReportCard','csv','transaction_report')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('txReportCard','pdf','Transaction Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('txReportCard','print','Transaction Report')">All Print</button>
@@ -5769,6 +5772,88 @@ function exportSinglePartyMasterPdf(id) {
   (p.customFields || []).forEach(cf => pairs.push([cf.label || "Additional Field", cf.value || "-"]));
   exportSingleRecordPdf("Party Master — " + p.name, "Party Master Profile", pairs);
 }
+
+function normalizeImportedDate(raw) {
+  const s = String(raw || "").trim();
+  if (!s) return TODAY;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})$/);
+  if (m) {
+    const d = m[1].padStart(2, "0"), mo = m[2].padStart(2, "0");
+    const y = m[3].length === 2 ? ("20" + m[3]) : m[3];
+    return `${y}-${mo}-${d}`;
+  }
+  return TODAY;
+}
+
+function resolveImportedPaymentMode(raw) {
+  const s = String(raw || "").trim();
+  if (!s || /^cash$/i.test(s)) return s ? "Cash" : (typeof getDefaultBankPaymentMode === "function" ? getDefaultBankPaymentMode() : "Cash");
+  const bnk = (state.bankAccounts || []).find(b => b.id === s || String(b.name || "").toLowerCase() === s.toLowerCase());
+  if (bnk) return "bank:" + bnk.id;
+  if (/^bank:/i.test(s)) return s;
+  return (typeof getDefaultBankPaymentMode === "function" ? getDefaultBankPaymentMode() : "Cash");
+}
+
+function downloadTxReportCsvTemplate() {
+  if (activeTxReport === "purchase_report") {
+    downloadRowsAsCsv([
+      ["Bill #", "Date", "Supplier Name", "Item Name", "Qty", "Payment Mode", "Total", "Paid", "Payment Terms (Days)", "PO Ref #", "Notes"],
+      ["PUR-1001", TODAY, "Sample Supplier Pvt Ltd", "Bearing UCP 210", "5", "Cash", "11800", "0", "30", "PO-101", "Imported purchase bill"]
+    ], "purchase_report_import_template");
+  } else {
+    downloadRowsAsCsv([
+      ["Bill #", "Date", "Customer Name", "Item Name", "Qty", "Payment Mode", "Total", "Paid", "Payment Terms (Days)", "PO Ref #", "Notes"],
+      ["AE/SL/2627/101", TODAY, "Sample Customer Pvt Ltd", "Bearing UCP 210", "2", "Cash", "5900", "5900", "30", "PO-501", "Imported sale invoice"]
+    ], "sale_report_import_template");
+  }
+}
+
+document.getElementById("importTxReportCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const isPurchase = (activeTxReport === "purchase_report");
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const billNo = String(r[0] || "").trim();
+      const partyName = String(r[2] || "").trim();
+      const totalAmt = Math.round((parseFloat(r[6]) || 0) * 100) / 100;
+      if (!billNo || !partyName || totalAmt <= 0) { skipped++; continue; }
+      const targetList = isPurchase ? state.purchases : state.sales;
+      if (targetList.some(x => String(x.id).toLowerCase() === billNo.toLowerCase())) { skipped++; continue; }
+      const dt = normalizeImportedDate(r[1]);
+      const itemName = String(r[3] || "Imported Item").trim() || "Imported Item";
+      const qty = parseFloat(r[4]) || 1;
+      const mode = resolveImportedPaymentMode(r[5]);
+      const paidAmt = Math.min(totalAmt, Math.max(0, Math.round((parseFloat(r[7]) || 0) * 100) / 100));
+      const dueAmt = Math.max(0, Math.round((totalAmt - paidAmt) * 100) / 100);
+      const termsDays = parseInt(r[8], 10) || 0;
+      const dueDate = termsDays > 0 ? addDaysToDateStr(dt, termsDays) : "";
+      const poRefNo = String(r[9] || "").trim();
+      const notes = String(r[10] || "").trim();
+      const rate = Math.round((totalAmt / Math.max(1, qty)) * 100) / 100;
+      const line = { itemId: "", itemName, qty, rate, buyPrice: isPurchase ? rate : 0, discPct: 0, gstRate: 0, taxable: totalAmt, gstAmt: 0, total: totalAmt, profit: 0 };
+      if (!findPartyMasterByName(partyName)) {
+        state.partiesMaster.push({ id: "pm_" + Date.now() + "_" + i, name: partyName, type: isPurchase ? "Supplier" : "Customer", contactPerson: "", phone: "", email: "", gstin: "", state: "", creditDays: termsDays, openingBalance: 0, address: "", customFields: [] });
+      }
+      if (isPurchase) {
+        state.purchases.push({ id: billNo, date: dt, supplier: partyName, mode, total: totalAmt, paid: paidAmt, due: dueAmt, paymentTermsDays: termsDays, dueDate, poRefNo, notes, itemId: "", itemName, qty, lines: [line], taxMode: "none", subtotal: totalAmt, totalDisc: 0, totalGst: 0, grandTotal: totalAmt, roundOff: 0, autoRoundOff: true });
+      } else {
+        state.sales.push({ id: billNo, date: dt, customer: partyName, mode, total: totalAmt, paid: paidAmt, due: dueAmt, paymentTermsDays: termsDays, dueDate, poRefNo, notes, itemId: "", itemName, qty, lines: [line], taxMode: "none", subtotal: totalAmt, totalDisc: 0, totalGst: 0, grandTotal: totalAmt, roundOff: 0, autoRoundOff: true, profit: 0 });
+      }
+      count++;
+    }
+    logActivity(isPurchase ? "CSV Import Purchase Report" : "CSV Import Sale Report", `Imported ${count} record(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} ${isPurchase ? "Purchase" : "Sale"} record(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
 
 function downloadPartiesCsvTemplate() {
   downloadRowsAsCsv([["Name", "Type", "ContactPerson", "Phone", "Email", "GSTIN", "State", "CreditDays", "OpeningBalance", "Address"], ["Sample Customer", "Customer", "Amit Patel", "9811112222", "amit@example.com", "27ABCDE1234F1Z5", "27-Maharashtra", "15", "0", "MG Road, Pune"]], "parties_import_template");
@@ -10166,6 +10251,11 @@ function renderTransactionReport() {
   const titleEl = document.getElementById("txReportTitle"), statsEl = document.getElementById("txReportStats"), contentEl = document.getElementById("txReportContent");
   const labelMap = { sale_report: "Sale Report", purchase_report: "Purchase Report", day_book: "Day Book", all_transactions: "All Transactions", bill_profit: "Bill Wise Profit", pnl: "Profit & Loss", sale_aging: "Sale Aging Report", purchase_aging: "Purchase Aging Report", cash_flow: "Cash Flow", balance_sheet: "Balance Sheet" };
   titleEl.textContent = labelMap[activeTxReport] || "Transaction Report";
+  const tplBtn = document.getElementById("txReportTemplateBtn");
+  const impBtn = document.getElementById("txReportImportBtn");
+  const isSaleOrPur = (activeTxReport === "sale_report" || activeTxReport === "purchase_report");
+  if (tplBtn) { tplBtn.style.display = isSaleOrPur ? "" : "none"; tplBtn.textContent = activeTxReport === "purchase_report" ? "Purchase CSV Template" : "Sale CSV Template"; }
+  if (impBtn) { impBtn.style.display = isSaleOrPur ? "" : "none"; impBtn.textContent = activeTxReport === "purchase_report" ? "Import Purchase CSV" : "Import Sale CSV"; }
 
   if (activeTxReport === "sale_report") {
     const sumTot = sales.reduce((a, b) => a + Number(b.total || 0), 0), sumPaid = sales.reduce((a, b) => a + Number(b.paid || 0), 0), sumDue = sales.reduce((a, b) => a + Number(b.due || 0), 0);
@@ -11557,3 +11647,4 @@ initPinLock();
 </script>
 </body>
 </html>
+
