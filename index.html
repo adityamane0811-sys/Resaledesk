@@ -4113,6 +4113,7 @@ function onDocModeChange(inputId, modeId, prefixId, listKey) {
     inp.focus();
     inp.select();
   }
+  if (cfg) checkLiveDocNoDuplicate(cfg);
 }
 
 function setDocNoForEdit(inputId, modeId, existingId) {
@@ -4176,6 +4177,68 @@ function refreshAllAutoDocNumbers() {
     const prefix = cfg.listKey === "expenses" ? "EXP-" : (prefEl ? prefEl.value : cfg.defaultPrefix);
     if ((!editEl || !editEl.value) && !isManual) { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
   });
+  initLiveDocNoDuplicateChecks();
+}
+
+function findMatchingDocDuplicate(cfg, rawVal, prefix, editId) {
+  if (!cfg) return null;
+  const raw = String(rawVal || "").trim();
+  if (!raw) return null;
+  const list = Array.isArray(state[cfg.listKey]) ? state[cfg.listKey] : [];
+  const prefixes = [cfg.defaultPrefix, prefix, "INV-"].filter(Boolean);
+  const fullCand = (prefix && !raw.toLowerCase().startsWith(prefix.toLowerCase())) ? (prefix + raw) : raw;
+  const normRaw = typeof normalizeDupDocId === "function" ? normalizeDupDocId(raw, prefixes) : raw.toUpperCase();
+  const normFull = typeof normalizeDupDocId === "function" ? normalizeDupDocId(fullCand, prefixes) : fullCand.toUpperCase();
+  return list.find(x => {
+    if (editId && String(x.id) === String(editId)) return false;
+    const xId = String(x.id || "").trim();
+    if (xId.toLowerCase() === raw.toLowerCase() || xId.toLowerCase() === fullCand.toLowerCase()) return true;
+    const xNorm = typeof normalizeDupDocId === "function" ? normalizeDupDocId(xId, prefixes) : xId.toUpperCase();
+    return Boolean(xNorm && (xNorm === normRaw || xNorm === normFull));
+  }) || null;
+}
+
+function checkLiveDocNoDuplicate(cfg) {
+  if (!cfg) return;
+  const inp = document.getElementById(cfg.inputId);
+  const prefEl = document.getElementById(cfg.prefixId);
+  const editEl = document.getElementById(cfg.editId);
+  if (!inp) return;
+  let warnEl = document.getElementById(cfg.inputId + "_dupWarn");
+  if (!warnEl) {
+    const fg = inp.closest(".form-group");
+    if (fg) {
+      warnEl = document.createElement("div");
+      warnEl.id = cfg.inputId + "_dupWarn";
+      warnEl.style.cssText = "font-size:11.5px;color:#b91c1c;font-weight:700;margin-top:4px;display:none;";
+      fg.appendChild(warnEl);
+    }
+  }
+  const match = findMatchingDocDuplicate(cfg, inp.value, prefEl ? prefEl.value : cfg.defaultPrefix, editEl ? editEl.value : "");
+  if (match) {
+    inp.style.borderColor = "#dc2626";
+    if (warnEl) { warnEl.textContent = `⚠ Duplicate: "${match.id}" already exists!`; warnEl.style.display = "block"; }
+  } else {
+    inp.style.borderColor = "";
+    if (warnEl) { warnEl.textContent = ""; warnEl.style.display = "none"; }
+  }
+}
+
+function initLiveDocNoDuplicateChecks() {
+  DOC_NO_CONFIGS.forEach(cfg => {
+    const inp = document.getElementById(cfg.inputId);
+    const prefEl = document.getElementById(cfg.prefixId);
+    if (inp && !inp.dataset.dupBound) {
+      inp.dataset.dupBound = "1";
+      inp.addEventListener("input", () => checkLiveDocNoDuplicate(cfg));
+      inp.addEventListener("blur", () => checkLiveDocNoDuplicate(cfg));
+    }
+    if (prefEl && !prefEl.dataset.dupBound) {
+      prefEl.dataset.dupBound = "1";
+      prefEl.addEventListener("input", () => checkLiveDocNoDuplicate(cfg));
+    }
+    checkLiveDocNoDuplicate(cfg);
+  });
 }
 
 function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
@@ -4200,9 +4263,12 @@ function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
   } else {
     if (!raw) docNo = getNextDocNumber(prefix, listKey);
   }
-  const list = Array.isArray(state[listKey]) ? state[listKey] : [];
-  if (!editId && list.some(x => String(x.id).toLowerCase() === docNo.toLowerCase())) {
-    showToast("Document No. " + docNo + " already exists."); if (inp) inp.focus(); return null;
+  const dupMatch = findMatchingDocDuplicate(cfg || { listKey, defaultPrefix }, raw, prefix, editId);
+  if (!editId && dupMatch) {
+    if (cfg) checkLiveDocNoDuplicate(cfg);
+    showToast(`Duplicate Document No.: "${dupMatch.id}" already exists!`);
+    if (inp) inp.focus();
+    return null;
   }
   if (!isManual) recordSequenceNumber(prefix, listKey, docNo);
   return docNo;
