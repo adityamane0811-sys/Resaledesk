@@ -663,6 +663,39 @@
   .po-subrow td { background: var(--surface-alt); font-size: 12px; padding-top: 6px; padding-bottom: 6px; border-bottom: 1px dashed var(--border); }
   @media (max-width: 780px) { .rate-hint-bar { grid-column: 1 / -1; } }
 
+
+  /* Mobile-Only Responsive Enhancements (<= 768px; Desktop untouched) */
+  @media (max-width: 768px) {
+    html, body { overflow-x: hidden; max-width: 100vw; }
+    .topbar { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+    .topbar-actions { width: 100%; flex-wrap: wrap; gap: 6px; }
+    #sapDocJumpInput { width: 100% !important; min-width: 0 !important; flex: 1 1 150px; }
+    .main-content, .container { padding: 10px !important; }
+    .card { padding: 12px !important; border-radius: 10px; }
+    .page-header { flex-direction: column; align-items: flex-start !important; gap: 8px; }
+    .page-header > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+    .section-head { flex-direction: column; align-items: flex-start !important; gap: 8px; }
+    .section-head > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+    .subtabs, .pill-bar { flex-wrap: wrap; gap: 6px; }
+    .subtab-btn, .pill-btn { padding: 7px 10px; font-size: 12.5px; }
+    .btn { min-height: 36px; padding: 7px 11px; }
+    .btn-sm { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+    .table-wrap, .auto-top-scroll, #expensesTopScroll { -webkit-overflow-scrolling: touch; }
+    .card .table-wrap { max-height: 62vh; }
+    .modal-backdrop { padding: 8px !important; align-items: flex-end; }
+    .modal { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; padding: 12px !important; border-radius: 12px; }
+    .kpi-grid, .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+  }
+  @media (max-width: 600px) {
+    .form-grid { grid-template-columns: 1fr !important; gap: 10px; }
+    input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
+    .doc-no-wrap { flex-wrap: wrap; }
+    .doc-no-wrap select.doc-mode-sel { width: 92px; }
+    .doc-no-wrap input.doc-prefix-inp { min-width: 85px; flex: 1 1 85px; }
+    .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 120px; flex: 1.5 1 120px; }
+    .kpi-grid, .dash-kpi-grid { grid-template-columns: 1fr !important; }
+  }
+
 </style>
 </head>
 <body class="locked">
@@ -11524,4 +11557,3 @@ initPinLock();
 </script>
 </body>
 </html>
-
