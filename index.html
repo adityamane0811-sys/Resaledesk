@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -664,6 +665,83 @@
   @media (max-width: 780px) { .rate-hint-bar { grid-column: 1 / -1; } }
 
 
+  /* Vyapar-Style Mobile Billed Items & Full-Screen Add Items Sheet (Mobile <= 768px only) */
+  .mobile-billed-items-wrap { display: none; }
+  .mobile-item-sheet-backdrop {
+    position: fixed; inset: 0; background: #ffffff; z-index: 300;
+    display: none; flex-direction: column; overflow: hidden;
+  }
+  .mobile-item-sheet-backdrop.open { display: flex; }
+  .mis-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #ffffff;
+  }
+  .mis-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .mis-field-box {
+    border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; background: #fff; position: relative;
+  }
+  .mis-field-box.active-blue { border-color: #1d4ed8; }
+  .mis-field-box label {
+    display: block; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 2px;
+  }
+  .mis-field-box.active-blue label { color: #1d4ed8; }
+  .mis-field-box input, .mis-field-box select, .mis-field-box textarea {
+    width: 100%; border: none !important; outline: none !important; padding: 2px 0 !important;
+    font-size: 16px !important; background: transparent !important; box-shadow: none !important;
+  }
+  .mis-row-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mis-catalog-list {
+    border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;
+    box-shadow: 0 8px 24px rgba(15,23,42,0.12); max-height: 52vh; overflow-y: auto; display: none;
+  }
+  .mis-catalog-list.open { display: block; }
+  .mis-cat-head {
+    display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
+    background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px; font-weight: 700; color: #475569;
+    position: sticky; top: 0; z-index: 2;
+  }
+  .mis-cat-item {
+    display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
+    border-bottom: 1px solid #f1f5f9; cursor: pointer; gap: 8px;
+  }
+  .mis-cat-item:active { background: #eff6ff; }
+  .mis-footer {
+    display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #e2e8f0; background: #fff;
+  }
+  .mis-btn-sec {
+    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: #ffffff; color: #1e293b; cursor: pointer;
+  }
+  .mis-btn-pri {
+    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: #ef4444; color: #ffffff; cursor: pointer;
+  }
+  @media (max-width: 768px) {
+    .mobile-billed-items-wrap { display: block; margin-top: 6px; }
+    #quoteLines, #soLines, #challanLines, #invoiceLines, #cnLines, #purchaseLines, #prLines, #poLines { display: none !important; }
+    .desktop-add-row-btn { display: none !important; }
+    .m-billed-head {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #93c5fd; color: #0f172a; padding: 8px 12px; border-radius: 8px 8px 0 0; font-weight: 700; font-size: 13px;
+    }
+    .m-item-card {
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 8px; cursor: pointer;
+    }
+    .m-item-card:active { border-color: #1d4ed8; background: #eff6ff; }
+    .m-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .m-item-sr {
+      display: inline-block; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px;
+      padding: 1px 6px; font-size: 11px; margin-right: 6px; color: #334155;
+    }
+    .m-item-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: #475569; }
+    .m-item-disc { color: #d97706; }
+    .m-billed-totals {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 10px 4px; font-size: 12.5px; color: #475569;
+    }
+    .m-add-items-btn {
+      width: 100%; padding: 11px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #ffffff;
+      color: #1d4ed8; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+      margin-top: 6px;
+    }
+  }
   /* Mobile-Only Responsive Enhancements (<= 768px; Desktop untouched) */
   @media (max-width: 768px) {
     html, body { overflow-x: hidden; max-width: 100vw; }
@@ -947,7 +1025,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Quotation Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="quoteLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('quote', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('quote', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="quoteSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1019,7 +1097,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Order Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="soLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('so', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('so', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="soSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1084,7 +1162,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Challan Items (Item &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="challanLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('challan', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('challan', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="challanSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1291,7 +1369,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Returned Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="cnLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('cn', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('cn', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="cnSummary"></div>
             </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="cnReason">Return Reason / Notes</label><input type="text" id="cnReason" placeholder="Defective, size exchange, or damaged in transit" /></div>
@@ -1551,7 +1629,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;gap:8px;flex-wrap:wrap;"><label style="font-size:13px;font-weight:700;">Purchase Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label><div style="display:flex;gap:6px;align-items:center;"><input type="text" id="purchaseQuickSku" placeholder="Scan SKU / Barcode + Enter" style="max-width:200px;padding:5px 8px;font-size:12px;" onkeydown="if(event.key==='Enter'){event.preventDefault();quickAddBySku('purchase',this);}" /></div></div>
               <div id="purchaseLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('purchase', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('purchase', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="purchaseSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1657,7 +1735,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Return Items (Product &bull; Qty &bull; Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="prLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('pr', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('pr', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="prSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -1719,7 +1797,7 @@
             <div style="grid-column:1 / -1;">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><label style="font-size:13px;font-weight:700;">Purchase Order Items (Product &bull; Qty &bull; Buy Rate &bull; Disc% &bull; GST% &bull; Subtotal)</label></div>
               <div id="poLines"></div>
-              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm" onclick="addMultiLineRow('po', null, true)">+ Add Row</button></div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-start;"><button type="button" class="btn btn-secondary btn-sm desktop-add-row-btn" onclick="addMultiLineRow('po', null, true)">+ Add Row</button></div>
               <div class="summary-box" id="poSummary"></div>
             </div>
             <div class="split-addr-box">
@@ -2195,6 +2273,9 @@
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button type="button" class="btn btn-secondary btn-sm" onclick="exportActiveReportCsv(activeReportSec)">Download CSV</button>
           <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('view-reports')">Download PDF</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportAllReportsCsvZip()">All Reports CSV (ZIP)</button>
+          <button type="button" class="btn btn-success btn-sm" onclick="exportAllReportsXlsx()">All Reports Excel (.xlsx)</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="exportAllReportsPdf()">All Reports PDF</button>
         </div>
       </div>
 
@@ -4681,7 +4762,70 @@ async function downloadErpA4Pdf() {
 
 function buildStandalonePrintPage(erpHtml) {
   const styles = document.querySelector("style") ? document.querySelector("style").innerHTML : "";
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(getErpPdfBaseFilename())}</title><style>${styles} body{background:#fff;padding:12px;} @media print{body{padding:0;}}</style></head><body>${erpHtml}<script>window.onload=function(){setTimeout(function(){window.print();},150);};<\/script></body></html>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(getErpPdfBaseFilename())}</title><style>${styles} body{background:#fff;padding:12px;} @media print{body{padding:0;}}</style></head><body>${erpHtml}<script>window.onload=function(){setTimeout(function(){window.print();},150);};<\/script>
+<!-- Full-Screen Mobile Add/Edit Item Sheet (Mobile <= 768px) -->
+<div class="mobile-item-sheet-backdrop" id="mobileItemSheetBackdrop" role="dialog" aria-modal="true">
+  <div class="mis-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeMobileItemSheet()" style="min-height:34px;padding:4px 10px;">&#8592;</button>
+      <strong id="misTitle" style="font-size:16px;">Add Items</strong>
+    </div>
+    <button type="button" id="misDeleteBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="deleteMobileItemFromSheet()">Delete</button>
+  </div>
+  <div class="mis-body">
+    <div class="mis-field-box active-blue">
+      <label for="misItemSearch">Item Name</label>
+      <input type="text" id="misItemSearch" placeholder="Search item name..." autocomplete="off" onfocus="openMisCatalogList()" oninput="renderMisCatalogList()" />
+      <input type="hidden" id="misSelectedKey" />
+    </div>
+    <div class="mis-catalog-list" id="misCatalogList">
+      <div class="mis-cat-head">
+        <span>Showing Saved Items</span>
+        <button type="button" style="border:none;background:none;color:#1d4ed8;font-weight:700;font-size:12px;cursor:pointer;" onclick="closeMobileItemSheet();switchView('items');">+ Add New Item</button>
+      </div>
+      <div id="misCatalogItemsBody"></div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misQty">Quantity</label>
+        <input type="number" id="misQty" min="1" step="1" value="1" />
+      </div>
+      <div class="mis-field-box">
+        <label for="misUnit">Unit</label>
+        <input type="text" id="misUnit" readonly value="PCS" />
+      </div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misRate">Rate (Price/Unit)</label>
+        <input type="number" id="misRate" min="0" step="0.01" value="0" />
+      </div>
+      <div class="mis-field-box">
+        <label for="misTaxModeLabel">Tax Mode</label>
+        <input type="text" id="misTaxModeLabel" readonly value="Without Tax" />
+      </div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misDisc">Discount (%)</label>
+        <input type="number" id="misDisc" min="0" max="100" step="0.1" value="0" />
+      </div>
+      <div class="mis-field-box">
+        <label for="misGst">GST (%)</label>
+        <input type="number" id="misGst" min="0" max="28" step="0.1" value="0" />
+      </div>
+    </div>
+    <div class="mis-field-box">
+      <label for="misDesc">Description</label>
+      <textarea id="misDesc" rows="2" placeholder="Item description / specs (optional)"></textarea>
+    </div>
+  </div>
+  <div class="mis-footer">
+    <button type="button" class="mis-btn-sec" onclick="saveMobileItemSheet(true)">Save &amp; New</button>
+    <button type="button" class="mis-btn-pri" onclick="saveMobileItemSheet(false)">Save</button>
+  </div>
+</div>
+</body></html>`;
 }
 
 function openFullPagePrintTab() {
@@ -6820,6 +6964,7 @@ function recalcMultiSummary(key) {
     ${marginRow}
     <div class="summary-row summary-total"><span>Grand Total</span><strong>${fmtINR(total)}</strong></div>
     ${extra}`;
+  if (typeof renderMobileBilledItems === "function") renderMobileBilledItems(key);
 }
 
 function populateMultiLines(key, lines, fallbackObj) {
@@ -6829,6 +6974,223 @@ function populateMultiLines(key, lines, fallbackObj) {
   else if (fallbackObj && fallbackObj.itemId) addMultiLineRow(key, fallbackObj);
   else addMultiLineRow(key);
   recalcMultiSummary(key);
+}
+
+let _misState = { key: "po", rowIdx: -1 };
+function getMobileFormMeta(key) {
+  if (key === "sale") return { container: "invoiceLines", taxMode: "saleTaxMode", catalog: "billable", title: "Add Items to Sale Invoice" };
+  const cfg = MULTI_FORM_CONFIG[key] || {};
+  const titles = {
+    po: "Add Items to Purchase Order", purchase: "Add Items to Purchase Bill",
+    quote: "Add Items to Quotation", so: "Add Items to Sale Order",
+    challan: "Add Items to Delivery Challan", cn: "Add Items to Credit Note",
+    pr: "Add Items to Purchase Return"
+  };
+  return { container: cfg.container, taxMode: cfg.taxMode, catalog: cfg.catalog || "billable", title: titles[key] || "Add Items" };
+}
+function renderMobileBilledItems(key) {
+  const meta = getMobileFormMeta(key);
+  const container = document.getElementById(meta.container);
+  if (!container) return;
+  let wrap = document.getElementById(meta.container + "_mobile");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = meta.container + "_mobile";
+    wrap.className = "mobile-billed-items-wrap";
+    container.parentNode.insertBefore(wrap, container.nextSibling);
+  }
+  const taxMode = document.getElementById(meta.taxMode)?.value || "none";
+  const taxLabel = taxMode === "inclusive" ? "Rate incl. tax" : (taxMode === "add" ? "Rate exl. tax" : "No GST");
+  const rows = [...container.querySelectorAll(".invoice-line")];
+  let totalDisc = 0, totalQty = 0, totalGst = 0, subTot = 0, cardsHtml = "";
+  rows.forEach((row, idx) => {
+    const sel = row.querySelector(".line-item");
+    const val = sel ? sel.value : "";
+    if (!val) return;
+    const entry = resolveCatalogEntry(val);
+    const name = (entry && entry.name) || (sel.selectedOptions[0]?.textContent || "Item");
+    const unit = (entry && entry.unit) || "PCS";
+    const qty = parseFloat(row.querySelector(".line-qty")?.value) || 0;
+    const rate = parseFloat(row.querySelector(".line-rate")?.value) || 0;
+    const discPct = parseFloat(row.querySelector(".line-disc")?.value) || 0;
+    const gstRate = taxMode === "none" ? 0 : (parseFloat(row.querySelector(".line-gst")?.value) || 0);
+    const gross = qty * rate;
+    const discAmt = Number((gross * (discPct / 100)).toFixed(2));
+    const afterDisc = gross - discAmt;
+    let taxable = afterDisc, gstAmt = 0, lineTotal = afterDisc;
+    if (taxMode === "add" && gstRate > 0) {
+      gstAmt = Number((afterDisc * (gstRate / 100)).toFixed(2));
+      lineTotal = afterDisc + gstAmt;
+    } else if (taxMode === "inclusive" && gstRate > 0) {
+      taxable = Number((afterDisc / (1 + gstRate / 100)).toFixed(2));
+      gstAmt = Number((afterDisc - taxable).toFixed(2));
+      lineTotal = afterDisc;
+    }
+    totalDisc += discAmt; totalQty += qty; totalGst += gstAmt; subTot += lineTotal;
+    cardsHtml += `
+      <div class="m-item-card" onclick="openMobileItemSheet('${key}', ${idx})">
+        <div class="m-item-top">
+          <div><span class="m-item-sr">#${idx + 1}</span>${escapeHtml(name)}</div>
+          <div style="white-space:nowrap;">${fmtINR(lineTotal)}</div>
+        </div>
+        <div class="m-item-row"><span>Item Subtotal</span><span>${qty} ${escapeHtml(unit)} &times; ${rate} = ${fmtINR(gross)}</span></div>
+        <div class="m-item-row m-item-disc"><span>Discount (%): ${discPct}</span><span>${fmtINR(discAmt)}</span></div>
+        <div class="m-item-row"><span>Tax GST@${gstRate}%: ${gstRate}%</span><span>${fmtINR(gstAmt)}</span></div>
+      </div>`;
+  });
+  wrap.innerHTML = `
+    <div class="m-billed-head"><span>&#9662; Billed Items</span><span style="font-size:11.5px;opacity:0.85;">${escapeHtml(taxLabel)}</span></div>
+    ${cardsHtml || `<div style="padding:12px;text-align:center;color:#64748b;font-size:12.5px;border:1px dashed #cbd5e1;border-top:none;border-radius:0 0 8px 8px;">No items added yet. Tap + Add Items below.</div>`}
+    ${cardsHtml ? `<div class="m-billed-totals">
+      <div>Total Disc: <strong>${totalDisc.toFixed(2)}</strong></div>
+      <div style="text-align:right;">Total Tax Amt: <strong>${totalGst.toFixed(2)}</strong></div>
+      <div>Total Qty: <strong>${totalQty}</strong></div>
+      <div style="text-align:right;">Subtotal: <strong>${subTot.toFixed(2)}</strong></div>
+    </div>` : ""}
+    <button type="button" class="m-add-items-btn" onclick="openMobileItemSheet('${key}', -1)"><span>&#8853;</span> Add Items</button>
+  `;
+}
+
+function getMobileCatalogItems(key) {
+  const meta = getMobileFormMeta(key);
+  const prods = (state.items || []).map(it => ({
+    key: "prod:" + it.id, name: it.name, unit: it.unit || "PCS",
+    buyPrice: Number(it.buyPrice || 0), sellPrice: Number(it.sellPrice || 0),
+    gstRate: Number(it.gstRate || 0), stock: Number(it.stock || 0), isProd: true
+  }));
+  if (meta.catalog === "product") return prods;
+  const svcs = (state.services || []).map(s => ({
+    key: "svc:" + s.id, name: s.name, unit: "SVC",
+    buyPrice: 0, sellPrice: Number(s.rate || 0), gstRate: Number(s.gstRate || 0), stock: 0, isProd: false
+  }));
+  return [...prods, ...svcs];
+}
+
+function openMisCatalogList() {
+  const el = document.getElementById("misCatalogList");
+  if (el) el.classList.add("open");
+  renderMisCatalogList();
+}
+
+function renderMisCatalogList() {
+  const body = document.getElementById("misCatalogItemsBody");
+  if (!body) return;
+  const q = (document.getElementById("misItemSearch")?.value || "").toLowerCase().trim();
+  const isPurchaseSide = (_misState.key === "po" || _misState.key === "purchase" || _misState.key === "pr");
+  const items = getMobileCatalogItems(_misState.key).filter(it => !q || it.name.toLowerCase().includes(q));
+  body.innerHTML = items.length ? items.slice(0, 80).map(it => {
+    const price = isPurchaseSide ? it.buyPrice : it.sellPrice;
+    const priceLabel = isPurchaseSide ? "Purchase Price" : "Sale Price";
+    const stkColor = it.stock <= 0 ? "#dc2626" : "#15803d";
+    return `<div class="mis-cat-item" onclick="selectMisCatalogItem('${escapeAttr(it.key)}')">
+      <div style="min-width:0;">
+        <div style="font-size:13.5px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
+        <div style="display:flex;gap:16px;font-size:11.5px;margin-top:2px;color:#64748b;">
+          <span>${priceLabel}: ${price.toFixed(2)}</span>
+          ${it.isProd ? `<span>In Stock: <strong style="color:${stkColor};">${it.stock}</strong></span>` : ""}
+        </div>
+      </div>
+      <span style="color:#94a3b8;font-size:16px;">&#8250;</span>
+    </div>`;
+  }).join("") : `<div style="padding:12px;text-align:center;color:#64748b;font-size:12.5px;">No matching items found.</div>`;
+}
+
+function selectMisCatalogItem(catKey) {
+  const entry = resolveCatalogEntry(catKey);
+  if (!entry) return;
+  const isPurchaseSide = (_misState.key === "po" || _misState.key === "purchase" || _misState.key === "pr");
+  document.getElementById("misSelectedKey").value = catKey;
+  document.getElementById("misItemSearch").value = entry.name || "";
+  document.getElementById("misUnit").value = entry.unit || "PCS";
+  document.getElementById("misRate").value = isPurchaseSide ? (entry.buyPrice || 0) : (entry.sellPrice || 0);
+  document.getElementById("misGst").value = entry.gstRate || 0;
+  document.getElementById("misCatalogList")?.classList.remove("open");
+}
+
+function openMobileItemSheet(key, rowIdx) {
+  _misState = { key, rowIdx };
+  const meta = getMobileFormMeta(key);
+  document.getElementById("misTitle").textContent = rowIdx >= 0 ? "Edit Item" : meta.title;
+  const delBtn = document.getElementById("misDeleteBtn");
+  if (delBtn) delBtn.style.display = rowIdx >= 0 ? "" : "none";
+  const taxMode = document.getElementById(meta.taxMode)?.value || "none";
+  document.getElementById("misTaxModeLabel").value = taxMode === "inclusive" ? "With Tax" : (taxMode === "add" ? "Without Tax" : "No GST");
+  if (rowIdx >= 0) {
+    const container = document.getElementById(meta.container);
+    const row = container && container.querySelectorAll(".invoice-line")[rowIdx];
+    const sel = row ? row.querySelector(".line-item") : null;
+    const catKey = sel ? sel.value : "";
+    const entry = resolveCatalogEntry(catKey);
+    document.getElementById("misSelectedKey").value = catKey;
+    document.getElementById("misItemSearch").value = (entry && entry.name) || "";
+    document.getElementById("misUnit").value = (entry && entry.unit) || "PCS";
+    document.getElementById("misQty").value = row?.querySelector(".line-qty")?.value || 1;
+    document.getElementById("misRate").value = row?.querySelector(".line-rate")?.value || 0;
+    document.getElementById("misDisc").value = row?.querySelector(".line-disc")?.value || 0;
+    document.getElementById("misGst").value = row?.querySelector(".line-gst")?.value || 0;
+    document.getElementById("misDesc").value = row?.querySelector(".line-desc")?.value || "";
+    document.getElementById("misCatalogList")?.classList.remove("open");
+  } else {
+    document.getElementById("misSelectedKey").value = "";
+    document.getElementById("misItemSearch").value = "";
+    document.getElementById("misUnit").value = "PCS";
+    document.getElementById("misQty").value = 1;
+    document.getElementById("misRate").value = 0;
+    document.getElementById("misDisc").value = 0;
+    document.getElementById("misGst").value = 0;
+    document.getElementById("misDesc").value = "";
+    openMisCatalogList();
+  }
+  document.getElementById("mobileItemSheetBackdrop").classList.add("open");
+}
+
+function closeMobileItemSheet() {
+  document.getElementById("mobileItemSheetBackdrop").classList.remove("open");
+}
+
+function deleteMobileItemFromSheet() {
+  const { key, rowIdx } = _misState;
+  const meta = getMobileFormMeta(key);
+  const container = document.getElementById(meta.container);
+  const row = container && container.querySelectorAll(".invoice-line")[rowIdx];
+  if (row) {
+    if (key === "sale") removeInvoiceLineRow(row.querySelector("button.btn-danger"));
+    else removeMultiLineRow(row.querySelector("button.btn-danger"), key);
+  }
+  closeMobileItemSheet();
+}
+
+function saveMobileItemSheet(addAnother) {
+  const { key, rowIdx } = _misState;
+  const catKey = document.getElementById("misSelectedKey").value;
+  if (!catKey) { showToast("Please select an item"); openMisCatalogList(); return; }
+  const meta = getMobileFormMeta(key);
+  const container = document.getElementById(meta.container);
+  if (!container) return;
+  let row = rowIdx >= 0 ? container.querySelectorAll(".invoice-line")[rowIdx] : null;
+  if (!row) {
+    const firstEmpty = [...container.querySelectorAll(".invoice-line")].find(r => !r.querySelector(".line-item")?.value);
+    if (firstEmpty) row = firstEmpty;
+    else {
+      if (key === "sale") addInvoiceLineRow(null, false);
+      else addMultiLineRow(key, null, false);
+      const all = container.querySelectorAll(".invoice-line");
+      row = all[all.length - 1];
+    }
+  }
+  if (!row) return;
+  const sel = row.querySelector(".line-item");
+  if (sel) { sel.value = catKey; syncSearchableSelect(sel); }
+  row.querySelector(".line-qty").value = document.getElementById("misQty").value || 1;
+  row.querySelector(".line-rate").value = document.getElementById("misRate").value || 0;
+  row.querySelector(".line-disc").value = document.getElementById("misDisc").value || 0;
+  row.querySelector(".line-gst").value = document.getElementById("misGst").value || 0;
+  const descEl = row.querySelector(".line-desc");
+  if (descEl) descEl.value = document.getElementById("misDesc").value || "";
+  if (key === "sale") recalcSaleSummary();
+  else recalcMultiSummary(key);
+  if (addAnother) openMobileItemSheet(key, -1);
+  else closeMobileItemSheet();
 }
 
 function initAllMultiLineForms() {
@@ -7544,6 +7906,7 @@ function recalcSaleSummary() {
     </div>
     <div class="summary-row summary-total"><span>Balance Due</span><span style="color:${due > 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(due)}</span></div>
   `;
+  if (typeof renderMobileBilledItems === "function") renderMobileBilledItems("sale");
 }
 
 function createSaleFromLines({ customer, phone, lines, taxMode, transportName = "", vehicleNo = "", terms = "", sourceQuoteId = "", sourceOrderId = "", sourceChallanId = "" }) {
@@ -10830,6 +11193,317 @@ function exportRawDataExcel(key) {
   }
 }
 
+/* Pure-JS ZIP & Genuine .xlsx + Multi-Report CSV/Excel/PDF Export */
+const _CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+function crc32Bytes(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = _CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+function buildZipBlob(files, mimeType = "application/zip") {
+  const enc = new TextEncoder();
+  const localParts = [], centralParts = [];
+  let offset = 0;
+  const now = new Date();
+  const dosTime = ((now.getHours() & 31) << 11) | ((now.getMinutes() & 63) << 5) | ((now.getSeconds() >> 1) & 31);
+  const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 127) << 9) | (((now.getMonth() + 1) & 15) << 5) | (now.getDate() & 31);
+  files.forEach(f => {
+    const nameBytes = enc.encode(f.name);
+    const dataBytes = f.data instanceof Uint8Array ? f.data : enc.encode(String(f.data || ""));
+    const crc = crc32Bytes(dataBytes);
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint16(10, dosTime, true);
+    lv.setUint16(12, dosDate, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, dataBytes.length, true);
+    lv.setUint32(22, dataBytes.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+    localParts.push(lh, dataBytes);
+
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, dosTime, true);
+    cv.setUint16(14, dosDate, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, dataBytes.length, true);
+    cv.setUint32(24, dataBytes.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralParts.push(ch);
+    offset += lh.length + dataBytes.length;
+  });
+  const centralSize = centralParts.reduce((s, a) => s + a.length, 0);
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  ev.setUint16(20, 0, true);
+  return new Blob([...localParts, ...centralParts, eocd], { type: mimeType });
+}
+function xmlEsc(v) {
+  return String(v ?? "").replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+function xlsxColName(idx) {
+  let s = "", n = idx + 1;
+  while (n > 0) { const r = (n - 1) % 26; s = String.fromCharCode(65 + r) + s; n = Math.floor((n - 1) / 26); }
+  return s;
+}
+function buildXlsxBlob(sheets) {
+  const safeSheets = sheets.map((sh, i) => ({
+    name: String(sh.sheetName || sh.title || ("Sheet" + (i + 1))).replace(/[\\/?*\[\]:]/g, " ").trim().slice(0, 31) || ("Sheet" + (i + 1)),
+    headers: sh.headers || [],
+    rows: sh.rows || []
+  }));
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}</Relationships>`;
+  const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${safeSheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
+  const zipFiles = [
+    { name: "[Content_Types].xml", data: contentTypes },
+    { name: "_rels/.rels", data: rootRels },
+    { name: "xl/_rels/workbook.xml.rels", data: wbRels },
+    { name: "xl/workbook.xml", data: workbook },
+    { name: "xl/styles.xml", data: styles }
+  ];
+  safeSheets.forEach((sh, i) => {
+    const allRows = [sh.headers, ...sh.rows];
+    const sheetRowsXml = allRows.map((row, rIdx) => {
+      const cellsXml = row.map((val, cIdx) => {
+        const ref = xlsxColName(cIdx) + (rIdx + 1);
+        const isHeader = rIdx === 0;
+        const sAttr = isHeader ? ' s="1"' : "";
+        if (!isHeader && typeof val === "number" && Number.isFinite(val)) {
+          return `<c r="${ref}" t="n"${sAttr}><v>${val}</v></c>`;
+        }
+        return `<c r="${ref}" t="inlineStr"${sAttr}><is><t>${xmlEsc(val)}</t></is></c>`;
+      }).join("");
+      return `<row r="${rIdx + 1}">${cellsXml}</row>`;
+    }).join("");
+    zipFiles.push({
+      name: `xl/worksheets/sheet${i + 1}.xml`,
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRowsXml}</sheetData></worksheet>`
+    });
+  });
+  return buildZipBlob(zipFiles, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+
+function collectAllReportDatasets() {
+  const sales = sortDocsSequentialDesc((state.sales || []).filter(s => inDateRange(s.date)));
+  const purchases = sortDocsSequentialDesc((state.purchases || []).filter(p => inDateRange(p.date)));
+  const pos = sortDocsSequentialDesc((state.purchaseOrders || []).filter(po => inDateRange(po.date)));
+  const expenses = sortDocsSequentialDesc((state.expenses || []).filter(e => inDateRange(e.date)));
+  const payIns = sortDocsSequentialDesc((state.paymentIns || []).filter(p => inDateRange(p.date)));
+  const payOuts = sortDocsSequentialDesc((state.paymentOuts || []).filter(p => inDateRange(p.date)));
+
+  const saleReportRows = sales.map(s => {
+    const dueDt = s.dueDate || (Number(s.paymentTermsDays || 0) > 0 ? addDaysToDateStr(s.date, s.paymentTermsDays) : "");
+    return [s.id, s.date, dueDt || "On Receipt", s.customer, describeMode(s.mode), Number(s.total || 0), Number(s.paid || 0), Number(s.due || 0)];
+  });
+
+  const saleDetailRows = [];
+  sales.forEach(s => {
+    const dueDt = s.dueDate || (Number(s.paymentTermsDays || 0) > 0 ? addDaysToDateStr(s.date, s.paymentTermsDays) : "");
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    const refStr = [s.poRefNo, s.sourceOrderId, s.sourcePoId].filter(Boolean).join(" / ") || "-";
+    (lines.length ? lines : [{ name: s.itemName || "-", hsn: "", qty: s.qty || 0, rate: s.rate || 0, discPct: 0, gstRate: 0, taxable: s.total || 0, taxAmt: 0, lineTotal: s.total || 0 }]).forEach(ln => {
+      const it = findInventoryItem(ln.itemId, ln.name);
+      saleDetailRows.push([s.id, s.date, dueDt || "On Receipt", s.customer, refStr, describeMode(s.mode), ln.name || "-", (ln.hsn || (it && it.hsn) || "-"), Number(ln.qty || 0), Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.gstRate || 0), Number(ln.taxable ?? ln.lineTotal ?? 0), Number(ln.taxAmt || 0), Number(ln.lineTotal || 0), Number(s.total || 0), Number(s.paid || 0), Number(s.due || 0)]);
+    });
+  });
+
+  const purchaseReportRows = purchases.map(p => {
+    const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+    const dueDt = p.dueDate || (Number(p.paymentTermsDays || 0) > 0 ? addDaysToDateStr(p.date, p.paymentTermsDays) : "");
+    return [p.id, p.date, dueDt || "On Receipt", p.supplier, `${p.itemName || "-"} x ${p.qty || 0}`, Number(p.total || 0), Number(p.paid || 0), bal];
+  });
+
+  const purchaseDetailRows = [];
+  purchases.forEach(p => {
+    const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+    const dueDt = p.dueDate || (Number(p.paymentTermsDays || 0) > 0 ? addDaysToDateStr(p.date, p.paymentTermsDays) : "");
+    const lines = getDocLinesNormalized(p, "buyPrice");
+    (lines.length ? lines : [{ name: p.itemName || "-", hsn: "", qty: p.qty || 0, rate: p.rate || 0, discPct: 0, gstRate: 0, taxable: p.total || 0, taxAmt: 0, lineTotal: p.total || 0 }]).forEach(ln => {
+      const it = findInventoryItem(ln.itemId, ln.name);
+      purchaseDetailRows.push([p.id, p.date, dueDt || "On Receipt", p.supplier, p.sourcePoId || p.poRefNo || "-", ln.name || "-", (ln.hsn || (it && it.hsn) || "-"), Number(ln.qty || 0), Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.gstRate || 0), Number(ln.taxable ?? ln.lineTotal ?? 0), Number(ln.taxAmt || 0), Number(ln.lineTotal || 0), Number(p.total || 0), Number(p.paid || 0), bal]);
+    });
+  });
+
+  const poDetailRows = [];
+  pos.forEach(po => {
+    const dueDt = resolveDueDateForRecord(po, po.supplier) || "On Receipt";
+    const { itemDetails, computedStatus } = getPoFulfillmentSummary(po);
+    if (itemDetails.length) {
+      itemDetails.forEach(d => {
+        poDetailRows.push([po.id, po.date, dueDt, po.supplier, po.sourceSaleOrderId || "-", d.name || "-", Number(d.orderedQty || 0), Number(d.receivedQty || 0), Number(d.pendingQty || 0), Number(d.rate || 0), Number(d.discPct || 0), Number(d.gstRate || 0), Number(d.lineTotal || 0), Number(po.total || 0), computedStatus]);
+      });
+    } else {
+      poDetailRows.push([po.id, po.date, dueDt, po.supplier, po.sourceSaleOrderId || "-", po.itemName || "-", Number(po.qty || 0), 0, Number(po.qty || 0), Number(po.rate || 0), 0, 0, Number(po.total || 0), Number(po.total || 0), computedStatus]);
+    }
+  });
+
+  const expenseRows = expenses.map(e => [e.id || "-", e.date, e.category || "-", e.expItemName || "-", e.party || "-", e.refNo || "-", e.refDate || "-", e.collectionFrom || "-", e.deliveredTo || "-", e.title || "-", e.recurring && e.recurring !== "none" ? e.recurring : "One-Time", describeMode(e.mode), Number(e.amount || 0)]);
+
+  const txRows = [];
+  sales.forEach(s => txRows.push({ date: s.date, type: "Sale Invoice", ref: s.id, party: s.customer, inAmt: Number(s.paid || 0), outAmt: 0 }));
+  payIns.forEach(p => txRows.push({ date: p.date, type: "Payment In", ref: p.id, party: p.party, inAmt: Number(p.amount || 0), outAmt: 0 }));
+  purchases.forEach(p => txRows.push({ date: p.date, type: "Purchase Bill", ref: p.id, party: p.supplier, inAmt: 0, outAmt: Number(p.paid || 0) }));
+  payOuts.forEach(p => txRows.push({ date: p.date, type: "Payment Out", ref: p.id, party: p.supplier, inAmt: 0, outAmt: Number(p.amount || 0) }));
+  expenses.forEach(e => txRows.push({ date: e.date, type: "Expense (" + (e.category || "General") + ")", ref: e.id || "-", party: e.title || e.party || "-", inAmt: 0, outAmt: Number(e.amount || 0) }));
+  txRows.sort((a, b) => { const dc = String(b.date).localeCompare(String(a.date)); return dc !== 0 ? dc : compareDocIdsNaturalDesc(a.ref, b.ref); });
+  const dayBookTarget = document.getElementById("rptFromDate")?.value || TODAY;
+  const dayBookRows = txRows.filter(r => r.date === dayBookTarget).map(r => [r.date, r.type, r.ref, r.party, r.inAmt, r.outAmt]);
+  const allTxRows = txRows.map(r => [r.date, r.type, r.ref, r.party, r.inAmt, r.outAmt]);
+
+  const custRecvRows = computePartyBalances().sort((a, b) => Number(b.due || 0) - Number(a.due || 0)).map(c => [c.name, c.phone || "-", Number(c.opening || 0), Number(c.billed || 0), Number(c.paid || 0), Math.max(0, Number(c.due || 0))]);
+  const supPayRows = computeSupplierBalances().sort((a, b) => Number(b.due || 0) - Number(a.due || 0)).map(s => [s.supplier, s.phone || "-", Number(s.purchased || 0), Number(s.paid || 0), Math.max(0, Number(s.due || 0))]);
+
+  const sellerGstin = getSellerGstin();
+  const gstr1Rows = sales.map(s => {
+    const pm = findPartyMasterByName(s.customer);
+    const gstin = (pm && pm.gstin) || s.customerGstin || "-";
+    const taxable = Number(s.taxableTotal ?? (Number(s.total || 0) - Number(s.gstTotal || 0)));
+    const gstAmt = Number(s.gstTotal || 0);
+    const isIgst = determineIsIgst(s.customer, pm?.state || "", gstin === "-" ? "" : gstin);
+    return [s.id, s.date, s.customer, gstin, taxable, isIgst ? "IGST" : "CGST+SGST", gstAmt, Number(s.total || 0)];
+  });
+  const gstr2Rows = purchases.map(p => {
+    const pm = findPartyMasterByName(p.supplier);
+    const gstin = (pm && pm.gstin) || p.supplierGstin || "-";
+    const taxable = Number(p.taxableTotal ?? (Number(p.total || 0) - Number(p.gstTotal || 0)));
+    const gstAmt = Number(p.gstTotal || 0);
+    return [p.id, p.date, p.supplier, gstin, taxable, gstAmt, Number(p.total || 0)];
+  });
+
+  const soldByItem = {};
+  sales.forEach(s => getDocLinesNormalized(s, "sellPrice").forEach(ln => { soldByItem[ln.itemId || ln.name] = (soldByItem[ln.itemId || ln.name] || 0) + Number(ln.qty || 0); }));
+  const itemDetailRows = (state.items || []).map(it => {
+    const stk = Number(it.stock || 0), bp = Number(it.buyPrice || 0);
+    return [it.name, it.type || "Product", it.category || "General", it.unit || "PCS", Number(soldByItem[it.id] || soldByItem[it.name] || 0), stk, bp, Number((stk * bp).toFixed(2))];
+  });
+
+  const totSalesAmt = sales.reduce((a, b) => a + Number(b.total || 0), 0);
+  const totGrossProfit = sales.reduce((a, b) => a + Number(b.profit || 0), 0);
+  const totExpAmt = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
+  const pnlRows = [
+    ["Total Sales", totSalesAmt],
+    ["Gross Profit", totGrossProfit],
+    ["Total Expenses", totExpAmt],
+    ["Net Profit", Number((totGrossProfit - totExpAmt).toFixed(2))]
+  ];
+
+  const cashBal = getCashInHand(), bankBal = getTotalBankBalance();
+  const recvTot = custRecvRows.reduce((a, r) => a + r[5], 0);
+  const payTot = supPayRows.reduce((a, r) => a + r[4], 0);
+  const stkTot = itemDetailRows.reduce((a, r) => a + r[7], 0);
+  const loanTot = (state.loans || []).reduce((a, l) => a + Number(l.balance || 0), 0);
+  const bsRows = [
+    ["Assets", "Cash in Hand", cashBal],
+    ["Assets", "Bank Balances", bankBal],
+    ["Assets", "Customer Receivables", recvTot],
+    ["Assets", "Closing Stock Valuation", stkTot],
+    ["Assets", "Total Assets", Number((cashBal + bankBal + recvTot + stkTot).toFixed(2))],
+    ["Liabilities", "Supplier Payables", payTot],
+    ["Liabilities", "Loans", loanTot],
+    ["Liabilities", "Total Liabilities", Number((payTot + loanTot).toFixed(2))]
+  ];
+
+  return [
+    { key: "01_Sale_Report", sheetName: "Sale Report", title: "Sale Report", headers: ["Bill #", "Date", "Due Date", "Customer", "Payment Mode", "Total", "Paid", "Due"], rows: saleReportRows },
+    { key: "02_Sale_Invoices_Detail", sheetName: "Sale Invoices Detail", title: "Sale Invoices (All Items)", headers: ["Invoice #", "Date", "Due Date", "Customer", "PO / SO Ref", "Payment Mode", "Item Name", "HSN", "Qty", "Rate", "Disc %", "GST %", "Taxable", "GST Amt", "Line Total", "Invoice Total", "Paid", "Due"], rows: saleDetailRows },
+    { key: "03_Purchase_Report", sheetName: "Purchase Report", title: "Purchase Report", headers: ["Bill #", "Date", "Due Date", "Supplier", "Item & Qty", "Total", "Paid", "Due"], rows: purchaseReportRows },
+    { key: "04_Purchase_Bills_Detail", sheetName: "Purchase Bills Detail", title: "Purchase Bills (All Items)", headers: ["Bill #", "Date", "Due Date", "Supplier", "PO Ref", "Item Name", "HSN", "Qty", "Buy Rate", "Disc %", "GST %", "Taxable", "GST Amt", "Line Total", "Bill Total", "Paid", "Due"], rows: purchaseDetailRows },
+    { key: "05_Purchase_Orders_Detail", sheetName: "Purchase Orders Detail", title: "Purchase Orders (All Items)", headers: ["PO #", "Date", "Due Date", "Supplier", "SO Ref", "Item Name", "Ordered Qty", "Received Qty", "Pending Qty", "Buy Rate", "Disc %", "GST %", "Line Total", "PO Total", "Status"], rows: poDetailRows },
+    { key: "06_Expenses_Report", sheetName: "Expenses Report", title: "Expenses Report", headers: ["Voucher #", "Date", "Category", "Expense Item", "Paid To", "Paid Against Ref #", "Ref Date", "Collection From", "Delivered To", "Description", "Schedule", "Paid From", "Amount"], rows: expenseRows },
+    { key: "07_Day_Book", sheetName: "Day Book", title: `Day Book (${dayBookTarget})`, headers: ["Date", "Type", "Ref #", "Party / Particulars", "Money In", "Money Out"], rows: dayBookRows },
+    { key: "08_All_Transactions", sheetName: "All Transactions", title: "All Transactions", headers: ["Date", "Type", "Ref #", "Party / Particulars", "Money In", "Money Out"], rows: allTxRows },
+    { key: "09_Customer_Receivables", sheetName: "Customer Receivables", title: "Customer Receivables", headers: ["Customer", "Phone", "Opening", "Total Billed", "Paid", "Receivable Due"], rows: custRecvRows },
+    { key: "10_Supplier_Payables", sheetName: "Supplier Payables", title: "Supplier Payables", headers: ["Supplier", "Phone", "Total Purchased", "Paid Out", "Payable Due"], rows: supPayRows },
+    { key: "11_GSTR1_Sales", sheetName: "GSTR-1 Sales", title: `GSTR-1 Sales (GSTIN: ${sellerGstin || "-"})`, headers: ["Invoice #", "Date", "Customer", "GSTIN", "Taxable", "Tax Type", "GST Amt", "Total"], rows: gstr1Rows },
+    { key: "12_GSTR2_Purchases", sheetName: "GSTR-2 Purchases", title: "GSTR-2 Purchases", headers: ["Bill #", "Date", "Supplier", "GSTIN", "Taxable", "GST Amt", "Total"], rows: gstr2Rows },
+    { key: "13_Item_Detail_Report", sheetName: "Item Detail Report", title: "Item Detail Report", headers: ["Item", "Type", "Category", "Unit", "Sold Qty", "Current Stock", "Buy Price", "Stock Value"], rows: itemDetailRows },
+    { key: "14_Profit_And_Loss", sheetName: "Profit & Loss", title: "Profit & Loss", headers: ["Particular", "Amount (INR)"], rows: pnlRows },
+    { key: "15_Balance_Sheet", sheetName: "Balance Sheet", title: "Balance Sheet", headers: ["Section", "Particular", "Amount (INR)"], rows: bsRows }
+  ];
+}
+
+function triggerBlobDownload(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+function exportAllReportsCsvZip() {
+  const datasets = collectAllReportDatasets();
+  const csvEsc = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const files = datasets.map(ds => {
+    const lines = [ds.headers.map(csvEsc).join(","), ...ds.rows.map(r => r.map(csvEsc).join(","))];
+    return { name: ds.key + ".csv", data: "\uFEFF" + lines.join("\r\n") };
+  });
+  const zipBlob = buildZipBlob(files, "application/zip");
+  triggerBlobDownload(zipBlob, `ResaleDesk_All_Reports_CSV_${TODAY}.zip`);
+  showToast(`Downloaded ${files.length} separate CSV reports in ZIP`);
+}
+
+function exportAllReportsXlsx() {
+  const datasets = collectAllReportDatasets();
+  const xlsxBlob = buildXlsxBlob(datasets);
+  triggerBlobDownload(xlsxBlob, `ResaleDesk_All_Reports_${TODAY}.xlsx`);
+  showToast(`Downloaded Excel workbook with ${datasets.length} report sheets`);
+}
+
+function exportAllReportsPdf() {
+  const datasets = collectAllReportDatasets();
+  const p = state.profile || DEFAULT_PROFILE;
+  const sectionsHtml = datasets.map((ds, idx) => `
+    <div style="${idx > 0 ? "page-break-before:always;break-before:page;margin-top:14px;" : ""}">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e293b;padding-bottom:4px;margin-bottom:8px;">
+        <div><strong style="font-size:14px;">${escapeHtml(ds.title)}</strong> <span style="font-size:11px;color:#475569;">(${ds.rows.length} rows)</span></div>
+        <div style="font-size:11px;color:#475569;">${escapeHtml(p.name || "ResaleDesk")} &bull; ${escapeHtml(TODAY)}</div>
+      </div>
+      <table class="erp-table" style="width:100%;font-size:10px;">
+        <thead><tr>${ds.headers.map(h => `<th>${escapeHtml(h)}</th>`).join("")}</tr></thead>
+        <tbody>${ds.rows.length ? ds.rows.map(r => `<tr>${r.map(c => `<td>${escapeHtml(String(c ?? "-"))}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${ds.headers.length}" style="text-align:center;color:#64748b;">No records</td></tr>`}</tbody>
+      </table>
+    </div>
+  `).join("");
+  printErpHtml(`<div class="erp-doc" style="padding:10px;">${sectionsHtml}</div>`, "All Reports — Complete PDF Pack");
+}
+
 function exportActiveReportCsv(sec) {
   const cardId = sec === "transaction" ? "txReportCard" : sec === "party" ? "partyReportCard" : sec === "gst" ? "gstReportCard" : sec === "linked" ? "linkedReportCard" : "itemStockReportCard";
   const tbl = document.querySelector(`#${cardId} table`); if (!tbl) { showToast("No table rows to export"); return; }
@@ -11857,3 +12531,4 @@ initPinLock();
 </script>
 </body>
 </html>
+
