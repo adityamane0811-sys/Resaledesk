@@ -5311,6 +5311,16 @@ function collectEntryErrorIssues() {
   if (dupExps.size) {
     issues.push({ cat: "Duplicates", title: `${dupExps.size} Duplicate Expense(s)`, detail: [...dupExps].slice(0, 5).join(", "), action: `modalBackdrop.classList.remove('open');switchView('expense')` });
   }
+  const cashBal = getCashInHand();
+  if (cashBal < -0.01) {
+    issues.push({ cat: "Cash / Bank", title: `Negative Cash in Hand (${fmtINR(cashBal)})`, detail: `Check Cash Passbook for Purchase Bills or Payment Outs recorded as Cash instead of Bank`, action: `modalBackdrop.classList.remove('open');switchView('cashbank');if(typeof toggleCashPassbook==='function')toggleCashPassbook()` });
+  }
+  (state.bankAccounts || []).forEach(b => {
+    const bBal = getBankBalance(b.id);
+    if (bBal < -0.01) {
+      issues.push({ cat: "Cash / Bank", title: `Negative Bank: ${b.name} (${fmtINR(bBal)})`, detail: `Check Opening Balance or Payment Out entries for ${b.name}`, action: `modalBackdrop.classList.remove('open');switchView('cashbank')` });
+    }
+  });
   return issues;
 }
 
@@ -5345,7 +5355,7 @@ function autoSyncZeroCostSaleInvoices() {
     });
     if (changed) {
       const totalCost = lines.reduce((sum, ln) => sum + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0);
-      const rev = Number(s.taxableTotal ?? s.total ?? 0);
+      const passRev = lines.reduce((sum, ln) => sum + (isZeroCostChargeItem(ln.name) ? Number(ln.taxable ?? (Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0))) : 0), 0); const rev = Math.max(0, Number(s.taxableTotal ?? s.total ?? 0) - passRev);
       s.profit = Number((rev - totalCost).toFixed(2));
       updatedInvoices++;
     }
@@ -6000,9 +6010,15 @@ function exportDashboardCsv() {
   const filtExp = state.expenses.filter(e => inDashboardDateRange(e.date));
   const totalSales = filtSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
   const totalPurchases = filtPurs.reduce((sum, p) => sum + Number(p.total || 0), 0);
-  const grossProfit = filtSales.reduce((sum, s) => sum + Number(s.profit || 0), 0);
+  const dashRev = filtSales.reduce((sum, s) => sum + Number(s.taxableTotal ?? s.total ?? 0), 0);
+  const dashProdRev = Math.max(0, Number((dashRev - getSalesPassThroughTransportTotal(filtSales)).toFixed(2)));
+  const dashPurExcl = filtPurs.reduce((sum, p) => sum + Number(p.taxableTotal ?? p.total ?? 0), 0);
+  const dashStockVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
+  const dashItemCogs = filtSales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
+  const dashCogs = dashPurExcl > 0 ? Math.max(0, Number((dashPurExcl - dashStockVal).toFixed(2))) : dashItemCogs;
+  const grossProfit = Number((dashProdRev - dashCogs).toFixed(2));
   const totalExpenses = filtExp.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  const netProfit = grossProfit - totalExpenses;
+  const netProfit = Number((grossProfit - totalExpenses).toFixed(2));
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
   const totalBalanceDue = computePartyBalances().reduce((sum, p) => sum + Math.max(0, p.due), 0);
   const totalPayableDue = computeSupplierBalances().reduce((sum, s) => sum + Math.max(0, s.due), 0);
@@ -7963,6 +7979,12 @@ function onSalePaymentModeChange(preservePaid = false) {
 }
 
 
+function getSalesPassThroughTransportTotal(salesList) {
+  return Number((salesList || []).reduce((sum, s) => {
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    return sum + lines.reduce((ls, ln) => ls + (isZeroCostChargeItem(ln.name) ? Number(ln.taxable ?? (Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0))) : 0), 0);
+  }, 0).toFixed(2));
+}
 function isZeroCostChargeItem(entry) {
   if (!entry) return false;
   if (entry.kind === "service") return true;
@@ -8004,7 +8026,7 @@ function getSaleComputation() {
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
       discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; itemsTotal += lineTotal;
-      const unitCost = getEffectiveItemBuyCost(entry); profit += (lineTaxable - unitCost * qty);
+      const isPassThrough = isZeroCostChargeItem(entry); const unitCost = isPassThrough ? 0 : getEffectiveItemBuyCost(entry); if (!isPassThrough) profit += (lineTaxable - unitCost * qty);
       const invItem = entry.kind === "product" ? state.items.find(i => i.id === entry.id) : null;
       const desc = (row.querySelector(".line-desc") ? row.querySelector(".line-desc").value.trim() : "");
       lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, desc, hsn: entry.hsn, unit: invItem ? (invItem.unit || "PCS") : "HR", qty, buyPrice: unitCost, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
@@ -8038,9 +8060,10 @@ function recalcSaleSummary() {
   const marginBadge = getMarginBadgeHtml(taxableTotal, profit);
   const totalCost = Number((taxableTotal - profit).toFixed(2));
   const costRows = lines.map((ln, idx) => {
+    const lnPass = isZeroCostChargeItem(ln.name);
     const lnCost = Number((Number(ln.buyPrice || 0) * Number(ln.qty || 0)).toFixed(2));
     const lnTaxable = Number((Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0)).toFixed(2));
-    const lnProf = Number((lnTaxable - lnCost).toFixed(2));
+    const lnProf = lnPass ? 0 : Number((lnTaxable - lnCost).toFixed(2));
     return `<tr><td>${idx + 1}. ${escapeHtml(ln.name)}</td><td>${ln.qty}</td><td>${fmtINR(ln.buyPrice || 0)}</td><td>${fmtINR(lnCost)}</td><td>${fmtINR(lnTaxable)}</td><td style="color:${lnProf >= 0 ? "var(--success)" : "var(--danger)"};font-weight:600;">${fmtINR(lnProf)}</td></tr>`;
   }).join("");
   document.getElementById("saleSummary").innerHTML = `
@@ -8428,7 +8451,7 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   }
   saveState(); resetPurchaseForm(); renderAll();
 });
-function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; ["purchaseSourceSaleOrderId","purchaseSourcePoId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("purchaseSourceLinkBadge")) document.getElementById("purchaseSourceLinkBadge").textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)"; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); fillShipTo("purchaseShip", null); document.getElementById("purchaseDate").value = TODAY; document.getElementById("purchasePaymentTermsDays").value = 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
+function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; ["purchaseSourceSaleOrderId","purchaseSourcePoId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("purchaseSourceLinkBadge")) document.getElementById("purchaseSourceLinkBadge").textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)"; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); fillShipTo("purchaseShip", null); document.getElementById("purchaseDate").value = TODAY; if (document.getElementById("purchaseMode")) document.getElementById("purchaseMode").value = getDefaultBankPaymentMode(); document.getElementById("purchasePaymentTermsDays").value = 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
 function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; if (p.locked) { showToast(`Purchase ${p.id} is Locked. Unlock it in Owner Mode first.`); return; } document.getElementById("editPurchaseId").value = p.id; if (document.getElementById("purchaseSourceSaleOrderId")) document.getElementById("purchaseSourceSaleOrderId").value = p.sourceSaleOrderId || ""; if (document.getElementById("purchaseSourcePoId")) document.getElementById("purchaseSourcePoId").value = p.sourcePoId || ""; renderPurchaseLinkPoSelect(); setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("purchaseRoundOff")) document.getElementById("purchaseRoundOff").checked = p.autoRoundOff !== undefined ? Boolean(p.autoRoundOff) : true; fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); }
 function deletePurchase(id) {
   const p = state.purchases.find(x => x.id === id); if (!p) return;
@@ -11025,13 +11048,15 @@ function renderTransactionReport() {
     contentEl.innerHTML = `<table><thead><tr><th>Bill #</th><th>Date</th><th>Customer</th><th>Bill Total</th><th>Gross Profit</th><th>Margin %</th></tr></thead><tbody>${sales.map(s => { const m = Number(s.total || 0) > 0 ? ((Number(s.profit || 0) / Number(s.total || 0)) * 100).toFixed(1) : "0.0"; return `<tr><td><strong>${escapeHtml(s.id)}</strong></td><td>${escapeHtml(s.date)}</td><td>${escapeHtml(s.customer)}</td><td>${fmtINR(s.total)}</td><td style="color:${Number(s.profit || 0) >= 0 ? "var(--success)" : "var(--danger)"};font-weight:700;">${fmtINR(s.profit || 0)}</td><td>${m}%</td></tr>`; }).join("") || `<tr><td colspan="6" class="empty-state">No bills in range.</td></tr>`}</tbody></table>`;
   } else if (activeTxReport === "pnl") {
     const rev = sales.reduce((a, b) => a + Number(b.taxableTotal ?? b.total ?? 0), 0);
+    const transportBilled = getSalesPassThroughTransportTotal(sales);
+    const prodRev = Math.max(0, Number((rev - transportBilled).toFixed(2)));
     const totalPurExclGst = purchases.reduce((a, p) => a + Number(p.taxableTotal ?? p.total ?? 0), 0);
     const closingStockVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
-    const itemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + (ln.kind === "service" ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
+    const itemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
     const cogs = totalPurExclGst > 0 ? Math.max(0, Number((totalPurExclGst - closingStockVal).toFixed(2))) : itemCogs;
-    const gross = rev - cogs, expSum = expenses.reduce((a, e) => a + Number(e.amount || 0), 0), net = gross - expSum;
-    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Net Revenue</div><div class="stat-value">${fmtINR(rev)}</div></div><div class="stat-card"><div class="stat-label">COGS (Pur &minus; Stock)</div><div class="stat-value">${fmtINR(cogs)}</div></div><div class="stat-card"><div class="stat-label">Expenses</div><div class="stat-value" style="color:var(--danger);">${fmtINR(expSum)}</div></div><div class="stat-card"><div class="stat-label">Net Profit / Loss</div><div class="stat-value" style="color:${net >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(net)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Particular</th><th>Amount</th></tr></thead><tbody><tr><td>Sales Revenue (Excl. GST)</td><td><strong>${fmtINR(rev)}</strong></td></tr><tr><td>Total Purchases (Excl. GST)</td><td>${fmtINR(totalPurExclGst)}</td></tr><tr><td>Less: Closing Stock Valuation</td><td>${fmtINR(closingStockVal)}</td></tr><tr><td>Less: Cost of Goods Sold (Purchases &minus; Closing Stock)</td><td>${fmtINR(cogs)}</td></tr><tr><td><strong>Gross Profit</strong></td><td><strong>${fmtINR(gross)}</strong></td></tr><tr><td>Less: Operating Expenses</td><td>${fmtINR(expSum)}</td></tr><tr><td><strong>Net Profit / (Loss)</strong></td><td style="color:${net >= 0 ? "var(--success)" : "var(--danger)"};font-weight:700;">${fmtINR(net)}</td></tr></tbody></table>`;
+    const gross = prodRev - cogs, expSum = expenses.reduce((a, e) => a + Number(e.amount || 0), 0), net = gross - expSum;
+    statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Product Revenue</div><div class="stat-value">${fmtINR(prodRev)}</div></div><div class="stat-card"><div class="stat-label">COGS (Pur &minus; Stock)</div><div class="stat-value">${fmtINR(cogs)}</div></div><div class="stat-card"><div class="stat-label">Expenses</div><div class="stat-value" style="color:var(--danger);">${fmtINR(expSum)}</div></div><div class="stat-card"><div class="stat-label">Net Profit / Loss</div><div class="stat-value" style="color:${net >= 0 ? "var(--success)" : "var(--danger)"};">${fmtINR(net)}</div></div>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Particular</th><th>Amount</th></tr></thead><tbody><tr><td>Total Sales Revenue (Excl. GST)</td><td>${fmtINR(rev)}</td></tr>${transportBilled > 0 ? `<tr><td>Less: Transport / Pass-Through Charges Billed</td><td>${fmtINR(transportBilled)}</td></tr>` : ""}<tr><td><strong>Product Sales Revenue</strong></td><td><strong>${fmtINR(prodRev)}</strong></td></tr><tr><td>Total Purchases (Excl. GST)</td><td>${fmtINR(totalPurExclGst)}</td></tr><tr><td>Less: Closing Stock Valuation</td><td>${fmtINR(closingStockVal)}</td></tr><tr><td>Less: Cost of Goods Sold (Purchases &minus; Closing Stock)</td><td>${fmtINR(cogs)}</td></tr><tr><td><strong>Gross Profit</strong></td><td><strong>${fmtINR(gross)}</strong></td></tr><tr><td>Less: Operating Expenses</td><td>${fmtINR(expSum)}</td></tr><tr><td><strong>Net Profit / (Loss)</strong></td><td style="color:${net >= 0 ? "var(--success)" : "var(--danger)"};font-weight:700;">${fmtINR(net)}</td></tr></tbody></table>`;
   } else if (activeTxReport === "sale_aging") {
     const nowMs = Date.now(), dueBills = sales.filter(s => Number(s.due || 0) > 0).map(s => { const days = Math.max(0, Math.floor((nowMs - new Date(s.date + "T00:00:00").getTime()) / 86400000)); const bucket = days <= 15 ? "0–15 Days" : days <= 30 ? "16–30 Days" : days <= 60 ? "31–60 Days" : "60+ Days"; return { ...s, days, bucket }; });
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Unpaid Bills</div><div class="stat-value">${dueBills.length}</div></div><div class="stat-card"><div class="stat-label">Total Receivable</div><div class="stat-value" style="color:var(--danger);">${fmtINR(dueBills.reduce((a, b) => a + Number(b.due || 0), 0))}</div></div>`;
@@ -11595,11 +11620,13 @@ function collectAllReportDatasets() {
   });
 
   const totSalesRev = sales.reduce((a, b) => a + Number(b.taxableTotal ?? b.total ?? 0), 0);
+  const dsTransportBilled = getSalesPassThroughTransportTotal(sales);
+  const dsProdRev = Math.max(0, Number((totSalesRev - dsTransportBilled).toFixed(2)));
   const totPurExcl = purchases.reduce((a, p) => a + Number(p.taxableTotal ?? p.total ?? 0), 0);
   const clsStkVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
-  const dsItemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + (ln.kind === "service" ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
+  const dsItemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
   const dsCogs = totPurExcl > 0 ? Math.max(0, Number((totPurExcl - clsStkVal).toFixed(2))) : dsItemCogs;
-  const totGrossProfit = Number((totSalesRev - dsCogs).toFixed(2));
+  const totGrossProfit = Number((dsProdRev - dsCogs).toFixed(2));
   const totExpAmt = expenses.reduce((a, b) => a + Number(b.amount || 0), 0);
   const pnlRows = [
     ["Sales Revenue (Excl. GST)", Number(totSalesRev.toFixed(2))],
@@ -12719,4 +12746,4 @@ initPinLock();
 </script>
 </body>
 </html>
- 
+
