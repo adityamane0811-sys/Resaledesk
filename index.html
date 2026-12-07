@@ -822,7 +822,7 @@
     <div class="topbar-actions">
       <button type="button" class="role-pill" id="syncStatusPill" style="border:none;cursor:pointer;" onclick="openCloudSyncSettings()" title="2-Device Firebase Sync">Sync: Off</button>
       <span class="role-pill" id="sessionRoleBadge">Owner Mode</span>
-      <input type="search" id="sapGlobalDocSearch" placeholder="Find Doc # (SO/PO/BILL)..." style="max-width:170px;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);}" title="SAP-style T-Code / Document # Quick Jump (press Enter)" /><button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
+      <input type="search" id="sapGlobalDocSearch" placeholder="Find Doc # (SO/PO/BILL)..." style="max-width:170px;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);}" title="SAP-style T-Code / Document # Quick Jump (press Enter)" /><button type="button" class="btn btn-secondary btn-sm" id="dataAuditBtn" onclick="openEntryErrorsAuditModal()" title="Check entry errors affecting reports">Entry Errors <span id="dataAuditBadge" class="badge badge-out" style="display:none;margin-left:3px;">0</span></button><button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
       <button class="btn btn-secondary btn-sm" id="exportFormatToggleBtn" onclick="toggleExportFormatMode()" title="Switch PDF/Print/CSV Format between Horizontal and Vertical">Format: Horizontal</button>
       <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
       <button class="btn btn-secondary btn-sm" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
@@ -5191,6 +5191,7 @@ function switchView(viewName, skipHistory = false) {
   if (el) el.classList.add("active");
   renderAll();
   enhanceAllWideTableScrolls();
+  if (view === "reports" && !entryAuditDismissedSession && collectEntryErrorIssues().length > 0) { setTimeout(() => openEntryErrorsAuditModal(true), 120); }
 }
 
 
@@ -5253,6 +5254,113 @@ function toggleDuplicateListFilter(key) {
   }
   renderAll();
 }
+let entryAuditDismissedSession = false;
+function collectEntryErrorIssues() {
+  const issues = [];
+  (state.sales || []).forEach(s => {
+    if (Number(s.paid || 0) > Number(s.total || 0) + 0.01) {
+      issues.push({ cat: "Overpaid", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `Paid ${fmtINR(s.paid)} exceeds Total ${fmtINR(s.total)}`, action: `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')` });
+    }
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    const hasImported = lines.some(ln => /imported item/i.test(ln.name || ""));
+    if (hasImported) {
+      issues.push({ cat: "Imported Placeholder", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `Contains "Imported Item" without item-level cost/HSN`, action: `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')` });
+    } else {
+      const zeroCostLines = lines.filter(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
+      if (zeroCostLines.length) {
+        issues.push({ cat: "Zero Cost", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `${zeroCostLines.length} item(s) have ₹0 buy cost (affects Bill-Wise Profit)`, action: `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')` });
+      }
+    }
+    if (Number(s.gstTotal || 0) > 0 || s.taxMode === "add" || s.taxMode === "inclusive") {
+      const pm = findPartyMasterByName(s.customer);
+      const gstin = (pm && pm.gstin) || s.customerGstin || "";
+      if (!gstin) {
+        issues.push({ cat: "Missing GSTIN/HSN", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `GST invoice missing Customer GSTIN`, action: `modalBackdrop.classList.remove('open');switchView('parties')` });
+      }
+    }
+  });
+  (state.purchases || []).forEach(p => {
+    if (Number(p.paid || 0) > Number(p.total || 0) + 0.01) {
+      issues.push({ cat: "Overpaid", title: `Purchase ${p.id} (${p.supplier || "-"})`, detail: `Paid ${fmtINR(p.paid)} exceeds Total ${fmtINR(p.total)}`, action: `modalBackdrop.classList.remove('open');startEditPurchase('${escapeAttr(p.id)}')` });
+    }
+    if (Number(p.gstTotal || 0) > 0 || p.taxMode === "add" || p.taxMode === "inclusive") {
+      const pm = findPartyMasterByName(p.supplier);
+      const gstin = (pm && pm.gstin) || p.supplierGstin || "";
+      if (!gstin) {
+        issues.push({ cat: "Missing GSTIN/HSN", title: `Purchase ${p.id} (${p.supplier || "-"})`, detail: `GST bill missing Supplier GSTIN`, action: `modalBackdrop.classList.remove('open');switchView('parties')` });
+      }
+    }
+  });
+  (state.items || []).forEach(it => {
+    if (Number(it.stock || 0) < 0) {
+      issues.push({ cat: "Negative Stock", title: it.name, detail: `Current stock is ${it.stock} (missing Purchase Bill or Opening Stock)`, action: `modalBackdrop.classList.remove('open');switchView('items')` });
+    }
+  });
+  const dupSales = getDuplicateEntryIds(state.sales, ["BILL-", "INV-"], x => x.customer, x => x.total);
+  if (dupSales.size) {
+    issues.push({ cat: "Duplicates", title: `${dupSales.size} Duplicate Sale Invoice(s)`, detail: [...dupSales].slice(0, 5).join(", "), action: `modalBackdrop.classList.remove('open');switchView('sale');document.getElementById('saleInvoiceFilter').value='duplicates';renderSaleInvoicesTable()` });
+  }
+  const dupPurs = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total);
+  if (dupPurs.size) {
+    issues.push({ cat: "Duplicates", title: `${dupPurs.size} Duplicate Purchase Bill(s)`, detail: [...dupPurs].slice(0, 5).join(", "), action: `modalBackdrop.classList.remove('open');switchView('purchase');document.getElementById('purchaseBillFilter').value='duplicates';renderPurchasesTable()` });
+  }
+  const dupExps = getDuplicateEntryIds(state.expenses, ["EXP-"], x => x.party || x.category, x => x.amount);
+  if (dupExps.size) {
+    issues.push({ cat: "Duplicates", title: `${dupExps.size} Duplicate Expense(s)`, detail: [...dupExps].slice(0, 5).join(", "), action: `modalBackdrop.classList.remove('open');switchView('expense')` });
+  }
+  return issues;
+}
+
+function updateDataAuditBadge() {
+  const badge = document.getElementById("dataAuditBadge");
+  if (!badge) return;
+  const count = collectEntryErrorIssues().length;
+  badge.textContent = String(count);
+  badge.style.display = count > 0 ? "inline-block" : "none";
+}
+
+function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
+  const allIssues = collectEntryErrorIssues();
+  const cats = ["All", ...new Set(allIssues.map(x => x.cat))];
+  const shown = filterCat === "All" ? allIssues : allIssues.filter(x => x.cat === filterCat);
+  document.getElementById("modalTitle").textContent = `Entry Errors & Report Health Check (${allIssues.length})`;
+  modalBody.innerHTML = `
+    <div style="margin-top:6px;">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+        ${allIssues.length ? "Fixing these entries keeps Profit &amp; Loss, Stock, GST, and Party Reports accurate." : "No entry errors detected! All reports look clean."}
+      </div>
+      ${allIssues.length ? `
+        <div class="pill-bar" style="margin-bottom:10px;">
+          ${cats.map(c => {
+            const cnt = c === "All" ? allIssues.length : allIssues.filter(x => x.cat === c).length;
+            return `<button type="button" class="pill-btn ${c === filterCat ? "active" : ""}" onclick="openEntryErrorsAuditModal(${Boolean(autoTriggered)}, '${escapeAttr(c)}')">${escapeHtml(c)} (${cnt})</button>`;
+          }).join("")}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;">
+          ${shown.slice(0, 120).map(is => `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface-alt);">
+              <div style="min-width:0;">
+                <span class="badge badge-out" style="font-size:10px;margin-bottom:3px;">${escapeHtml(is.cat)}</span>
+                <div style="font-size:13px;font-weight:700;">${escapeHtml(is.title)}</div>
+                <div style="font-size:12px;color:var(--muted);">${escapeHtml(is.detail)}</div>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" style="flex:0 0 auto;" onclick="${is.action}">Open / Fix</button>
+            </div>
+          `).join("")}
+        </div>
+      ` : ""}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;">
+          <input type="checkbox" ${entryAuditDismissedSession ? "checked" : ""} onchange="entryAuditDismissedSession=this.checked" style="width:auto;" />
+          <span>Don't auto-popup again this session</span>
+        </label>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="modalBackdrop.classList.remove('open')">Close</button>
+      </div>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
 function openDocumentFlowModal(docType, docId) {
   let qtSet = new Set(), soSet = new Set(), dcSet = new Set(), poSet = new Set(), purSet = new Set(), saleSet = new Set();
   if (docType === "quote") qtSet.add(docId);
@@ -8698,6 +8806,7 @@ function startEditPayOut(id) {
   switchPurchaseSubtab("paymentout");
   initAllSearchableControls();
   enhanceAllWideTableScrolls();
+  if (typeof updateDataAuditBadge === "function") updateDataAuditBadge();
 }
 
 function deletePayOut(id) {
