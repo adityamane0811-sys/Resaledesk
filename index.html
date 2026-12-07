@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3993,44 +3992,86 @@ function recordSequenceNumber(prefix, listKey, fullDocNo) {
   }
 }
 
+function getSavedManualPrefix(listKey, defaultPrefix) {
+  if (!state.manualDocPrefixes) state.manualDocPrefixes = {};
+  return state.manualDocPrefixes[listKey] !== undefined ? state.manualDocPrefixes[listKey] : defaultPrefix;
+}
+
+function getNextManualSeqNumber(manualPrefix, listKey, autoPrefix) {
+  const list = Array.isArray(state[listKey]) ? state[listKey] : [];
+  let maxNum = 0;
+  const escPref = (manualPrefix || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const rx = new RegExp("^" + escPref + "(\\d+)$", "i");
+  list.forEach(item => {
+    const idStr = String(item && item.id || "");
+    if (autoPrefix && manualPrefix && autoPrefix.toLowerCase() !== manualPrefix.toLowerCase() && idStr.toLowerCase().startsWith(autoPrefix.toLowerCase())) {
+      return;
+    }
+    const m = idStr.match(rx);
+    if (m) {
+      const n = parseInt(m[1], 10);
+      if (!isNaN(n) && n > maxNum) maxNum = n;
+    }
+  });
+  return String(maxNum + 1);
+}
+
 function onDocPrefixChange(inputId, modeId, prefixId, listKey) {
   const inp = document.getElementById(inputId);
   const sel = document.getElementById(modeId);
   const prefEl = document.getElementById(prefixId);
   if (!inp || !sel || !prefEl) return;
   const prefix = prefEl.value;
-  if (!state.docPrefixes) state.docPrefixes = {};
-  state.docPrefixes[listKey] = prefix;
-  if (sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey); }
+  if (sel.value === "auto") {
+    if (!state.docPrefixes) state.docPrefixes = {};
+    state.docPrefixes[listKey] = prefix;
+    inp.readOnly = true;
+    inp.value = getNextDocNumber(prefix, listKey);
+  } else {
+    if (!state.manualDocPrefixes) state.manualDocPrefixes = {};
+    state.manualDocPrefixes[listKey] = prefix;
+  }
 }
 
 function onDocModeChange(inputId, modeId, prefixId, listKey) {
+  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const inp = document.getElementById(inputId);
   const sel = document.getElementById(modeId);
   const prefEl = document.getElementById(prefixId);
   if (!inp || !sel) return;
-  const prefix = prefEl ? prefEl.value : "";
-  if (sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey); }
-  else {
+  const defaultPrefix = cfg ? cfg.defaultPrefix : "";
+  const autoPrefix = getSavedPrefix(listKey, defaultPrefix);
+  const manualPrefix = getSavedManualPrefix(listKey, defaultPrefix);
+  if (sel.value === "auto") {
+    if (prefEl) { prefEl.disabled = false; prefEl.value = autoPrefix; }
+    inp.readOnly = true;
+    inp.value = getNextDocNumber(autoPrefix, listKey);
+  } else {
+    if (prefEl) { prefEl.disabled = false; prefEl.value = manualPrefix; }
     inp.readOnly = false;
-    const curVal = inp.value;
-    if (prefix && curVal.startsWith(prefix)) inp.value = curVal.slice(prefix.length);
-    inp.placeholder = "Enter number (e.g. 100)"; inp.focus(); inp.select();
+    inp.value = getNextManualSeqNumber(manualPrefix, listKey, autoPrefix);
+    inp.placeholder = "Enter seq no.";
+    inp.focus();
+    inp.select();
   }
 }
 
 function setDocNoForEdit(inputId, modeId, existingId) {
+  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
+  const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
+  if (prefEl && cfg) prefEl.value = getSavedManualPrefix(cfg.listKey, cfg.defaultPrefix);
   sel.value = "manual"; inp.readOnly = false; inp.value = existingId || "";
 }
 
 function resetDocNoField(inputId, modeId, prefixIdOrPrefix, listKey) {
   const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
-  const prefix = prefEl ? prefEl.value : getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
+  const prefix = getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
+  if (prefEl) { prefEl.disabled = false; prefEl.value = prefix; }
   sel.value = "auto"; inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey);
 }
 
@@ -4063,9 +4104,12 @@ function refreshAllAutoDocNumbers() {
   DOC_NO_CONFIGS.forEach(cfg => {
     const editEl = document.getElementById(cfg.editId), inp = document.getElementById(cfg.inputId), sel = document.getElementById(cfg.modeId), prefEl = document.getElementById(cfg.prefixId);
     if (!inp || !sel) return;
-    if (prefEl && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) prefEl.value = state.docPrefixes[cfg.listKey];
+    const isManual = sel.value === "manual";
+    if (prefEl && !isManual && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) {
+      prefEl.value = state.docPrefixes[cfg.listKey];
+    }
     const prefix = prefEl ? prefEl.value : cfg.defaultPrefix;
-    if ((!editEl || !editEl.value) && sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
+    if ((!editEl || !editEl.value) && !isManual) { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
   });
 }
 
@@ -4073,16 +4117,29 @@ function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
   const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const sel = cfg ? document.getElementById(cfg.modeId) : null;
+  const isManual = sel && sel.value === "manual";
   const prefix = prefEl ? prefEl.value : defaultPrefix;
   const inp = document.getElementById(inputId);
   let raw = (inp && inp.value || "").trim(), docNo = raw;
-  if (!raw) docNo = getNextDocNumber(prefix, listKey);
-  else if (sel && sel.value === "manual" && !editId && prefix && !raw.startsWith(prefix)) docNo = prefix + raw;
+  if (isManual) {
+    if (!state.manualDocPrefixes) state.manualDocPrefixes = {};
+    state.manualDocPrefixes[listKey] = prefix;
+    if (!raw) {
+      showToast("Please enter a manual sequence number.");
+      if (inp) inp.focus();
+      return null;
+    }
+    if (!editId && prefix && !raw.toLowerCase().startsWith(prefix.toLowerCase())) {
+      docNo = prefix + raw;
+    }
+  } else {
+    if (!raw) docNo = getNextDocNumber(prefix, listKey);
+  }
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
   if (!editId && list.some(x => String(x.id).toLowerCase() === docNo.toLowerCase())) {
     showToast("Document No. " + docNo + " already exists."); if (inp) inp.focus(); return null;
   }
-  recordSequenceNumber(prefix, listKey, docNo);
+  if (!isManual) recordSequenceNumber(prefix, listKey, docNo);
   return docNo;
 }
 
@@ -5201,10 +5258,11 @@ function exportTableRowCsv(btn) {
 }
 function exportTableRowPdf(btn, title) {
   const tr = btn.closest("tr"), table = btn.closest("table"); if (!tr || !table) return;
+  const resolvedTitle = title || btn.getAttribute("data-pdf-title") || "Record Summary";
   const headers = [...table.querySelectorAll("thead th")].map(th => th.innerText.trim());
   const cells = [...tr.querySelectorAll("td")].map(td => td.innerText.trim());
   const limit = Math.max(1, headers.length - 1);
-  exportSingleRecordPdf(title || "Record Summary", "Individual Record Export", headers.slice(0, limit).map((h, idx) => [h, cells[idx] || "-"]));
+  exportSingleRecordPdf(resolvedTitle, "Individual Record Export", headers.slice(0, limit).map((h, idx) => [h, cells[idx] || "-"]));
 }
 
 /* Interactive Dashboard Graphs */
@@ -8676,7 +8734,7 @@ function startEditExpItem(id) { const x = state.expenseItems.find(i => i.id === 
 function deleteExpItem(id) { openWarningModal("Warning: Delete Expense Item", "Delete this expense item?", () => { state.expenseItems = state.expenseItems.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 function renderExpenseTables() {
-  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense ${escapeAttr(e.id || "")}: ${escapeAttr(e.title)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="12" class="empty-state">No expenses recorded.</td></tr>`;
+  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="12" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
 }
@@ -11303,3 +11361,4 @@ initPinLock();
 </script>
 </body>
 </html>
+
