@@ -1751,17 +1751,17 @@
             <input type="hidden" id="editExpId" />
             <div class="form-group"><label for="expDocNo">Expense Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="expDocMode" class="doc-mode-sel" onchange="onDocModeChange('expDocNo','expDocMode','expDocPrefix','expenses')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="expDocPrefix" class="doc-prefix-inp" value="EXP-" placeholder="Prefix" oninput="onDocPrefixChange('expDocNo','expDocMode','expDocPrefix','expenses')" /><input type="text" id="expDocNo" readonly required /></div></div>
             <div class="form-group"><label for="expDate">Date</label><input type="date" id="expDate" /></div>
-            <div class="form-group"><label for="expCategory">Expense Category *</label><select id="expCategory" required></select></div>
+            <div class="form-group"><label for="expCategory">Expense Category *</label><select id="expCategory" onchange="onExpenseCategoryChange()" required></select></div>
             <div class="form-group"><label for="expItemSelect">Expense Item</label><select id="expItemSelect" onchange="onExpenseItemSelect()"></select></div>
-            <div class="form-group"><label for="expParty">Paid To (Party / Vendor)</label><input type="text" id="expParty" class="party-autocomplete" data-party-kind="all" placeholder="Search or type party/transporter name..." autocomplete="off" /></div>
-            <div class="form-group"><label for="expRefNo">Paid Against Doc / Ref No.</label><input type="text" id="expRefNo" placeholder="e.g. LR No., Bill No., PO #, UTR..." /></div>
-            <div class="form-group"><label for="expRefDate">Reference Date</label><input type="date" id="expRefDate" /></div>
+            <div class="form-group"><label for="expParty">Paid To (Party / Vendor)</label><input type="text" id="expParty" class="party-autocomplete" data-party-kind="all" placeholder="Search or type party/transporter name..." autocomplete="off" oninput="autoFillExpenseDescription()" onchange="autoFillExpenseDescription()" /></div>
+            <div class="form-group"><label for="expRefNo">Paid Against Doc / Ref No.</label><input type="text" id="expRefNo" placeholder="e.g. LR No., Bill No., PO #, UTR..." oninput="autoFillExpenseDescription()" /></div>
+            <div class="form-group"><label for="expRefDate">Reference Date</label><input type="date" id="expRefDate" onchange="autoFillExpenseDescription()" /></div>
+            <div class="form-group" id="expCollectionFromGroup" style="display:none;"><label for="expCollectionFrom">Collection From</label><input type="text" id="expCollectionFrom" placeholder="e.g. Harsh Ent, Vapi..." oninput="autoFillExpenseDescription()" /></div>
+            <div class="form-group" id="expDeliveredToGroup" style="display:none;"><label for="expDeliveredTo">Delivered To</label><input type="text" id="expDeliveredTo" placeholder="e.g. Bhosari Godown..." oninput="autoFillExpenseDescription()" /></div>
             <div class="form-group"><label for="expAmount">Amount (&#8377;) *</label><input type="number" id="expAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="expMode">Paid From</label><select id="expMode"></select></div>
             <div class="form-group"><label for="expRecurring">Recurring Schedule</label><select id="expRecurring"><option value="none">One-Time</option><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="expTitle">Description *</label><textarea id="expTitle" rows="2" placeholder="Enter detailed expense description (LR no., route, bill ref, remarks)..." style="resize:vertical;" required></textarea></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="expTerms">Terms &amp; Conditions</label><textarea id="expTerms" rows="2" placeholder="Enter terms &amp; conditions manually (optional)..." style="resize:vertical;font-size:12px;"></textarea></div>
-            <div class="form-group" style="grid-column:1 / -1;"><label for="expStdTerms">Standard Terms &amp; Conditions</label><textarea id="expStdTerms" rows="2" placeholder="Enter standard terms manually (optional)..." style="resize:vertical;font-size:12px;"></textarea></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="expTitle">Description (Optional)</label><textarea id="expTitle" rows="2" placeholder="Auto-filled from your selections above, or type custom description (optional)..." style="resize:vertical;" oninput="onExpenseTitleManualInput()"></textarea></div>
             <div class="form-group" style="grid-column:1 / -1;flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveExpBtn">Save Expense</button>
               <button type="button" class="btn btn-secondary" id="cancelExpEditBtn" style="display:none;" onclick="resetExpForm()">Cancel</button>
@@ -1779,7 +1779,7 @@
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Voucher #</th><th>Date</th><th>Category</th><th>Expense Item</th><th>Paid To</th><th>Paid Against Ref #</th><th>Ref Date</th><th>Description</th><th>Schedule</th><th>Paid From</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
+            <table><thead><tr><th>Voucher #</th><th>Date</th><th>Category</th><th>Expense Item</th><th>Paid To</th><th>Paid Against Ref #</th><th>Ref Date</th><th>Collection From</th><th>Delivered To</th><th>Description</th><th>Schedule</th><th>Paid From</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -4089,7 +4089,7 @@ const BILLING_STANDARD_TERMS = `1. Goods once sold will not be taken back or exc
 const STANDARD_TERMS = {
   quoteTerms: ORDER_COMMERCIAL_TERMS, soTerms: ORDER_COMMERCIAL_TERMS, challanTerms: ORDER_COMMERCIAL_TERMS,
   saleTerms: ORDER_COMMERCIAL_TERMS, payInTerms: ORDER_COMMERCIAL_TERMS, purchaseTerms: ORDER_COMMERCIAL_TERMS,
-  payOutTerms: ORDER_COMMERCIAL_TERMS, prTerms: ORDER_COMMERCIAL_TERMS, poTerms: ORDER_COMMERCIAL_TERMS, expTerms: ""
+  payOutTerms: ORDER_COMMERCIAL_TERMS, prTerms: ORDER_COMMERCIAL_TERMS, poTerms: ORDER_COMMERCIAL_TERMS
 };
 const STD_TERMS_IDS = ["quoteStdTerms", "soStdTerms", "challanStdTerms", "saleStdTerms", "payInStdTerms", "purchaseStdTerms", "payOutStdTerms", "prStdTerms", "poStdTerms"];
 
@@ -4101,14 +4101,20 @@ function initStandardTermsFields() {
 }
 
 function refreshAllAutoDocNumbers() {
+  if (!state.docPrefixes) state.docPrefixes = {};
+  if (!state.manualDocPrefixes) state.manualDocPrefixes = {};
+  state.docPrefixes.expenses = "EXP-";
+  state.manualDocPrefixes.expenses = "EXP-";
   DOC_NO_CONFIGS.forEach(cfg => {
     const editEl = document.getElementById(cfg.editId), inp = document.getElementById(cfg.inputId), sel = document.getElementById(cfg.modeId), prefEl = document.getElementById(cfg.prefixId);
     if (!inp || !sel) return;
     const isManual = sel.value === "manual";
-    if (prefEl && !isManual && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) {
+    if (cfg.listKey === "expenses") {
+      if (prefEl && document.activeElement !== prefEl) prefEl.value = "EXP-";
+    } else if (prefEl && !isManual && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) {
       prefEl.value = state.docPrefixes[cfg.listKey];
     }
-    const prefix = prefEl ? prefEl.value : cfg.defaultPrefix;
+    const prefix = cfg.listKey === "expenses" ? "EXP-" : (prefEl ? prefEl.value : cfg.defaultPrefix);
     if ((!editEl || !editEl.value) && !isManual) { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
   });
 }
@@ -8641,22 +8647,78 @@ function logDueRecurringExpenses() {
   saveState(); renderAll(); showToast(`Logged ${due.length} recurring expense(s)`);
 }
 
-function renderExpenseSelects() { const catSel = document.getElementById("expCategory"); const prevCat = catSel.value; catSel.innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join("") : `<option value="General">General</option>`; if (prevCat) catSel.value = prevCat; const itemSel = document.getElementById("expItemSelect"); const prevItem = itemSel.value; itemSel.innerHTML = [`<option value="">-- Custom / None --</option>`].concat(state.expenseItems.map(x => `<option value="${x.id}" data-rate="${x.defaultRate || 0}" data-name="${escapeAttr(x.name)}">${escapeHtml(x.name)}</option>`)).join(""); if (prevItem) itemSel.value = prevItem; }
+let expTitleManualEdit = false;
+function isTransportExpenseCategory(cat, itemName) {
+  return /(transport|freight|courier|logistics|cartage)/i.test(String(cat || "") + " " + String(itemName || ""));
+}
+function updateTransportExpenseFieldsVisibility() {
+  const cat = document.getElementById("expCategory")?.value || "";
+  const itemSel = document.getElementById("expItemSelect");
+  const itemOpt = itemSel && itemSel.selectedOptions[0];
+  const itemName = (itemOpt && itemOpt.value) ? (itemOpt.dataset.name || itemOpt.textContent || "") : "";
+  const show = isTransportExpenseCategory(cat, itemName);
+  const g1 = document.getElementById("expCollectionFromGroup");
+  const g2 = document.getElementById("expDeliveredToGroup");
+  if (g1) g1.style.display = show ? "" : "none";
+  if (g2) g2.style.display = show ? "" : "none";
+}
+function onExpenseTitleManualInput() {
+  expTitleManualEdit = true;
+}
+function autoFillExpenseDescription(force = false) {
+  const titleEl = document.getElementById("expTitle");
+  if (!titleEl || (expTitleManualEdit && !force)) return;
+  const cat = document.getElementById("expCategory")?.value || "";
+  const itemSel = document.getElementById("expItemSelect");
+  const itemOpt = itemSel && itemSel.selectedOptions[0];
+  const itemName = (itemOpt && itemOpt.value) ? (itemOpt.dataset.name || itemOpt.textContent || "") : "";
+  const party = (document.getElementById("expParty")?.value || "").trim();
+  const refNo = (document.getElementById("expRefNo")?.value || "").trim();
+  const refDate = (document.getElementById("expRefDate")?.value || "").trim();
+  const showTransport = isTransportExpenseCategory(cat, itemName);
+  const collFrom = showTransport ? (document.getElementById("expCollectionFrom")?.value || "").trim() : "";
+  const delivTo = showTransport ? (document.getElementById("expDeliveredTo")?.value || "").trim() : "";
+  const baseLabel = itemName || cat;
+  const parts = [];
+  if (baseLabel) parts.push(baseLabel + (party ? ` paid to ${party}` : ""));
+  else if (party) parts.push(`Paid to ${party}`);
+  if (refNo && refDate) parts.push(`Ref ${refNo} dt ${formatSlashDate(refDate)}`);
+  else if (refNo) parts.push(`Ref ${refNo}`);
+  else if (refDate) parts.push(`dt ${formatSlashDate(refDate)}`);
+  if (collFrom && delivTo) parts.push(`from ${collFrom} to ${delivTo}`);
+  else if (collFrom) parts.push(`from ${collFrom}`);
+  else if (delivTo) parts.push(`to ${delivTo}`);
+  titleEl.value = parts.join(", ");
+}
+function onExpenseCategoryChange() {
+  updateTransportExpenseFieldsVisibility();
+  autoFillExpenseDescription();
+}
+function renderExpenseSelects() {
+  const catSel = document.getElementById("expCategory"); const prevCat = catSel.value;
+  catSel.innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<option value="${escapeAttr(c.name)}">${escapeHtml(c.name)}</option>`).join("") : `<option value="General">General</option>`;
+  if (prevCat) catSel.value = prevCat;
+  const itemSel = document.getElementById("expItemSelect"); const prevItem = itemSel.value;
+  itemSel.innerHTML = [`<option value="">-- Custom / None --</option>`].concat(state.expenseItems.map(x => `<option value="${x.id}" data-rate="${x.defaultRate || 0}" data-name="${escapeAttr(x.name)}">${escapeHtml(x.name)}</option>`)).join("");
+  if (prevItem) itemSel.value = prevItem;
+  updateTransportExpenseFieldsVisibility();
+}
 function onExpenseItemSelect() {
   const opt = document.getElementById("expItemSelect").selectedOptions[0];
   if (opt && opt.value) {
-    const titleEl = document.getElementById("expTitle");
-    if (titleEl && !titleEl.value.trim()) titleEl.value = opt.dataset.name || "";
     if (Number(opt.dataset.rate || 0) > 0 && !(parseFloat(document.getElementById("expAmount").value) > 0)) {
       document.getElementById("expAmount").value = opt.dataset.rate;
     }
   }
+  updateTransportExpenseFieldsVisibility();
+  autoFillExpenseDescription();
 }
 document.getElementById("expenseForm").addEventListener("submit", e => {
   e.preventDefault();
   const editId = document.getElementById("editExpId").value;
   const docNo = resolveDocNo("expDocNo", editId, "EXP-", "expenses");
   if (!docNo) return;
+  const cat = document.getElementById("expCategory").value || "General";
   const itemSel = document.getElementById("expItemSelect");
   const itemOpt = itemSel && itemSel.selectedOptions[0];
   const expItemId = (itemSel && itemSel.value) || "";
@@ -8664,44 +8726,51 @@ document.getElementById("expenseForm").addEventListener("submit", e => {
   const party = (document.getElementById("expParty")?.value || "").trim();
   const refNo = (document.getElementById("expRefNo")?.value || "").trim();
   const refDate = (document.getElementById("expRefDate")?.value || "").trim();
-  const titleVal = document.getElementById("expTitle").value.trim() || expItemName;
+  const showTransport = isTransportExpenseCategory(cat, expItemName);
+  const collectionFrom = showTransport ? (document.getElementById("expCollectionFrom")?.value || "").trim() : "";
+  const deliveredTo = showTransport ? (document.getElementById("expDeliveredTo")?.value || "").trim() : "";
+  const titleVal = document.getElementById("expTitle").value.trim();
   const rec = {
     id: docNo,
     date: document.getElementById("expDate").value || TODAY,
-    category: document.getElementById("expCategory").value || "General",
+    category: cat,
     expItemId,
     expItemName,
     party,
     refNo,
     refDate,
+    collectionFrom,
+    deliveredTo,
     title: titleVal,
     amount: parseFloat(document.getElementById("expAmount").value) || 0,
     mode: document.getElementById("expMode").value || "Cash",
-    recurring: document.getElementById("expRecurring").value || "none",
-    terms: document.getElementById("expTerms").value.trim(),
-    stdTerms: document.getElementById("expStdTerms").value.trim()
+    recurring: document.getElementById("expRecurring").value || "none"
   };
-  if (!rec.title || rec.amount <= 0) return;
+  if (rec.amount <= 0) return;
   if (editId) { const idx = state.expenses.findIndex(x => x.id === editId); if (idx !== -1) state.expenses[idx] = rec; showToast("Expense updated"); }
   else { state.expenses.push(rec); showToast("Expense saved"); }
   saveState(); resetExpForm(); renderAll();
 });
 function resetExpForm() {
+  expTitleManualEdit = false;
   document.getElementById("editExpId").value = "";
   document.getElementById("expenseForm").reset();
   resetDocNoField("expDocNo", "expDocMode", "EXP-", "expenses");
   document.getElementById("expDate").value = TODAY;
   if (document.getElementById("expRefNo")) document.getElementById("expRefNo").value = "";
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = "";
-  document.getElementById("expTerms").value = "";
-  document.getElementById("expStdTerms").value = "";
+  if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = "";
+  if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = "";
   document.getElementById("expFormTitle").textContent = "Record Expense";
   document.getElementById("saveExpBtn").textContent = "Save Expense";
   document.getElementById("cancelExpEditBtn").style.display = "none";
+  updateTransportExpenseFieldsVisibility();
+  autoFillExpenseDescription(true);
   initAllSearchableControls();
 }
 function startEditExp(id) {
   const ex = state.expenses.find(x => x.id === id); if (!ex) return;
+  expTitleManualEdit = true;
   document.getElementById("editExpId").value = ex.id;
   setDocNoForEdit("expDocNo", "expDocMode", ex.id);
   document.getElementById("expCategory").value = ex.category;
@@ -8709,16 +8778,17 @@ function startEditExp(id) {
   if (document.getElementById("expParty")) document.getElementById("expParty").value = ex.party || "";
   if (document.getElementById("expRefNo")) document.getElementById("expRefNo").value = ex.refNo || "";
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = ex.refDate || "";
-  document.getElementById("expTitle").value = ex.title;
+  if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = ex.collectionFrom || "";
+  if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = ex.deliveredTo || "";
+  document.getElementById("expTitle").value = ex.title || "";
   document.getElementById("expAmount").value = ex.amount;
   document.getElementById("expMode").value = ex.mode || "Cash";
   document.getElementById("expDate").value = ex.date;
   document.getElementById("expRecurring").value = ex.recurring || "none";
-  document.getElementById("expTerms").value = ex.terms || "";
-  document.getElementById("expStdTerms").value = ex.stdTerms || "";
   document.getElementById("expFormTitle").textContent = "Edit Expense " + ex.id;
   document.getElementById("saveExpBtn").textContent = "Update Expense";
   document.getElementById("cancelExpEditBtn").style.display = "inline-flex";
+  updateTransportExpenseFieldsVisibility();
   initAllSearchableControls();
 }
 function deleteExpense(id) { const ex = state.expenses.find(e => e.id === id); openWarningModal("Warning: Delete Expense", "Move this expense entry to Trash?", () => { if (ex) moveToTrash("expenses", `Expense ${ex.title}`, ex); state.expenses = state.expenses.filter(e => e.id !== id); saveState(); renderAll(); showToast("Expense moved to Trash"); }); }
@@ -8734,7 +8804,7 @@ function startEditExpItem(id) { const x = state.expenseItems.find(i => i.id === 
 function deleteExpItem(id) { openWarningModal("Warning: Delete Expense Item", "Delete this expense item?", () => { state.expenseItems = state.expenseItems.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 function renderExpenseTables() {
-  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="12" class="empty-state">No expenses recorded.</td></tr>`;
+  document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td>${escapeHtml(e.collectionFrom || "-")}</td><td>${escapeHtml(e.deliveredTo || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title || "-")}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="14" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
 }
