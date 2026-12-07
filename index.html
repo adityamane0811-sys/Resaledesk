@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5269,9 +5268,7 @@ function collectEntryErrorIssues() {
     }
     const lines = getDocLinesNormalized(s, "sellPrice");
     const hasImported = lines.some(ln => /imported item/i.test(ln.name || ""));
-    if (hasImported) {
-      issues.push({ cat: "Imported Placeholder", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `Contains "Imported Item" without item-level cost/HSN`, action: `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')` });
-    } else {
+    if (!hasImported) {
       const zeroCostLines = lines.filter(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
       if (zeroCostLines.length) {
         issues.push({ cat: "Zero Cost", title: `Sale ${s.id} (${s.customer || "-"})`, detail: `${zeroCostLines.length} item(s) have ₹0 buy cost (affects Bill-Wise Profit)`, action: `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')` });
@@ -5325,6 +5322,44 @@ function updateDataAuditBadge() {
   badge.style.display = count > 0 ? "inline-block" : "none";
 }
 
+function autoSyncZeroCostSaleInvoices() {
+  if (typeof syncItemBuyPricesFromPurchases === "function") syncItemBuyPricesFromPurchases();
+  let updatedLines = 0, updatedInvoices = 0;
+  (state.sales || []).forEach(s => {
+    const lines = Array.isArray(s.lines) ? s.lines : [];
+    if (!lines.length || lines.some(ln => /imported item/i.test(ln.name || ""))) return;
+    let changed = false;
+    lines.forEach(ln => {
+      if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
+      if (Number(ln.buyPrice || 0) <= 0) {
+        const it = findInventoryItem(ln.itemId, ln.name);
+        const latestBuy = (typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(ln.itemId, ln.name) : 0) || Number(it && it.buyPrice || 0);
+        if (latestBuy > 0) {
+          ln.buyPrice = Number(latestBuy.toFixed(2));
+          const taxable = Number(ln.taxable ?? ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.rate || 0)));
+          ln.profit = Number((taxable - ln.buyPrice * Number(ln.qty || 0)).toFixed(2));
+          updatedLines++;
+          changed = true;
+        }
+      }
+    });
+    if (changed) {
+      const totalCost = lines.reduce((sum, ln) => sum + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0);
+      const rev = Number(s.taxableTotal ?? s.total ?? 0);
+      s.profit = Number((rev - totalCost).toFixed(2));
+      updatedInvoices++;
+    }
+  });
+  if (updatedLines > 0) {
+    saveState();
+    renderAll();
+    showToast(`Synced buy costs for ${updatedLines} item(s) across ${updatedInvoices} invoice(s)!`);
+  } else {
+    showToast("No matching Purchase / Item Master buy prices found for remaining ₹0 items.");
+  }
+  openEntryErrorsAuditModal(false, "All");
+}
+
 function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
   const allIssues = collectEntryErrorIssues();
   const cats = ["All", ...new Set(allIssues.map(x => x.cat))];
@@ -5360,7 +5395,10 @@ function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
           <input type="checkbox" ${entryAuditDismissedSession ? "checked" : ""} onchange="entryAuditDismissedSession=this.checked" style="width:auto;" />
           <span>Don't auto-popup again this session</span>
         </label>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="modalBackdrop.classList.remove('open')">Close</button>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          ${allIssues.some(x => x.cat === "Zero Cost") ? `<button type="button" class="btn btn-primary btn-sm" onclick="autoSyncZeroCostSaleInvoices()">Auto-Sync Buy Costs</button>` : ""}
+          <button type="button" class="btn btn-secondary btn-sm" onclick="modalBackdrop.classList.remove('open')">Close</button>
+        </div>
       </div>
     </div>
   `;
