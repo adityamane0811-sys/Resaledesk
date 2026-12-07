@@ -5370,6 +5370,35 @@ function autoSyncZeroCostSaleInvoices() {
   openEntryErrorsAuditModal(false, "All");
 }
 
+function fixNegativeCashPurchasesToBank() {
+  const defBank = typeof getDefaultBankPaymentMode === "function" ? getDefaultBankPaymentMode() : "Cash";
+  if (!defBank || defBank === "Cash") {
+    showToast("Add a Bank Account in Cash & Bank first.");
+    return;
+  }
+  let moved = 0;
+  (state.purchases || []).forEach(p => {
+    if ((!p.mode || p.mode === "Cash") && Number(p.paid || 0) > 0) {
+      p.mode = defBank;
+      moved++;
+    }
+  });
+  (state.paymentOuts || []).forEach(po => {
+    if (!po.mode || po.mode === "Cash") {
+      po.mode = defBank;
+      moved++;
+    }
+  });
+  if (moved > 0) {
+    saveState();
+    renderAll();
+    showToast(`Moved ${moved} Cash purchase/payment entry(s) to Bank!`);
+  } else {
+    showToast("No Cash purchase/payment entries found to move.");
+  }
+  openEntryErrorsAuditModal(false, "All");
+}
+
 function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
   const allIssues = collectEntryErrorIssues();
   const cats = ["All", ...new Set(allIssues.map(x => x.cat))];
@@ -5407,6 +5436,7 @@ function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${allIssues.some(x => x.cat === "Zero Cost") ? `<button type="button" class="btn btn-primary btn-sm" onclick="autoSyncZeroCostSaleInvoices()">Auto-Sync Buy Costs</button>` : ""}
+          ${getCashInHand() < -0.01 ? `<button type="button" class="btn btn-primary btn-sm" onclick="fixNegativeCashPurchasesToBank()">Move Cash Purchases &rarr; Bank</button>` : ""}
           <button type="button" class="btn btn-secondary btn-sm" onclick="modalBackdrop.classList.remove('open')">Close</button>
         </div>
       </div>
@@ -12746,4 +12776,3 @@ initPinLock();
 </script>
 </body>
 </html>
-
