@@ -506,6 +506,11 @@
   .doc-no-wrap { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .doc-no-wrap select.doc-mode-sel { width: 88px; flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 9px 6px; background: var(--surface-alt); }
   .doc-no-wrap input.doc-prefix-inp { min-width: 105px; flex: 1 1 105px; font-size: 13px; font-weight: 700; padding: 9px 8px; background: var(--surface-alt); }
+    #expensesTableWrap { max-height: 460px; overflow: auto; }
+    #expensesTableWrap thead th { position: sticky; top: 0; z-index: 2; background: var(--card, #ffffff); box-shadow: inset 0 -1px 0 var(--border, #e2e8f0); white-space: nowrap; padding: 8px 8px; font-size: 12px; }
+    #expensesTableWrap tbody td { padding: 7px 8px; font-size: 12.5px; }
+    .card .table-wrap { max-height: 480px; overflow: auto; }
+    .card .table-wrap thead th { position: sticky; top: 0; z-index: 2; background: var(--card, #ffffff); box-shadow: inset 0 -1px 0 var(--border, #e2e8f0); }
   .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 125px; flex: 1.4 1 125px; font-size: 13.5px; font-weight: 700; }
   .doc-no-wrap input[readonly] { background: var(--surface-alt); font-weight: 700; color: var(--primary-dark); }
   .split-addr-box { grid-column: 1 / -1; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -1771,14 +1776,17 @@
         <div class="card" id="expensesListCard">
           <div class="section-head">
             <div class="card-title">Expenses List</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',-320)" title="Scroll table left">&#9664; Left</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',320)" title="Scroll table right">Right &#9654;</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="logDueRecurringExpenses()">Log Due Recurring</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','csv','expenses_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','pdf','Expenses List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('expensesListCard','print','Expenses List')">All Print</button>
             </div>
           </div>
-          <div class="table-wrap">
+          <div id="expensesTopScroll" onscroll="syncTableScroll('expensesTopScroll','expensesTableWrap')" style="overflow-x:auto;overflow-y:hidden;height:14px;margin-bottom:4px;"><div id="expensesTopScrollInner" style="height:1px;"></div></div>
+          <div class="table-wrap" id="expensesTableWrap" onscroll="syncTableScroll('expensesTableWrap','expensesTopScroll')">
             <table><thead><tr><th>Voucher #</th><th>Date</th><th>Category</th><th>Expense Item</th><th>Paid To</th><th>Paid Against Ref #</th><th>Ref Date</th><th>Collection From</th><th>Delivered To</th><th>Description</th><th>Schedule</th><th>Paid From</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="expensesTableBody"></tbody></table>
           </div>
         </div>
@@ -3964,7 +3972,7 @@ function getNextDocNumber(prefix, listKey) {
   if (!state.docCounters) state.docCounters = {};
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
   const counterKey = listKey + "::" + prefix;
-  let maxNum = Number(state.docCounters[counterKey] || 0);
+  let maxNum = listKey === "expenses" ? 0 : Number(state.docCounters[counterKey] || 0);
   const escPref = prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const rx = new RegExp("^" + escPref + "(\\d+)$", "i");
   list.forEach(item => {
@@ -4910,6 +4918,7 @@ function switchView(viewName, skipHistory = false) {
   const el = document.getElementById("view-" + viewName);
   if (el) el.classList.add("active");
   renderAll();
+  enhanceAllWideTableScrolls();
 }
 
 
@@ -8020,6 +8029,7 @@ function startEditPayOut(id) {
   switchView("purchase");
   switchPurchaseSubtab("paymentout");
   initAllSearchableControls();
+  enhanceAllWideTableScrolls();
 }
 
 function deletePayOut(id) {
@@ -8680,8 +8690,9 @@ function autoFillExpenseDescription(force = false) {
   const delivTo = showTransport ? (document.getElementById("expDeliveredTo")?.value || "").trim() : "";
   const baseLabel = itemName || cat;
   const parts = [];
-  if (baseLabel) parts.push(baseLabel + (party ? ` paid to ${party}` : ""));
-  else if (party) parts.push(`Paid to ${party}`);
+  if (baseLabel) parts.push(`Being paid for ${baseLabel}` + (party ? ` to ${party}` : ""));
+  else if (party) parts.push(`Being paid to ${party}`);
+  else parts.push("Being paid for");
   if (refNo && refDate) parts.push(`Ref ${refNo} dt ${formatSlashDate(refDate)}`);
   else if (refNo) parts.push(`Ref ${refNo}`);
   else if (refDate) parts.push(`dt ${formatSlashDate(refDate)}`);
@@ -8807,7 +8818,89 @@ function renderExpenseTables() {
   document.getElementById("expensesTableBody").innerHTML = state.expenses.length ? [...state.expenses].reverse().map(e => `<tr><td><strong>${escapeHtml(e.id || "-")}</strong></td><td>${escapeHtml(formatSlashDate(e.date))}</td><td>${escapeHtml(e.category)}</td><td>${escapeHtml(e.expItemName || "-")}</td><td>${escapeHtml(e.party || "-")}</td><td>${escapeHtml(e.refNo || "-")}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td>${escapeHtml(e.collectionFrom || "-")}</td><td>${escapeHtml(e.deliveredTo || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${escapeHtml(e.title || "-")}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${escapeHtml(describeMode(e.mode))}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="14" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
+  syncExpensesTopScrollWidth();
 }
+function scrollTableWrap(wrapId, delta) {
+  const el = document.getElementById(wrapId);
+  if (el) el.scrollBy({ left: delta, behavior: "smooth" });
+}
+let _syncingScrollLock = false;
+function syncTableScroll(srcId, dstId) {
+  if (_syncingScrollLock) return;
+  const src = document.getElementById(srcId), dst = document.getElementById(dstId);
+  if (!src || !dst) return;
+  _syncingScrollLock = true;
+  dst.scrollLeft = src.scrollLeft;
+  requestAnimationFrame(() => { _syncingScrollLock = false; });
+}
+function syncExpensesTopScrollWidth() {
+  const wrap = document.getElementById("expensesTableWrap");
+  const inner = document.getElementById("expensesTopScrollInner");
+  const topBar = document.getElementById("expensesTopScroll");
+  if (!wrap || !inner || !topBar) return;
+  const tbl = wrap.querySelector("table");
+  const w = tbl ? tbl.scrollWidth : wrap.scrollWidth;
+  inner.style.width = w + "px";
+  topBar.style.display = w > wrap.clientWidth + 2 ? "block" : "none";
+}
+window.addEventListener("resize", syncExpensesTopScrollWidth);
+let _autoScrollWrapCounter = 0;
+function enhanceAllWideTableScrolls() {
+  requestAnimationFrame(() => {
+    document.querySelectorAll(".card .table-wrap").forEach(wrap => {
+      if (wrap.id === "expensesTableWrap" || wrap.closest("#modalBackdrop")) return;
+      if (!wrap.id) wrap.id = "autoTableWrap_" + (++_autoScrollWrapCounter);
+      let topBar = wrap.previousElementSibling;
+      if (!topBar || !topBar.classList.contains("auto-top-scroll")) {
+        topBar = document.createElement("div");
+        topBar.className = "auto-top-scroll";
+        topBar.style.cssText = "overflow-x:auto;overflow-y:hidden;height:14px;margin-bottom:4px;display:none;";
+        topBar.innerHTML = '<div class="auto-top-scroll-inner" style="height:1px;"></div>';
+        wrap.parentNode.insertBefore(topBar, wrap);
+      }
+      if (!topBar.id) topBar.id = "autoTopScroll_" + wrap.id;
+      if (!wrap.dataset.scrollBound) {
+        wrap.dataset.scrollBound = "1";
+        wrap.addEventListener("scroll", () => syncTableScroll(wrap.id, topBar.id));
+        topBar.addEventListener("scroll", () => syncTableScroll(topBar.id, wrap.id));
+      }
+      const tbl = wrap.querySelector("table");
+      const sw = tbl ? tbl.scrollWidth : wrap.scrollWidth;
+      const cw = wrap.clientWidth;
+      const hasOverflow = cw > 0 && sw > cw + 2;
+      const inner = topBar.querySelector(".auto-top-scroll-inner");
+      if (inner) inner.style.width = sw + "px";
+      topBar.style.display = hasOverflow ? "block" : "none";
+
+      const card = wrap.closest(".card");
+      const head = card ? card.querySelector(".section-head") : null;
+      const btnBar = head ? (head.querySelector("div:last-child") || head) : null;
+      if (btnBar && btnBar !== head) {
+        if (!btnBar.dataset.scrollBtnsAdded) {
+          btnBar.dataset.scrollBtnsAdded = "1";
+          const leftBtn = document.createElement("button");
+          leftBtn.type = "button";
+          leftBtn.className = "btn btn-secondary btn-sm auto-scroll-btn";
+          leftBtn.title = "Scroll table left";
+          leftBtn.innerHTML = "&#9664; Left";
+          leftBtn.onclick = () => scrollTableWrap(wrap.id, -320);
+          const rightBtn = document.createElement("button");
+          rightBtn.type = "button";
+          rightBtn.className = "btn btn-secondary btn-sm auto-scroll-btn";
+          rightBtn.title = "Scroll table right";
+          rightBtn.innerHTML = "Right &#9654;";
+          rightBtn.onclick = () => scrollTableWrap(wrap.id, 320);
+          btnBar.insertBefore(rightBtn, btnBar.firstChild);
+          btnBar.insertBefore(leftBtn, btnBar.firstChild);
+        }
+        btnBar.querySelectorAll(".auto-scroll-btn").forEach(b => {
+          b.style.display = hasOverflow ? "" : "none";
+        });
+      }
+    });
+  });
+}
+window.addEventListener("resize", enhanceAllWideTableScrolls);
 
 /* Cash & Bank */
 document.getElementById("bankAccountForm").addEventListener("submit", e => {
@@ -9210,7 +9303,7 @@ function quickPaySupplier(name) { switchView("purchase"); switchPurchaseSubtab("
 
 /* Reports Engine + 5. Linked Route Trail */
 let activeReportSec = "transaction", activeTxReport = "sale_report", activePartyReport = "party_statement", activeGstReport = "gstr1", activeItemStockReport = "item_detail", activeLinkedReport = "full_route";
-function switchReportSubsection(sec) { if (sec !== "linked") resetLinkedUnbilledFilter(); activeReportSec = sec; document.querySelectorAll(".subtab-btn[data-rptsec]").forEach(b => b.classList.toggle("active", b.dataset.rptsec === sec)); document.querySelectorAll("#view-reports .subpanel").forEach(p => p.classList.toggle("active", p.id === "rptsec-" + sec)); document.getElementById("rptPartyFilterWrap").style.display = sec === "party" ? "flex" : "none"; renderReportsSection(); }
+function switchReportSubsection(sec) { if (sec !== "linked") resetLinkedUnbilledFilter(); activeReportSec = sec; document.querySelectorAll(".subtab-btn[data-rptsec]").forEach(b => b.classList.toggle("active", b.dataset.rptsec === sec)); document.querySelectorAll("#view-reports .subpanel").forEach(p => p.classList.toggle("active", p.id === "rptsec-" + sec)); document.getElementById("rptPartyFilterWrap").style.display = sec === "party" ? "flex" : "none"; renderReportsSection(); enhanceAllWideTableScrolls(); }
 function onReportPeriodChange() { const p = document.getElementById("rptPeriod").value, fromEl = document.getElementById("rptFromDate"), toEl = document.getElementById("rptToDate"), now = new Date(), toStr = TODAY; if (p === "all") { fromEl.value = ""; toEl.value = ""; } else if (p === "today") { fromEl.value = toStr; toEl.value = toStr; } else if (p === "this_week") { const d = new Date(now); d.setDate(now.getDate() - now.getDay()); fromEl.value = d.toISOString().slice(0, 10); toEl.value = toStr; } else if (p === "this_month") { fromEl.value = toStr.slice(0, 8) + "01"; toEl.value = toStr; } else if (p === "this_quarter") { const qStartMonth = Math.floor(now.getMonth() / 3) * 3; fromEl.value = new Date(now.getFullYear(), qStartMonth, 1).toISOString().slice(0, 10); toEl.value = toStr; } else if (p === "fy") { const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1; fromEl.value = `${fyStartYear}-04-01`; toEl.value = `${fyStartYear + 1}-03-31`; } renderReportsSection(); }
 function inDateRange(dateStr) { const from = document.getElementById("rptFromDate").value, to = document.getElementById("rptToDate").value; if (!dateStr) return true; if (from && dateStr < from) return false; if (to && dateStr > to) return false; return true; }
 function populateReportPartySelect() { const sel = document.getElementById("rptPartySelect"); const prev = sel.value; const names = [...new Set([...state.sales.map(s => s.customer), ...state.purchases.map(p => p.supplier), ...state.paymentOuts.map(p => p.supplier), ...(state.paymentIns || []).map(p => p.party)].map(x => (x || "").trim()).filter(Boolean))]; sel.innerHTML = [`<option value="">All Parties</option>`].concat(names.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join(""); if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev; }
