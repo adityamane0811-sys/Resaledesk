@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -506,7 +507,6 @@
   .doc-no-wrap { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
   .doc-no-wrap select.doc-mode-sel { width: 88px; flex: 0 0 auto; font-size: 12px; font-weight: 700; padding: 9px 6px; background: var(--surface-alt); }
   .doc-no-wrap input.doc-prefix-inp { min-width: 105px; flex: 1 1 105px; font-size: 13px; font-weight: 700; padding: 9px 8px; background: var(--surface-alt); }
-    .doc-prefix-inp:disabled { opacity: 0.45; background: #e2e8f0; color: #64748b; cursor: not-allowed; }
   .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 125px; flex: 1.4 1 125px; font-size: 13.5px; font-weight: 700; }
   .doc-no-wrap input[readonly] { background: var(--surface-alt); font-weight: 700; color: var(--primary-dark); }
   .split-addr-box { grid-column: 1 / -1; background: var(--surface-alt); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
@@ -4005,45 +4005,32 @@ function onDocPrefixChange(inputId, modeId, prefixId, listKey) {
 }
 
 function onDocModeChange(inputId, modeId, prefixId, listKey) {
-  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const inp = document.getElementById(inputId);
   const sel = document.getElementById(modeId);
   const prefEl = document.getElementById(prefixId);
   if (!inp || !sel) return;
-  const defaultPrefix = cfg ? cfg.defaultPrefix : "";
-  const autoPrefix = getSavedPrefix(listKey, defaultPrefix);
-  if (sel.value === "auto") {
-    if (prefEl) { prefEl.disabled = false; prefEl.value = autoPrefix; }
-    inp.readOnly = true;
-    inp.value = getNextDocNumber(autoPrefix, listKey);
-  } else {
-    if (prefEl) { prefEl.disabled = true; prefEl.value = defaultPrefix; }
-    const nextFull = getNextDocNumber(autoPrefix, listKey);
-    const seqOnly = (autoPrefix && nextFull.startsWith(autoPrefix)) ? nextFull.slice(autoPrefix.length) : nextFull;
+  const prefix = prefEl ? prefEl.value : "";
+  if (sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey); }
+  else {
     inp.readOnly = false;
-    inp.value = seqOnly;
-    inp.placeholder = "Enter serial no.";
-    inp.focus();
-    inp.select();
+    const curVal = inp.value;
+    if (prefix && curVal.startsWith(prefix)) inp.value = curVal.slice(prefix.length);
+    inp.placeholder = "Enter number (e.g. 100)"; inp.focus(); inp.select();
   }
 }
 
 function setDocNoForEdit(inputId, modeId, existingId) {
-  const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
-  const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
-  if (prefEl) { prefEl.disabled = true; if (cfg) prefEl.value = cfg.defaultPrefix; }
   sel.value = "manual"; inp.readOnly = false; inp.value = existingId || "";
 }
 
 function resetDocNoField(inputId, modeId, prefixIdOrPrefix, listKey) {
   const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
-  const prefix = getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
+  const prefix = prefEl ? prefEl.value : getSavedPrefix(listKey, cfg ? cfg.defaultPrefix : prefixIdOrPrefix);
   const inp = document.getElementById(inputId), sel = document.getElementById(modeId);
   if (!inp || !sel) return;
-  if (prefEl) { prefEl.disabled = false; prefEl.value = prefix; }
   sel.value = "auto"; inp.readOnly = true; inp.value = getNextDocNumber(prefix, listKey);
 }
 
@@ -4076,15 +4063,9 @@ function refreshAllAutoDocNumbers() {
   DOC_NO_CONFIGS.forEach(cfg => {
     const editEl = document.getElementById(cfg.editId), inp = document.getElementById(cfg.inputId), sel = document.getElementById(cfg.modeId), prefEl = document.getElementById(cfg.prefixId);
     if (!inp || !sel) return;
-    const isManual = sel.value === "manual";
-    if (prefEl) {
-      if (!isManual && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) {
-        prefEl.value = state.docPrefixes[cfg.listKey];
-      }
-      prefEl.disabled = isManual;
-    }
+    if (prefEl && state.docPrefixes && state.docPrefixes[cfg.listKey] !== undefined && document.activeElement !== prefEl) prefEl.value = state.docPrefixes[cfg.listKey];
     const prefix = prefEl ? prefEl.value : cfg.defaultPrefix;
-    if ((!editEl || !editEl.value) && !isManual) { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
+    if ((!editEl || !editEl.value) && sel.value === "auto") { inp.readOnly = true; inp.value = getNextDocNumber(prefix, cfg.listKey); }
   });
 }
 
@@ -4092,28 +4073,16 @@ function resolveDocNo(inputId, editId, defaultPrefix, listKey) {
   const cfg = DOC_NO_CONFIGS.find(c => c.inputId === inputId);
   const prefEl = cfg ? document.getElementById(cfg.prefixId) : null;
   const sel = cfg ? document.getElementById(cfg.modeId) : null;
-  const isManual = sel && sel.value === "manual";
-  const manualPrefix = cfg ? cfg.defaultPrefix : defaultPrefix;
-  const prefix = isManual ? manualPrefix : (prefEl ? prefEl.value : defaultPrefix);
+  const prefix = prefEl ? prefEl.value : defaultPrefix;
   const inp = document.getElementById(inputId);
   let raw = (inp && inp.value || "").trim(), docNo = raw;
-  if (isManual) {
-    if (!raw) {
-      showToast("Please enter a manual Document / Serial No.");
-      if (inp) inp.focus();
-      return null;
-    }
-    if (!editId && manualPrefix && !raw.toUpperCase().startsWith(manualPrefix.toUpperCase())) {
-      docNo = manualPrefix + raw;
-    }
-  } else {
-    if (!raw) docNo = getNextDocNumber(prefix, listKey);
-  }
+  if (!raw) docNo = getNextDocNumber(prefix, listKey);
+  else if (sel && sel.value === "manual" && !editId && prefix && !raw.startsWith(prefix)) docNo = prefix + raw;
   const list = Array.isArray(state[listKey]) ? state[listKey] : [];
   if (!editId && list.some(x => String(x.id).toLowerCase() === docNo.toLowerCase())) {
     showToast("Document No. " + docNo + " already exists."); if (inp) inp.focus(); return null;
   }
-  if (!isManual) recordSequenceNumber(prefix, listKey, docNo);
+  recordSequenceNumber(prefix, listKey, docNo);
   return docNo;
 }
 
@@ -11334,4 +11303,3 @@ initPinLock();
 </script>
 </body>
 </html>
-
