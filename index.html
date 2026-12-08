@@ -2039,6 +2039,20 @@
             <table><thead><tr><th>Bank &amp; Branch</th><th>A/c Holder &amp; No.</th><th>IFSC &amp; UPI</th><th>On Bill</th><th>Opening</th><th>Inflows (+)</th><th>Outflows (&minus;)</th><th>Live Balance</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankAccountsTableBody"></tbody></table>
           </div>
         </div>
+        <div class="card" id="bankTransfersCard">
+          <div class="section-head">
+            <div class="card-title">Cash &amp; Bank Transfer Log</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCashTransfersCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importCashTransfersCsvInput').click()">Import CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('cashTransfers')">CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('bankTransfersCard')">PDF</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Date</th><th>Type</th><th>Bank</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankTransfersTableBody"></tbody></table>
+          </div>
+        </div>
       </div>
 
       <div id="cbtab-cash" class="subpanel">
@@ -10357,6 +10371,7 @@ function renderCashBank() {
   if (cashBody) cashBody.innerHTML = cashBk.entries.length ? cashBk.entries.map(en => `<tr><td>${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td>${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No cash transactions yet.</td></tr>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
   document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? sortDocsSequentialDesc(state.cashTransfers).map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(b ? b.name : "-")}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
+  if (document.getElementById("bankTransfersTableBody")) document.getElementById("bankTransfersTableBody").innerHTML = document.getElementById("cashTransfersTableBody").innerHTML;
   document.getElementById("chequesTableBody").innerHTML = state.cheques.length ? sortDocsSequentialDesc(state.cheques).map(ch => `<tr><td><strong>${escapeHtml(ch.no)}</strong></td><td>${escapeHtml(ch.date)}</td><td>${escapeHtml(ch.party)}</td><td>${escapeHtml(ch.direction)}</td><td><strong>${fmtINR(ch.amount)}</strong></td><td><span class="badge ${ch.status === "Cleared" ? "badge-ok" : "badge-low"}">${escapeHtml(ch.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cheque #${escapeAttr(ch.no)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCheque('${ch.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="toggleChequeStatus('${ch.id}')">${ch.status === "Cleared" ? "Mark Pending" : "Clear Cheque"}</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCheque('${ch.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No cheques recorded.</td></tr>`;
   document.getElementById("loansTableBody").innerHTML = state.loans.length ? state.loans.map(l => `<tr><td><strong>${escapeHtml(l.name)}</strong></td><td>${Number(l.rate || 0)}%</td><td><strong>${fmtINR(l.balance)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Loan: ${escapeAttr(l.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditLoan('${l.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteLoan('${l.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">No loan accounts added.</td></tr>`;
 }
