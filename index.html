@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2027,7 +2026,10 @@
         <div class="card" id="bankListCard">
           <div class="section-head">
             <div class="card-title">Bank Accounts</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="importBanksCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadBankAccountsCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importBanksCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('bankListCard','csv','bank_accounts_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('bankListCard','pdf','Bank Accounts List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('bankListCard','print','Bank Accounts List')">All Print</button>
@@ -2075,7 +2077,10 @@
         <div class="card" id="cashTransfersCard">
           <div class="section-head">
             <div class="card-title">Cash &amp; Bank Transfer Log</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="importCashTransfersCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadCashTransfersCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importCashTransfersCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('cashTransfers')">CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('cashTransfersCard')">PDF</button>
             </div>
@@ -6547,6 +6552,89 @@ document.getElementById("importPayOutCsvInput")?.addEventListener("change", e =>
     logActivity("CSV Import Payment Out", `Imported ${count} payment(s), skipped ${skipped}`);
     saveState(); renderAll();
     showToast(`Imported ${count} Payment Out record(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadBankAccountsCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Bank Name", "Account Holder", "Account No.", "IFSC", "Branch", "UPI ID", "Opening Balance", "Show On Bill"],
+    ["State Bank of India", "Ayodhya Enterprises", "12345678901", "SBIN0001234", "Alandi Branch", "business@sbi", "50000", "Yes"]
+  ], "bank_accounts_import_template");
+}
+
+document.getElementById("importBanksCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const name = String(r[0] || "").trim();
+      const accNo = String(r[2] || "").trim();
+      if (!name || state.bankAccounts.some(b => (accNo && String(b.accNo || "").trim() === accNo) || String(b.name || "").toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+      state.bankAccounts.push({
+        id: "bnk_" + Date.now() + "_" + i,
+        name,
+        holder: String(r[1] || "").trim(),
+        accNo,
+        ifsc: String(r[3] || "").trim().toUpperCase(),
+        branch: String(r[4] || "").trim(),
+        upi: String(r[5] || "").trim(),
+        opening: parseFloat(r[6]) || 0,
+        showOnBill: !/^no|false|0$/i.test(String(r[7] || "Yes").trim())
+      });
+      count++;
+    }
+    logActivity("CSV Import Bank Accounts", `Imported ${count} bank(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} bank account(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadCashTransfersCsvTemplate() {
+  const firstBank = (state.bankAccounts && state.bankAccounts[0] && state.bankAccounts[0].name) || "State Bank of India";
+  downloadRowsAsCsv([
+    ["Voucher #", "Date", "Type", "Bank Name", "Amount", "Note"],
+    ["CTX-101", TODAY, "deposit_bank", firstBank, "10000", "Cash deposited into bank"],
+    ["CTX-102", TODAY, "cash_in", "", "5000", "Cash added to drawer"]
+  ], "cash_bank_transfers_template");
+}
+
+document.getElementById("importCashTransfersCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const amount = Math.round((parseFloat(r[4]) || 0) * 100) / 100;
+      if (amount <= 0) { skipped++; continue; }
+      let vNo = String(r[0] || "").trim();
+      if (!vNo) vNo = getNextDocNumber("CTX-", "cashTransfers");
+      if (state.cashTransfers.some(x => String(x.id).toLowerCase() === vNo.toLowerCase())) { skipped++; continue; }
+      const dt = normalizeImportedDate(r[1]);
+      const rawType = String(r[2] || "deposit_bank").trim().toLowerCase();
+      const type = /^(deposit_bank|withdraw_bank|cash_in|cash_out)$/.test(rawType)
+        ? rawType
+        : (/withdraw/i.test(rawType) ? "withdraw_bank" : (/cash.?out/i.test(rawType) ? "cash_out" : (/cash.?in/i.test(rawType) ? "cash_in" : "deposit_bank")));
+      const bankName = String(r[3] || "").trim();
+      const bnk = (state.bankAccounts || []).find(b => String(b.name || "").toLowerCase() === bankName.toLowerCase()) || (state.bankAccounts && state.bankAccounts[0]) || null;
+      const bankId = (type === "deposit_bank" || type === "withdraw_bank") && bnk ? bnk.id : "";
+      const note = String(r[5] || "").trim();
+      state.cashTransfers.push({ id: vNo, date: dt, type, bankId, amount, note });
+      count++;
+    }
+    logActivity("CSV Import Cash & Bank Transfers", `Imported ${count} entry(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} transfer/adjustment entry(s)` + (skipped ? ` (${skipped} skipped)` : ""));
     e.target.value = "";
   };
   reader.readAsText(file);
@@ -12971,4 +13059,3 @@ initPinLock();
 </script>
 </body>
 </html>
- 
