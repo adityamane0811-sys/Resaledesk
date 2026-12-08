@@ -3946,6 +3946,7 @@ function initPinLock() { setLockedState(Boolean(getSavedPinHash()), "unlock"); }
 
 function fmtINR(n) { return "&#8377;" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function formatPlainINR(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+function formatFixed2INR(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function formatUnitRateINR(n) {
   const num = Number(n || 0);
   const hasSubPaise = Math.abs(Math.round(num * 100) - num * 100) > 0.001;
@@ -4525,8 +4526,18 @@ function buildErpPrintDocument(payload) {
     }
   }
 
-  const rightSummaryHtml = summaryRows.length
-    ? summaryRows.map(([k, v, isTotal]) => `<div class="erp-sum-row${isTotal ? " total" : ""}"><span>${escapeHtml(k)}</span><span>${escapeHtml(String(v ?? "-"))}</span></div>`).join("")
+  const resolvedSummaryRows = [...(summaryRows || [])];
+  if (taxSummaryRows.length && resolvedSummaryRows.length && !resolvedSummaryRows.some(r => /cgst|sgst|igst|total gst/i.test(String(r[0] || "")))) {
+    const sumGstAmt = Number(taxSummaryRows.reduce((a, t) => a + Number(t.gst || 0), 0).toFixed(2));
+    const subIdx = resolvedSummaryRows.findIndex(r => /sub\s*total|taxable/i.test(String(r[0] || "")));
+    const gstInsert = isIgst
+      ? [["IGST", formatFixed2INR(sumGstAmt)], ["Total GST", formatFixed2INR(sumGstAmt)]]
+      : [["CGST", formatFixed2INR(sumGstAmt / 2)], ["SGST", formatFixed2INR(sumGstAmt / 2)], ["Total GST", formatFixed2INR(sumGstAmt)]];
+    if (subIdx !== -1) resolvedSummaryRows.splice(subIdx + 1, 0, ...gstInsert);
+    else resolvedSummaryRows.unshift(...gstInsert);
+  }
+  const rightSummaryHtml = resolvedSummaryRows.length
+    ? resolvedSummaryRows.map(([k, v, isTotal]) => `<div class="erp-sum-row${isTotal ? " total" : ""}"><span>${escapeHtml(k)}</span><span>${escapeHtml(String(v ?? "-"))}</span></div>`).join("")
     : "";
 
   const wordsHtml = grandTotal !== null && grandTotal !== undefined
@@ -7136,7 +7147,7 @@ function getMultiLineComputation(key) {
 }
 
 function buildSummaryRowsWithRoundOff(subTotal, roundOff, total, totalLabel = "Total") {
-  const rows = [["Sub Total", formatPlainINR(subTotal)]];
+  const rows = [["Sub Total", formatFixed2INR(subTotal)]];
   if (Number(roundOff || 0) !== 0) rows.push(["Round-Off", (Number(roundOff) > 0 ? "+" : "") + Number(roundOff).toFixed(2)]);
   rows.push([totalLabel, formatPlainINR(total), true]);
   return rows;
@@ -7422,20 +7433,21 @@ function buildTaxSummaryRowsFromLines(lines) {
 
 function buildStandardItemTableRows(lines, isGst) {
   const cols = isGst
-    ? ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Taxable/Unit", "GST", "Final Rate", "Amount"]
-    : ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Disc %", "Amount"];
+    ? ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Disc %", "Net Price", "GST", "Final Rate", "Amount"]
+    : ["#", "Item Name", "HSN/SAC", "Qty", "Unit", "Price/Unit", "Disc %", "Net Price", "Amount"];
   let totalQty = 0, totalGst = 0;
   const rows = (lines || []).map((ln, idx) => {
     const qty = Number(ln.qty || 1), rate = Number(ln.sellPrice ?? ln.rate ?? ln.buyPrice ?? 0), lineTot = Number(ln.lineTotal || (qty * rate)), taxAmt = Number(ln.taxAmt || 0);
     const taxableLine = lineTot - taxAmt, taxableUnit = qty > 0 ? taxableLine / qty : rate, finalRate = qty > 0 ? lineTot / qty : rate, unit = ln.unit || "PCS";
+    const discStr = Number(ln.discPct || 0) + "%";
     totalQty += qty; totalGst += taxAmt;
     const invMatch = ln.itemId ? state.items.find(i => i.id === ln.itemId) : null;
     const wMonths = Number(ln.warrantyMonths ?? (invMatch && invMatch.warrantyMonths) ?? 0);
     let dispName = wMonths > 0 ? `${ln.name} (Warranty: ${wMonths}M)` : ln.name;
     if (ln.desc) dispName += ` — ${ln.desc}`;
     return isGst
-      ? [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatUnitRateINR(rate), formatUnitRateINR(taxableUnit), `${formatPlainINR(taxAmt)} (${Number(ln.gstRate || 0)}%)`, formatUnitRateINR(finalRate), formatPlainINR(lineTot)]
-      : [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatPlainINR(rate), (ln.discPct || 0) + "%", formatPlainINR(lineTot)];
+      ? [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatFixed2INR(rate), discStr, formatFixed2INR(taxableUnit), `${formatFixed2INR(taxAmt)} (${Number(ln.gstRate || 0)}%)`, formatFixed2INR(finalRate), formatFixed2INR(lineTot)]
+      : [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatFixed2INR(rate), discStr, formatFixed2INR(taxableUnit), formatFixed2INR(lineTot)];
   });
   return { cols, rows, totalQty, totalGst };
 }
