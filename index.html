@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3945,6 +3946,11 @@ function initPinLock() { setLockedState(Boolean(getSavedPinHash()), "unlock"); }
 
 function fmtINR(n) { return "&#8377;" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
 function formatPlainINR(n) { return "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 2 }); }
+function formatUnitRateINR(n) {
+  const num = Number(n || 0);
+  const hasSubPaise = Math.abs(Math.round(num * 100) - num * 100) > 0.001;
+  return "₹" + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: hasSubPaise ? 4 : 2 });
+}
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg; el.classList.add("show");
@@ -4811,7 +4817,7 @@ function buildStandalonePrintPage(erpHtml) {
     <div class="mis-row-3">
       <div class="mis-field-box">
         <label for="misDisc">Discount (%)</label>
-        <input type="number" id="misDisc" min="0" max="100" step="0.1" value="0" />
+        <input type="number" id="misDisc" min="0" max="100" step="0.01" value="0" />
       </div>
       <div class="mis-field-box">
         <label for="misGst">GST (%)</label>
@@ -7053,7 +7059,7 @@ function addMultiLineRow(key, preset, autoFocus = false) {
     <select class="line-item" onchange="onMultiLineItemChange(this, '${key}')">${opts}</select>
     <input type="number" class="line-qty" min="1" step="1" value="${preset ? (preset.qty || 1) : 1}" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
     <input type="number" class="line-rate" min="0" step="0.01" value="${rateVal}" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
-    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.01" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
     <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcMultiSummary('${key}')" onchange="recalcMultiSummary('${key}')" />
     <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeMultiLineRow(this, '${key}')">&times;</button>
@@ -7428,7 +7434,7 @@ function buildStandardItemTableRows(lines, isGst) {
     let dispName = wMonths > 0 ? `${ln.name} (Warranty: ${wMonths}M)` : ln.name;
     if (ln.desc) dispName += ` — ${ln.desc}`;
     return isGst
-      ? [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatPlainINR(rate), formatPlainINR(taxableUnit), `${formatPlainINR(taxAmt)} (${Number(ln.gstRate || 0)}%)`, formatPlainINR(finalRate), formatPlainINR(lineTot)]
+      ? [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatUnitRateINR(rate), formatUnitRateINR(taxableUnit), `${formatPlainINR(taxAmt)} (${Number(ln.gstRate || 0)}%)`, formatUnitRateINR(finalRate), formatPlainINR(lineTot)]
       : [String(idx + 1), dispName, ln.hsn || "-", String(qty), unit, formatPlainINR(rate), (ln.discPct || 0) + "%", formatPlainINR(lineTot)];
   });
   return { cols, rows, totalQty, totalGst };
@@ -7948,7 +7954,7 @@ function addSaleRow(preset, autoFocus = false) {
     <select class="line-item" onchange="onSaleLineItemChange(this)">${getBillableCatalogOptions()}</select>
     <input type="number" class="line-qty" min="1" step="1" value="${preset ? preset.qty : 1}" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
     <input type="number" class="line-rate" min="0" step="0.01" value="${preset ? preset.sellPrice : 0}" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
-    <input type="number" class="line-disc" min="0" max="100" step="0.1" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
+    <input type="number" class="line-disc" min="0" max="100" step="0.01" value="${preset ? (preset.discPct || 0) : 0}" placeholder="Disc%" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
     <input type="number" class="line-gst" min="0" max="28" step="0.1" value="${preset ? (preset.gstRate || 0) : 0}" placeholder="GST%" oninput="recalcSaleSummary()" onchange="recalcSaleSummary()" />
     <input type="text" class="line-subtotal" readonly value="₹0" style="background:var(--surface-alt);" />
     <button type="button" class="btn btn-danger btn-sm" onclick="removeSaleRow(this)">&times;</button>
@@ -12776,3 +12782,4 @@ initPinLock();
 </script>
 </body>
 </html>
+ 
