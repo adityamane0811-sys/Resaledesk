@@ -1,3 +1,4 @@
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5391,7 +5392,7 @@ function autoSyncZeroCostSaleInvoices() {
       if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
       if (Number(ln.buyPrice || 0) <= 0) {
         const it = findInventoryItem(ln.itemId, ln.name);
-        const latestBuy = (typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(ln.itemId, ln.name) : 0) || Number(it && it.buyPrice || 0);
+        const lastBuyObj = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(ln.itemId, ln.name) : null; const latestBuy = Number((lastBuyObj && lastBuyObj.rate) || (it && it.buyPrice) || 0);
         if (latestBuy > 0) {
           ln.buyPrice = Number(latestBuy.toFixed(2));
           const taxable = Number(ln.taxable ?? ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.rate || 0)));
@@ -8326,7 +8327,7 @@ function getEffectiveItemBuyCost(entry) {
   return Number(entry.buyPrice || 0);
 }
 function syncItemBuyPricesFromPurchases() {
-  if (!state || !Array.isArray(state.items) || !Array.isArray(state.purchases) || !state.purchases.length) return;
+  if (!state || !Array.isArray(state.items) || ((!state.purchases || !state.purchases.length) && (!state.purchaseOrders || !state.purchaseOrders.length))) return;
   state.items.forEach(it => {
     if (isZeroCostChargeItem(it)) { it.buyPrice = 0; return; }
     const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(it.id, it.name) : null;
@@ -9405,6 +9406,27 @@ function getLastBuyRateForItem(itemId, itemName) {
         }
       }
       return { rate: netRate, basicRate, discPct, supplier: p.supplier, date: p.date, docId: p.id };
+    }
+  }
+  const pos = Array.isArray(state.purchaseOrders) ? state.purchaseOrders : [];
+  for (let i = pos.length - 1; i >= 0; i--) {
+    const po = pos[i];
+    const lines = getDocLinesNormalized(po, "buyPrice");
+    const match = lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase());
+    if (match) {
+      const qty = Math.max(1, Number(match.qty || 1));
+      const basicRate = Number(match.rate || 0);
+      const discPct = Number(match.discPct || 0);
+      let netRate = basicRate;
+      const taxableLine = Number(match.total || 0) - Number(match.taxAmt || 0);
+      if (po.taxMode === "inclusive" && taxableLine > 0) {
+        netRate = Number((taxableLine / qty).toFixed(2));
+      } else if (discPct > 0) {
+        netRate = Number((basicRate * (1 - discPct / 100)).toFixed(2));
+      } else if (match.total > 0 && taxableLine > 0 && Math.abs((taxableLine / qty) - basicRate) > 0.01 && (taxableLine / qty) < basicRate) {
+        netRate = Number((taxableLine / qty).toFixed(2));
+      }
+      if (netRate > 0) return { rate: netRate, basicRate, discPct, supplier: po.supplier, date: po.date, docId: po.id, isPo: true };
     }
   }
   return null;
@@ -13074,3 +13096,4 @@ initPinLock();
 </script>
 </body>
 </html>
+ 
