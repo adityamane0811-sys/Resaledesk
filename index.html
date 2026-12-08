@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -413,7 +412,7 @@
 
   .invoice-line {
     display: grid;
-    grid-template-columns: auto 2fr 0.7fr 0.9fr 0.7fr 0.7fr 1fr auto;
+    grid-template-columns: auto minmax(220px, 4fr) 68px 92px 64px 64px 96px auto;
     gap: 6px 8px;
     align-items: center;
     margin-bottom: 10px;
@@ -668,110 +667,430 @@
   /* Vyapar-Style Mobile Billed Items & Full-Screen Add Items Sheet (Mobile <= 768px only) */
   .mobile-billed-items-wrap { display: none; }
   .mobile-item-sheet-backdrop {
-    position: fixed; inset: 0; background: #ffffff; z-index: 300;
+    position: fixed; inset: 0; background: var(--surface); color: var(--text); z-index: 300;
     display: none; flex-direction: column; overflow: hidden;
   }
   .mobile-item-sheet-backdrop.open { display: flex; }
   .mis-header {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    padding: 12px 14px; border-bottom: 1px solid #e2e8f0; background: #ffffff;
+    padding: 12px 14px; border-bottom: 1px solid var(--border); background: var(--surface);
   }
-  .mis-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .mis-body { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; -webkit-overflow-scrolling: touch; }
   .mis-field-box {
-    border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 8px 12px; background: #fff; position: relative;
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 12px; background: var(--surface); position: relative;
   }
-  .mis-field-box.active-blue { border-color: #1d4ed8; }
+  .mis-field-box.active-blue { border-color: var(--primary); }
   .mis-field-box label {
-    display: block; font-size: 11px; font-weight: 700; color: #64748b; margin-bottom: 2px;
+    display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 2px;
   }
-  .mis-field-box.active-blue label { color: #1d4ed8; }
+  .mis-field-box.active-blue label { color: var(--primary); }
   .mis-field-box input, .mis-field-box select, .mis-field-box textarea {
     width: 100%; border: none !important; outline: none !important; padding: 2px 0 !important;
-    font-size: 16px !important; background: transparent !important; box-shadow: none !important;
+    font-size: 16px !important; background: transparent !important; box-shadow: none !important; color: var(--text) !important;
   }
   .mis-row-3 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .mis-catalog-list {
-    border: 1px solid #e2e8f0; border-radius: 10px; background: #ffffff;
-    box-shadow: 0 8px 24px rgba(15,23,42,0.12); max-height: 52vh; overflow-y: auto; display: none;
+    border: 1px solid var(--border); border-radius: 10px; background: var(--surface);
+    box-shadow: 0 8px 24px rgba(15,23,42,0.16); max-height: 52vh; overflow-y: auto; display: none;
   }
   .mis-catalog-list.open { display: block; }
   .mis-cat-head {
     display: flex; justify-content: space-between; align-items: center; padding: 8px 12px;
-    background: #f8fafc; border-bottom: 1px solid #e2e8f0; font-size: 12px; font-weight: 700; color: #475569;
+    background: var(--surface-alt); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 700; color: var(--muted);
     position: sticky; top: 0; z-index: 2;
   }
   .mis-cat-item {
     display: flex; justify-content: space-between; align-items: center; padding: 10px 12px;
-    border-bottom: 1px solid #f1f5f9; cursor: pointer; gap: 8px;
+    border-bottom: 1px solid var(--border); cursor: pointer; gap: 8px;
   }
-  .mis-cat-item:active { background: #eff6ff; }
+  .mis-cat-item:active { background: var(--primary-soft); }
   .mis-footer {
-    display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid #e2e8f0; background: #fff;
+    display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--border); background: var(--surface);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .mis-btn-sec {
-    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: #ffffff; color: #1e293b; cursor: pointer;
+    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: var(--surface); color: var(--text); cursor: pointer;
   }
   .mis-btn-pri {
-    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: #ef4444; color: #ffffff; cursor: pointer;
+    padding: 14px; font-size: 15px; font-weight: 700; border: none; background: var(--primary); color: #ffffff; cursor: pointer;
   }
+
+  /* Mobile Bottom Nav & Collapsible Tools (Hidden on Desktop) */
+  .mobile-bottom-nav { display: none; }
+  .mobile-tools-drawer { display: none; }
+  .mobile-only-btn { display: none; }
+
   @media (max-width: 768px) {
     .mobile-billed-items-wrap { display: block; margin-top: 6px; }
-    #quoteLines, #soLines, #challanLines, #invoiceLines, #cnLines, #purchaseLines, #prLines, #poLines { display: none !important; }
+    #quoteLines, #soLines, #challanLines, #saleLines, #cnLines, #purchaseLines, #prLines, #poLines { display: none !important; }
     .desktop-add-row-btn { display: none !important; }
     .m-billed-head {
       display: flex; justify-content: space-between; align-items: center;
-      background: #93c5fd; color: #0f172a; padding: 8px 12px; border-radius: 8px 8px 0 0; font-weight: 700; font-size: 13px;
+      background: var(--primary-soft); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px 8px 0 0; font-weight: 700; font-size: 13px;
     }
     .m-item-card {
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; margin-top: 8px; cursor: pointer;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-top: 8px; cursor: pointer;
     }
-    .m-item-card:active { border-color: #1d4ed8; background: #eff6ff; }
-    .m-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-weight: 700; font-size: 13.5px; }
+    .m-item-card:active { border-color: var(--primary); background: var(--primary-soft); }
+    .m-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; font-weight: 700; font-size: 13.5px; color: var(--text); }
     .m-item-sr {
-      display: inline-block; background: #ffffff; border: 1px solid #cbd5e1; border-radius: 5px;
-      padding: 1px 6px; font-size: 11px; margin-right: 6px; color: #334155;
+      display: inline-block; background: var(--surface); border: 1px solid var(--border); border-radius: 5px;
+      padding: 1px 6px; font-size: 11px; margin-right: 6px; color: var(--muted);
     }
-    .m-item-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: #475569; }
-    .m-item-disc { color: #d97706; }
+    .m-item-row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; color: var(--muted); }
+    .m-item-disc { color: var(--warning); }
     .m-billed-totals {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 10px 4px; font-size: 12.5px; color: #475569;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; padding: 10px 4px; font-size: 12.5px; color: var(--muted);
     }
     .m-add-items-btn {
-      width: 100%; padding: 11px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #ffffff;
-      color: #1d4ed8; font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+      width: 100%; padding: 12px; border-radius: 10px; border: 1.5px dashed var(--primary); background: var(--primary-soft);
+      color: var(--primary); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
       margin-top: 6px;
     }
   }
+
   /* Mobile-Only Responsive Enhancements (<= 768px; Desktop untouched) */
   @media (max-width: 768px) {
-    html, body { overflow-x: hidden; max-width: 100vw; }
-    .topbar { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
-    .topbar-actions { width: 100%; flex-wrap: wrap; gap: 6px; }
-    #sapDocJumpInput { width: 100% !important; min-width: 0 !important; flex: 1 1 150px; }
-    .main-content, .container { padding: 10px !important; }
-    .card { padding: 12px !important; border-radius: 10px; }
-    .page-header { flex-direction: column; align-items: flex-start !important; gap: 8px; }
+    html, body { overflow-x: hidden; max-width: 100vw; touch-action: manipulation; }
+    .topbar { padding: 8px 10px; gap: 6px; flex-wrap: nowrap; }
+    .topbar-left { flex: 1 1 auto; min-width: 0; gap: 8px; }
+    .brand-title { font-size: 15px; }
+    .brand-sub { font-size: 11px; }
+    .menu-btn { height: 36px; padding: 0 10px; }
+    .topbar-actions { width: auto; flex-shrink: 0; flex-wrap: nowrap; gap: 5px; justify-content: flex-end; }
+    .topbar-actions .mobile-hide-top { display: none !important; }
+    .mobile-only-btn { display: inline-flex; }
+    #quickSaleBtn { padding: 6px 10px; font-size: 12.5px; }
+    #syncStatusPill { font-size: 10.5px; padding: 3px 7px; max-width: 82px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .mobile-tools-drawer {
+      display: none; position: sticky; top: 53px; z-index: 29;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 10px; box-shadow: var(--shadow);
+      flex-direction: column; gap: 8px;
+    }
+    .mobile-tools-drawer.open { display: flex; }
+    .mobile-tools-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px;
+    }
+    .mobile-tools-search { display: flex; gap: 6px; align-items: center; }
+    .mobile-tools-search input { flex: 1; min-width: 0; padding: 8px 10px; font-size: 14px !important; }
+
+    .main-content, .container { padding: 10px 10px 88px !important; }
+    .card { padding: 12px !important; border-radius: 12px; margin-bottom: 12px; }
+    .page-header { flex-direction: column; align-items: flex-start !important; gap: 8px; margin-bottom: 12px; }
+    .page-title { font-size: 18px; }
     .page-header > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
     .section-head { flex-direction: column; align-items: flex-start !important; gap: 8px; }
     .section-head > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
-    .subtabs, .pill-bar { flex-wrap: wrap; gap: 6px; }
-    .subtab-btn, .pill-btn { padding: 7px 10px; font-size: 12.5px; }
-    .btn { min-height: 36px; padding: 7px 11px; }
-    .btn-sm { min-height: 32px; padding: 5px 9px; font-size: 12px; }
+    .section-head input[type="search"], .section-head select { flex: 1 1 140px; max-width: none !important; }
+
+    /* Horizontal swipeable subtabs & pill bars */
+    .subtabs, .pill-bar {
+      flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; padding-bottom: 4px; gap: 6px; max-width: 100%;
+    }
+    .subtabs::-webkit-scrollbar, .pill-bar::-webkit-scrollbar { display: none; }
+    .subtab-btn, .pill-btn { flex: 0 0 auto; white-space: nowrap; padding: 8px 12px; font-size: 12.5px; }
+
+    .btn { min-height: 38px; padding: 7px 11px; touch-action: manipulation; }
+    .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 12px; }
     .table-wrap, .auto-top-scroll, #expensesTopScroll { -webkit-overflow-scrolling: touch; }
-    .card .table-wrap { max-height: 62vh; }
-    .modal-backdrop { padding: 8px !important; align-items: flex-end; }
-    .modal { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; padding: 12px !important; border-radius: 12px; }
-    .kpi-grid, .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    .card .table-wrap { max-height: 58vh; }
+    th, td { padding: 8px 8px; font-size: 12.5px; }
+
+    .stats-grid, .kpi-grid, .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; margin-bottom: 12px; }
+    .stat-card { padding: 10px 12px; }
+    .stat-label { font-size: 10.5px; }
+    .stat-value { font-size: 17px; }
+    .stat-note { font-size: 11px; }
+    .grid-2 { grid-template-columns: 1fr !important; gap: 12px; }
+
+    /* Compact 2-col Nav Hub on Mobile */
+    .nav-hub-backdrop { padding: 8px; align-items: flex-end; }
+    .nav-hub { border-radius: 16px 16px 12px 12px; max-height: 88vh; display: flex; flex-direction: column; }
+    .nav-hub-header { padding: 12px 14px; }
+    .nav-hub-body { padding: 12px; max-height: none; flex: 1; }
+    .nav-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px; }
+    .menu-card { padding: 10px; gap: 6px; border-radius: 10px; }
+    .menu-card-icon { width: 32px; height: 32px; border-radius: 8px; }
+    .menu-card-title { font-size: 13px; }
+    .menu-card-desc { font-size: 11px; line-height: 1.3; }
+
+    /* Bottom-Sheet Modals */
+    .modal-backdrop { padding: 0 !important; align-items: flex-end; }
+    .modal {
+      width: 100% !important; max-width: 100% !important; max-height: 92vh !important;
+      padding: 12px 12px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
+      border-radius: 16px 16px 0 0; overscroll-behavior: contain;
+    }
+    .modal > div:first-child {
+      position: sticky; top: -12px; background: var(--surface); z-index: 10;
+      padding: 10px 0 8px; margin-top: -10px; border-bottom: 1px solid var(--border);
+    }
+
+    /* Fixed Mobile Bottom Navigation */
+    .mobile-bottom-nav {
+      display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+      background: var(--surface); border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.08);
+      padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+      justify-content: space-around; align-items: center;
+    }
+    .mbn-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      background: transparent; border: none; color: var(--muted); font-size: 11px; font-weight: 600;
+      padding: 4px 2px; cursor: pointer; font-family: inherit; border-radius: 8px; touch-action: manipulation;
+    }
+    .mbn-btn svg { width: 20px; height: 20px; }
+    .mbn-btn.active { color: var(--primary); font-weight: 700; }
+    .mbn-btn:active { background: var(--primary-soft); }
   }
-  @media (max-width: 600px) {
+  @media (max-width: 680px) {
     .form-grid { grid-template-columns: 1fr !important; gap: 10px; }
+    .form-grid > * { grid-column: 1 / -1 !important; }
+    .split-addr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split-addr-grid > input:first-child { grid-column: 1 / -1; }
     input:not([type="checkbox"]):not([type="radio"]), select, textarea { font-size: 16px !important; }
     .doc-no-wrap { flex-wrap: wrap; }
     .doc-no-wrap select.doc-mode-sel { width: 92px; }
     .doc-no-wrap input.doc-prefix-inp { min-width: 85px; flex: 1 1 85px; }
     .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 120px; flex: 1.5 1 120px; }
-    .kpi-grid, .dash-kpi-grid { grid-template-columns: 1fr !important; }
+  }
+
+  /* Vyapar-Style Mobile Cards, Segmented Switcher, Progressive Forms & Quick Actions */
+  .m-quick-actions, .m-seg-bar, .m-card-list, .m-more-btn, .m-fab { display: none; }
+
+  @media (max-width: 768px) {
+    /* Vyapar Quick Actions on Dashboard */
+    .m-quick-actions {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+      margin-bottom: 12px;
+    }
+    .m-qa-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 4px; font-size: 11.5px; font-weight: 700; color: var(--text);
+      box-shadow: var(--shadow); cursor: pointer; font-family: inherit;
+    }
+    .m-qa-btn:active { transform: scale(0.97); background: var(--primary-soft); border-color: var(--primary); }
+    .m-qa-icon {
+      width: 34px; height: 34px; border-radius: 10px; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800;
+    }
+
+    /* Hide bulky dashboard header export buttons on mobile (available in Tools/Reports) */
+    #view-dashboard .page-header > div:last-child { display: none; }
+
+    /* Segmented Entry vs List Switcher */
+    .m-seg-bar {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 10px;
+      padding: 4px; margin-bottom: 12px;
+    }
+    .m-seg-btn {
+      border: none; background: transparent; color: var(--muted); font-weight: 700; font-size: 13px;
+      padding: 8px 10px; border-radius: 8px; cursor: pointer; font-family: inherit;
+    }
+    .m-seg-btn.active { background: var(--primary); color: #ffffff; box-shadow: 0 2px 6px rgba(29, 78, 216, 0.25); }
+
+    .m-panel-hidden { display: none !important; }
+
+    /* Progressive Disclosure for Forms */
+    .m-adv-hidden { display: none !important; }
+    .m-more-btn {
+      display: flex; width: 100%; align-items: center; justify-content: center; gap: 6px;
+      background: var(--surface-alt); border: 1px dashed var(--border); border-radius: 8px;
+      color: var(--primary); font-size: 12.5px; font-weight: 700; padding: 9px 12px;
+      cursor: pointer; margin: 4px 0; grid-column: 1 / -1 !important;
+    }
+
+    /* Vyapar-Style Transaction Cards */
+    .has-m-cards .table-wrap,
+    .has-m-cards .auto-top-scroll,
+    .has-m-cards #expensesTopScroll { display: none !important; }
+    .m-card-list { display: flex; flex-direction: column; gap: 8px; }
+    .m-tx-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+    .m-tx-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .m-tx-title { font-size: 14.5px; font-weight: 700; color: var(--text); line-height: 1.3; }
+    .m-tx-amt { font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; text-align: right; }
+    .m-tx-sub {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin-top: 4px; font-size: 12px; color: var(--muted);
+    }
+    .m-tx-meta { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 12px; }
+    .m-tx-actions {
+      display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border);
+    }
+    .m-tx-actions .btn-sm { flex: 1 1 auto; justify-content: center; }
+    .m-tx-more-box {
+      display: none; width: 100%; flex-wrap: wrap; gap: 6px; margin-top: 6px;
+      padding-top: 6px; border-top: 1px dashed var(--border);
+    }
+    .m-tx-more-box.open { display: flex; }
+
+    /* Floating + Add Button when viewing Lists */
+    .m-fab {
+      display: inline-flex; position: fixed; right: 16px; bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      z-index: 45; background: var(--primary); color: #ffffff; border: none; border-radius: 999px;
+      padding: 12px 18px; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgba(29, 78, 216, 0.35);
+      align-items: center; gap: 6px; cursor: pointer;
+    }
+    .m-fab.hidden { display: none; }
+  }
+
+  /* Vyapar Mobile Home (<= 768px Only; Desktop Untouched) */
+  .vyapar-mobile-home { display: none; }
+
+  @media (max-width: 768px) {
+    /* Hide all desktop dashboard clutter on mobile; show pure Vyapar Home */
+    #view-dashboard > .page-header,
+    #view-dashboard > .card,
+    #view-dashboard > .m-quick-actions,
+    #view-dashboard > #dashboardStats,
+    #view-dashboard > .grid-2 { display: none !important; }
+
+    .vyapar-mobile-home { display: flex; flex-direction: column; gap: 12px; }
+
+    /* Top 2 Hero Get/Give Cards */
+    .vh-hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .vh-hero-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px 14px; box-shadow: var(--shadow); cursor: pointer; text-align: left;
+      display: flex; flex-direction: column; gap: 4px; font-family: inherit;
+    }
+    .vh-hero-card:active { transform: scale(0.98); }
+    .vh-hero-lbl { font-size: 11.5px; font-weight: 700; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+    .vh-hero-val { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .vh-hero-sub { font-size: 11px; color: var(--muted); }
+
+    /* 2 Compact Secondary Strip Cards */
+    .vh-strip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .vh-strip-card {
+      background: var(--surface-alt); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 12px; display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-family: inherit; text-align: left;
+    }
+    .vh-strip-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .vh-strip-val { font-size: 14.5px; font-weight: 800; color: var(--text); margin-top: 2px; }
+
+    /* Vyapar Quick Links (Below Summary Cards) */
+    .vh-section-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 12px; box-shadow: var(--shadow);
+    }
+    .vh-section-title {
+      font-size: 12.5px; font-weight: 800; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 0.04em; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .vh-ql-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .vh-ql-btn {
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      background: transparent; border: none; padding: 6px 2px; cursor: pointer;
+      font-family: inherit; color: var(--text); font-size: 11.5px; font-weight: 700;
+    }
+    .vh-ql-btn:active { opacity: 0.7; }
+    .vh-ql-ico {
+      width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+      font-size: 16px; font-weight: 800;
+    }
+
+    /* Vyapar Recent Transactions Feed */
+    .vh-tx-list { display: flex; flex-direction: column; }
+    .vh-tx-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 2px; border-bottom: 1px solid var(--border); cursor: pointer;
+    }
+    .vh-tx-row:last-child { border-bottom: none; padding-bottom: 2px; }
+    .vh-tx-row:active { background: var(--surface-alt); }
+    .vh-tx-left { min-width: 0; }
+    .vh-tx-name { font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .vh-tx-meta { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .vh-tx-right { text-align: right; flex-shrink: 0; }
+    .vh-tx-amt { font-size: 14px; font-weight: 800; color: var(--text); }
+    .vh-tx-status { font-size: 11px; font-weight: 700; margin-top: 2px; }
+
+    /* Ultra-Clean Sale & Purchase Billing Form on Mobile */
+    #saletab-invoice .card:first-of-type > div:first-of-type,
+    #purchasetab-bills .card:first-of-type form > div:first-of-type {
+      /* Link PO/SO banner tucked into More Options */
+    }
+    .vh-sticky-save {
+      position: sticky; bottom: calc(64px + env(safe-area-inset-bottom, 0px)); z-index: 20;
+      background: var(--surface); border-top: 1px solid var(--border);
+      padding: 10px 0 4px; margin-top: 10px;
+    }
+
+    /* Hide desktop-only export clutter in mobile page headers */
+    .view:not(#view-reports) .page-header > div:last-child { display: none; }
+    .mbn-badge {
+      position: absolute; top: 2px; right: 14%; background: var(--danger); color: #fff;
+      font-size: 9.5px; font-weight: 800; padding: 1px 5px; border-radius: 999px; display: none;
+    }
+    .mbn-btn { position: relative; }
+  }
+
+  @media (max-width: 768px) {
+    /* Make Mobile Add Items Sheet Item Name prominent and Qty/Numbers compact */
+    .mis-body { gap: 8px; padding: 10px 12px; }
+    .mis-field-box { padding: 6px 10px; border-radius: 8px; }
+    .mis-field-box.active-blue { padding: 10px 12px; border-width: 2px; }
+    .mis-field-box.active-blue input { font-size: 16px !important; font-weight: 700; }
+    .mis-row-3 { gap: 8px; }
+    .mis-row-3 .mis-field-box { padding: 5px 8px; }
+    .mis-row-3 .mis-field-box label { font-size: 10px; margin-bottom: 1px; }
+    .mis-row-3 .mis-field-box input { font-size: 14px !important; }
+
+    /* Even simpler, cleaner Mobile Dashboard */
+    .vyapar-mobile-home { gap: 10px; }
+    .vh-hero-card { padding: 11px 12px; border-radius: 12px; }
+    .vh-hero-val { font-size: 18px; }
+    .vh-ql-strip {
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px;
+    }
+    .vh-ql-ico { width: 34px; height: 34px; border-radius: 10px; font-size: 14px; }
+    .vh-ql-btn { font-size: 11px; gap: 4px; padding: 2px; }
+
+    /* Hide redundant card-title when m-seg-bar is present on mobile */
+    .m-seg-bar + .card > .card-title:first-child { display: none; }
+    .backup-banner { padding: 8px 10px; font-size: 12px; margin-bottom: 10px; }
+
+    /* Compact SKU / Category filter row on Sale & Purchase */
+    #saletab-invoice label[for="itemPickerCategoryToggle"],
+    #saletab-invoice #saleQuickSku,
+    #purchasetab-bills #purchaseQuickSku { font-size: 13px !important; padding: 6px 8px !important; }
+  }
+
+  @media (max-width: 768px) {
+    /* Hide desktop Bill Items label/SKU filter clutter above mobile-billed-items-wrap */
+    #saletab-invoice label[for="itemPickerCategoryToggle"],
+    #itemPickerFilterToggle, #itemPickerCategorySelect { display: none !important; }
+    #saleQuickSku, #purchaseQuickSku { width: 100% !important; max-width: none !important; margin-top: 4px; }
+    /* Compact summary box on mobile */
+    .summary-box { padding: 8px 10px; margin-top: 8px; }
+    .summary-row { font-size: 12.5px; padding: 2px 0; }
+    .summary-total { font-size: 14.5px; padding-top: 6px; margin-top: 4px; }
+  }
+
+  @media (max-width: 768px) {
+    .vh-filter-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .vh-filter-top { display: flex; align-items: center; gap: 8px; }
+    .vh-filter-top select {
+      flex: 1; min-height: 36px; padding: 6px 10px; font-size: 13.5px !important; font-weight: 700; border-radius: 8px;
+    }
+    .vh-filter-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .vh-filter-dates label { display: block; font-size: 10.5px; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+    .vh-filter-dates input[type="date"] { padding: 6px 8px; font-size: 13px !important; min-height: 34px; }
+    #view-dashboard.m-graphs-open > #dashboardGraphCard { display: block !important; margin-top: 2px; }
   }
 
 </style>
@@ -822,15 +1141,34 @@
     </div>
     <div class="topbar-actions">
       <button type="button" class="role-pill" id="syncStatusPill" style="border:none;cursor:pointer;" onclick="openCloudSyncSettings()" title="2-Device Firebase Sync">Sync: Off</button>
-      <span class="role-pill" id="sessionRoleBadge">Owner Mode</span>
-      <input type="search" id="sapGlobalDocSearch" placeholder="Find Doc # (SO/PO/BILL)..." style="max-width:170px;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);}" title="SAP-style T-Code / Document # Quick Jump (press Enter)" /><button type="button" class="btn btn-secondary btn-sm" id="dataAuditBtn" onclick="openEntryErrorsAuditModal()" title="Check entry errors affecting reports">Entry Errors <span id="dataAuditBadge" class="badge badge-out" style="display:none;margin-left:3px;">0</span></button><button class="btn btn-secondary btn-sm" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
-      <button class="btn btn-secondary btn-sm" id="exportFormatToggleBtn" onclick="toggleExportFormatMode()" title="Switch PDF/Print/CSV Format between Horizontal and Vertical">Format: Horizontal</button>
-      <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
-      <button class="btn btn-secondary btn-sm" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
-      <button class="btn btn-secondary btn-sm" id="lockNowBtn" title="Lock app">Lock</button>
-      <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
+      <span class="role-pill mobile-hide-top" id="sessionRoleBadge">Owner Mode</span>
+      <input type="search" class="mobile-hide-top" id="sapGlobalDocSearch" placeholder="Find Doc # (SO/PO/BILL)..." style="max-width:170px;padding:4px 8px;font-size:11.5px;" onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);}" title="SAP-style T-Code / Document # Quick Jump (press Enter)" />
+      <button type="button" class="btn btn-secondary btn-sm mobile-hide-top" id="dataAuditBtn" onclick="openEntryErrorsAuditModal()" title="Check entry errors affecting reports">Entry Errors <span id="dataAuditBadge" class="badge badge-out" style="display:none;margin-left:3px;">0</span></button>
+      <button class="btn btn-secondary btn-sm mobile-hide-top" id="aiCopilotBtn" onclick="switchView('ai')">AI Copilot</button>
+      <button class="btn btn-secondary btn-sm mobile-hide-top" id="exportFormatToggleBtn" onclick="toggleExportFormatMode()" title="Switch PDF/Print/CSV Format between Horizontal and Vertical">Format: Horizontal</button>
+      <button class="btn btn-secondary btn-sm mobile-hide-top" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
+      <button class="btn btn-secondary btn-sm mobile-hide-top" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
+      <button class="btn btn-secondary btn-sm mobile-hide-top" id="lockNowBtn" title="Lock app">Lock</button>
+      <button type="button" class="btn btn-secondary btn-sm mobile-only-btn" id="mobileToolsToggleBtn" onclick="toggleMobileToolsDrawer()" aria-label="More tools">Tools <span id="mobileAuditDot" class="badge badge-out" style="display:none;">0</span></button>
+      <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale</button>
     </div>
   </header>
+  <div class="mobile-tools-drawer" id="mobileToolsDrawer">
+    <div class="mobile-tools-search">
+      <input type="search" id="mobileDocJumpInput" placeholder="Find Doc # (SO/PO/BILL)..." onkeydown="if(event.key==='Enter'){event.preventDefault();jumpToSapDocument(this.value);toggleMobileToolsDrawer(false);}" />
+      <button type="button" class="btn btn-primary btn-sm" onclick="jumpToSapDocument(document.getElementById('mobileDocJumpInput').value);toggleMobileToolsDrawer(false);">Go</button>
+    </div>
+    <div class="mobile-tools-grid">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="openEntryErrorsAuditModal();toggleMobileToolsDrawer(false);">Entry Errors <span id="mobileDataAuditBadge" class="badge badge-out" style="display:none;margin-left:3px;">0</span></button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('ai');toggleMobileToolsDrawer(false);">AI Copilot</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('reports');toggleMobileToolsDrawer(false);">Reports</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('parties');toggleMobileToolsDrawer(false);">Parties Ledger</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('company');toggleMobileToolsDrawer(false);">Companies &amp; Sync</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="toggleTheme()">Theme</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="mobileFormatToggleBtn" onclick="toggleExportFormatMode()">Format: Horizontal</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('lockNowBtn').click();toggleMobileToolsDrawer(false);">Lock App</button>
+    </div>
+  </div>
 
   <!-- Card-Based Multi-Level Navigation Hub -->
   <div class="nav-hub-backdrop" id="navHubBackdrop" role="dialog" aria-modal="true" aria-label="ResaleDesk Navigation Menu">
@@ -897,6 +1235,7 @@
               <option value="this_week">This Week</option>
               <option value="this_month">This Month</option>
               <option value="this_quarter">This Quarter</option>
+              <option value="half_year">Half-Yearly (6 Months)</option>
               <option value="fy">This Financial Year</option>
               <option value="custom">Custom Range</option>
             </select>
@@ -909,6 +1248,7 @@
         </div>
       </div>
 
+      <div id="vyaparMobileHome" class="vyapar-mobile-home"></div>
       <div id="dashboardStats"></div>
 
       <div class="card" id="dashboardGraphCard">
@@ -2803,6 +3143,30 @@
       </div>
     </section>
   </main>
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
+    <button type="button" class="mbn-btn active" data-mbn="dashboard" onclick="switchView('dashboard')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mbn="parties" onclick="switchView('parties')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      <span>Parties</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mbn="items" onclick="switchView('items')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+      <span class="mbn-badge" id="mbnLowStockBadge">0</span>
+      <span>Items</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mbn="reports" onclick="switchView('reports')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      <span>Reports</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mbn="menu" onclick="openDrawer()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      <span>Menu</span>
+    </button>
+  </nav>
+  <button type="button" class="m-fab hidden" id="mobileFabBtn" onclick="onMobileFabClick()">+ New</button>
 </div>
 
 <!-- Modal -->
@@ -2819,6 +3183,84 @@
 <div id="chartTooltip" class="chart-tooltip"></div>
 <div id="printArea" style="display:none;"></div>
 <div class="toast" id="toast"></div>
+
+<!-- Full-Screen Mobile Add/Edit Item Sheet (Mobile <= 768px) -->
+<div class="mobile-item-sheet-backdrop" id="mobileItemSheetBackdrop" role="dialog" aria-modal="true">
+  <div class="mis-header">
+    <div style="display:flex;align-items:center;gap:10px;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeMobileItemSheet()" style="min-height:34px;padding:4px 10px;">&#8592;</button>
+      <strong id="misTitle" style="font-size:16px;">Add Items</strong>
+    </div>
+    <button type="button" id="misDeleteBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="deleteMobileItemFromSheet()">Delete</button>
+  </div>
+  <div class="mis-body">
+    <div class="mis-field-box active-blue">
+      <label for="misItemSearch">Item Name / SKU / Category</label>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="text" id="misItemSearch" placeholder="Type name, SKU, or category..." autocomplete="off" onfocus="openMisCatalogList()" oninput="document.getElementById('misSelectedKey').value='';openMisCatalogList();" style="flex:1;" />
+        <button type="button" onclick="document.getElementById('misItemSearch').value='';document.getElementById('misSelectedKey').value='';openMisCatalogList();document.getElementById('misItemSearch').focus();" style="border:none;background:var(--surface-alt);color:var(--muted);border-radius:6px;padding:4px 8px;font-size:13px;font-weight:700;cursor:pointer;" title="Clear search">&times;</button>
+      </div>
+      <input type="hidden" id="misSelectedKey" />
+    </div>
+    <div class="mis-catalog-list" id="misCatalogList">
+      <div class="mis-cat-head">
+        <span>Showing Saved Items</span>
+        <button type="button" style="border:none;background:none;color:#1d4ed8;font-weight:700;font-size:12px;cursor:pointer;" onclick="closeMobileItemSheet();switchView('items');">+ Add New Item</button>
+      </div>
+      <div id="misCatalogItemsBody"></div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misQty">Quantity</label>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" onclick="stepMisQty(-1)" style="border:1px solid var(--border);background:var(--surface-alt);color:var(--text);border-radius:6px;width:28px;height:28px;font-weight:800;cursor:pointer;">&minus;</button>
+          <input type="number" id="misQty" min="1" step="1" value="1" oninput="updateMisLinePreview()" style="text-align:center;flex:1;min-width:0;" />
+          <button type="button" onclick="stepMisQty(1)" style="border:1px solid var(--border);background:var(--surface-alt);color:var(--text);border-radius:6px;width:28px;height:28px;font-weight:800;cursor:pointer;">+</button>
+        </div>
+      </div>
+      <div class="mis-field-box">
+        <label for="misUnit">Unit</label>
+        <input type="text" id="misUnit" readonly value="PCS" />
+      </div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misRate">Rate (Price/Unit)</label>
+        <input type="number" id="misRate" min="0" step="0.01" value="0" oninput="updateMisLinePreview()" />
+      </div>
+      <div class="mis-field-box">
+        <label for="misTaxModeSelect">Tax Mode</label>
+        <select id="misTaxModeSelect" onchange="onMisTaxModeChange(this.value)">
+          <option value="none">No GST</option>
+          <option value="add">Without Tax (+GST)</option>
+          <option value="inclusive">With Tax (Incl.)</option>
+        </select>
+      </div>
+    </div>
+    <div class="mis-row-3">
+      <div class="mis-field-box">
+        <label for="misDisc">Discount (%)</label>
+        <input type="number" id="misDisc" min="0" max="100" step="0.01" value="0" oninput="updateMisLinePreview()" />
+      </div>
+      <div class="mis-field-box">
+        <label for="misGst">GST (%)</label>
+        <input type="number" id="misGst" min="0" max="28" step="0.1" value="0" oninput="updateMisLinePreview()" />
+      </div>
+    </div>
+    <div class="mis-field-box">
+      <label for="misDesc">Description</label>
+      <textarea id="misDesc" rows="2" placeholder="Item description / specs (optional)"></textarea>
+    </div>
+  </div>
+  <div id="misLinePreviewBar" style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;background:var(--surface-alt);border-top:1px solid var(--border);font-size:13px;">
+    <span style="color:var(--muted);">Item Total (incl. Disc &amp; Tax)</span>
+    <strong id="misLinePreviewAmt" style="font-size:15px;color:var(--primary);">&#8377;0.00</strong>
+  </div>
+  <div class="mis-footer">
+    <button type="button" class="mis-btn-sec" onclick="saveMobileItemSheet(true)">Save &amp; New</button>
+    <button type="button" class="mis-btn-pri" onclick="saveMobileItemSheet(false)">Save</button>
+  </div>
+</div>
 
 <script>
 const STORAGE_PREFIX = "resaledesk_v5_comp_";
@@ -3289,7 +3731,7 @@ function enhancePartyInputWithSearch(inp) {
 }
 
 function initAllSearchableControls() {
-  const skipSelectIds = new Set(["payOutBillSelect", "itemDetailStockFilter", "pmOpeningType", "saleLinkPoSelect", "saleLinkSoSelect", "dashPeriod", "dashGraphType", "salePriceTier", "saleTaxMode", "quoteTaxMode", "soTaxMode", "challanTaxMode", "cnTaxMode", "purchaseTaxMode", "prTaxMode", "poTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
+  const skipSelectIds = new Set(["payOutBillSelect", "itemDetailStockFilter", "pmOpeningType", "saleLinkPoSelect", "saleLinkSoSelect", "dashPeriod", "dashGraphType", "salePriceTier", "challanTaxMode", "cnTaxMode", "prTaxMode", "rptPeriod", "saleInvoiceFilter", "purchaseBillFilter", "prodFilterStock", "geminiModelSelect", "aiWaLang", "aiWaGoal"]);
   document.querySelectorAll("#appShell select").forEach(sel => {
     if (sel.classList.contains("doc-mode-sel") || skipSelectIds.has(sel.id)) return;
     if (!sel._ssEnhanced) enhanceSelectWithSearch(sel);
@@ -4815,68 +5257,6 @@ async function downloadErpA4Pdf() {
 function buildStandalonePrintPage(erpHtml) {
   const styles = document.querySelector("style") ? document.querySelector("style").innerHTML : "";
   return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8" /><title>${escapeHtml(getErpPdfBaseFilename())}</title><style>${styles} body{background:#fff;padding:12px;} @media print{body{padding:0;}}</style></head><body>${erpHtml}<script>window.onload=function(){setTimeout(function(){window.print();},150);};<\/script>
-<!-- Full-Screen Mobile Add/Edit Item Sheet (Mobile <= 768px) -->
-<div class="mobile-item-sheet-backdrop" id="mobileItemSheetBackdrop" role="dialog" aria-modal="true">
-  <div class="mis-header">
-    <div style="display:flex;align-items:center;gap:10px;">
-      <button type="button" class="btn btn-secondary btn-sm" onclick="closeMobileItemSheet()" style="min-height:34px;padding:4px 10px;">&#8592;</button>
-      <strong id="misTitle" style="font-size:16px;">Add Items</strong>
-    </div>
-    <button type="button" id="misDeleteBtn" class="btn btn-danger btn-sm" style="display:none;" onclick="deleteMobileItemFromSheet()">Delete</button>
-  </div>
-  <div class="mis-body">
-    <div class="mis-field-box active-blue">
-      <label for="misItemSearch">Item Name</label>
-      <input type="text" id="misItemSearch" placeholder="Search item name..." autocomplete="off" onfocus="openMisCatalogList()" oninput="renderMisCatalogList()" />
-      <input type="hidden" id="misSelectedKey" />
-    </div>
-    <div class="mis-catalog-list" id="misCatalogList">
-      <div class="mis-cat-head">
-        <span>Showing Saved Items</span>
-        <button type="button" style="border:none;background:none;color:#1d4ed8;font-weight:700;font-size:12px;cursor:pointer;" onclick="closeMobileItemSheet();switchView('items');">+ Add New Item</button>
-      </div>
-      <div id="misCatalogItemsBody"></div>
-    </div>
-    <div class="mis-row-3">
-      <div class="mis-field-box">
-        <label for="misQty">Quantity</label>
-        <input type="number" id="misQty" min="1" step="1" value="1" />
-      </div>
-      <div class="mis-field-box">
-        <label for="misUnit">Unit</label>
-        <input type="text" id="misUnit" readonly value="PCS" />
-      </div>
-    </div>
-    <div class="mis-row-3">
-      <div class="mis-field-box">
-        <label for="misRate">Rate (Price/Unit)</label>
-        <input type="number" id="misRate" min="0" step="0.01" value="0" />
-      </div>
-      <div class="mis-field-box">
-        <label for="misTaxModeLabel">Tax Mode</label>
-        <input type="text" id="misTaxModeLabel" readonly value="Without Tax" />
-      </div>
-    </div>
-    <div class="mis-row-3">
-      <div class="mis-field-box">
-        <label for="misDisc">Discount (%)</label>
-        <input type="number" id="misDisc" min="0" max="100" step="0.01" value="0" />
-      </div>
-      <div class="mis-field-box">
-        <label for="misGst">GST (%)</label>
-        <input type="number" id="misGst" min="0" max="28" step="0.1" value="0" />
-      </div>
-    </div>
-    <div class="mis-field-box">
-      <label for="misDesc">Description</label>
-      <textarea id="misDesc" rows="2" placeholder="Item description / specs (optional)"></textarea>
-    </div>
-  </div>
-  <div class="mis-footer">
-    <button type="button" class="mis-btn-sec" onclick="saveMobileItemSheet(true)">Save &amp; New</button>
-    <button type="button" class="mis-btn-pri" onclick="saveMobileItemSheet(false)">Save</button>
-  </div>
-</div>
 </body></html>`;
 }
 
@@ -5239,10 +5619,12 @@ function switchView(viewName, skipHistory = false) {
     viewNavHistory.push(currentActiveView);
     if (viewNavHistory.length > 25) viewNavHistory.shift();
   }
+  if (typeof toggleMobileToolsDrawer === "function") toggleMobileToolsDrawer(false);
   currentActiveView = viewName;
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + viewName);
   if (el) el.classList.add("active");
+  document.querySelectorAll(".mbn-btn").forEach(b => b.classList.toggle("active", b.dataset.mbn === viewName));
   renderAll();
   enhanceAllWideTableScrolls();
   if (viewName === "reports" && !entryAuditDismissedSession && collectEntryErrorIssues().length > 0) { setTimeout(() => openEntryErrorsAuditModal(true), 120); }
@@ -5373,12 +5755,21 @@ function collectEntryErrorIssues() {
   return issues;
 }
 
+function toggleMobileToolsDrawer(forceState) {
+  const d = document.getElementById("mobileToolsDrawer");
+  if (!d) return;
+  if (typeof forceState === "boolean") d.classList.toggle("open", forceState);
+  else d.classList.toggle("open");
+}
+
 function updateDataAuditBadge() {
-  const badge = document.getElementById("dataAuditBadge");
-  if (!badge) return;
   const count = collectEntryErrorIssues().length;
-  badge.textContent = String(count);
-  badge.style.display = count > 0 ? "inline-block" : "none";
+  ["dataAuditBadge", "mobileDataAuditBadge", "mobileAuditDot"].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.textContent = String(count);
+    b.style.display = count > 0 ? "inline-block" : "none";
+  });
 }
 
 function autoSyncZeroCostSaleInvoices() {
@@ -5692,23 +6083,33 @@ function injectWindowNavControls() {
 function switchSaleSubtab(tab) {
   document.querySelectorAll(".subtab-btn[data-saletab]").forEach(b => b.classList.toggle("active", b.dataset.saletab === tab));
   document.querySelectorAll("#view-sale .subpanel").forEach(p => p.classList.toggle("active", p.id === "saletab-" + tab));
+  if (typeof updateMobileFab === 'function') updateMobileFab();
+  document.querySelectorAll('.subtab-btn.active').forEach(b => b.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 function openSaleSubtab(tab) { switchView("sale"); switchSaleSubtab(tab); }
 function switchItemSubtab(tab) {
   document.querySelectorAll(".subtab-btn[data-itemtab]").forEach(b => b.classList.toggle("active", b.dataset.itemtab === tab));
   document.querySelectorAll("#view-items .subpanel").forEach(p => p.classList.toggle("active", p.id === "itemtab-" + tab));
+  if (typeof updateMobileFab === 'function') updateMobileFab();
+  document.querySelectorAll('.subtab-btn.active').forEach(b => b.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 function switchPurchaseSubtab(tab) {
   document.querySelectorAll(".subtab-btn[data-purchasetab]").forEach(b => b.classList.toggle("active", b.dataset.purchasetab === tab));
   document.querySelectorAll("#view-purchase .subpanel").forEach(p => p.classList.toggle("active", p.id === "purchasetab-" + tab));
+  if (typeof updateMobileFab === 'function') updateMobileFab();
+  document.querySelectorAll('.subtab-btn.active').forEach(b => b.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 function switchExpenseSubtab(tab) {
   document.querySelectorAll(".subtab-btn[data-exptab]").forEach(b => b.classList.toggle("active", b.dataset.exptab === tab));
   document.querySelectorAll("#view-expense .subpanel").forEach(p => p.classList.toggle("active", p.id === "exptab-" + tab));
+  if (typeof updateMobileFab === 'function') updateMobileFab();
+  document.querySelectorAll('.subtab-btn.active').forEach(b => b.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 function switchCashBankSubtab(tab) {
   document.querySelectorAll(".subtab-btn[data-cbtab]").forEach(b => b.classList.toggle("active", b.dataset.cbtab === tab));
   document.querySelectorAll("#view-cashbank .subpanel").forEach(p => p.classList.toggle("active", p.id === "cbtab-" + tab));
+  if (typeof updateMobileFab === 'function') updateMobileFab();
+  document.querySelectorAll('.subtab-btn.active').forEach(b => b.scrollIntoView({ inline: 'center', block: 'nearest' }));
 }
 
 /* CSV & Excel Export Helpers */
@@ -5721,6 +6122,8 @@ function updateExportFormatButtons() {
   const label = exportFormatMode === "vertical" ? "Format: Vertical" : "Format: Horizontal";
   const topBtn = document.getElementById("exportFormatToggleBtn");
   if (topBtn) topBtn.textContent = label;
+  const mobBtn = document.getElementById("mobileFormatToggleBtn");
+  if (mobBtn) mobBtn.textContent = label;
   const modBtn = document.getElementById("modalFormatToggleBtn");
   if (modBtn) modBtn.textContent = label;
 }
@@ -6009,6 +6412,7 @@ function onDashboardPeriodChange() {
   else if (p === "this_week") { const d = new Date(now); d.setDate(now.getDate() - now.getDay()); fromEl.value = d.toISOString().slice(0, 10); toEl.value = toStr; }
   else if (p === "this_month") { fromEl.value = toStr.slice(0, 8) + "01"; toEl.value = toStr; }
   else if (p === "this_quarter") { const qStartMonth = Math.floor(now.getMonth() / 3) * 3; fromEl.value = new Date(now.getFullYear(), qStartMonth, 1).toISOString().slice(0, 10); toEl.value = toStr; }
+  else if (p === "half_year") { const d = new Date(now.getFullYear(), now.getMonth() - 5, 1); fromEl.value = d.toISOString().slice(0, 10); toEl.value = toStr; }
   else if (p === "fy") { const fyStartYear = now.getMonth() >= 3 ? now.getFullYear() : now.getFullYear() - 1; fromEl.value = `${fyStartYear}-04-01`; toEl.value = `${fyStartYear + 1}-03-31`; }
   renderDashboard();
 }
@@ -6205,6 +6609,7 @@ function renderDashboard() {
   renderDashboardGraph();
   renderDeadStockAndPriorityQueue();
   checkRecurringExpensesBanner();
+  if (typeof renderVyaparMobileHome === 'function') renderVyaparMobileHome();
 
   const lowItems = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0));
   document.getElementById("lowStockList").innerHTML = lowItems.length
@@ -7472,7 +7877,7 @@ function populateMultiLines(key, lines, fallbackObj) {
 
 let _misState = { key: "po", rowIdx: -1 };
 function getMobileFormMeta(key) {
-  if (key === "sale") return { container: "invoiceLines", taxMode: "saleTaxMode", catalog: "billable", title: "Add Items to Sale Invoice" };
+  if (key === "sale") return { container: "saleLines", taxMode: "saleTaxMode", catalog: "billable", title: "Add Items to Sale Invoice" };
   const cfg = MULTI_FORM_CONFIG[key] || {};
   const titles = {
     po: "Add Items to Purchase Order", purchase: "Add Items to Purchase Bill",
@@ -7548,13 +7953,15 @@ function renderMobileBilledItems(key) {
 function getMobileCatalogItems(key) {
   const meta = getMobileFormMeta(key);
   const prods = (state.items || []).map(it => ({
-    key: "prod:" + it.id, name: it.name, unit: it.unit || "PCS",
+    key: "prod:" + it.id, name: it.name || "", sku: it.sku || "", category: it.category || "", hsn: it.hsn || "",
+    unit: it.unit || "PCS",
     buyPrice: Number(it.buyPrice || 0), sellPrice: Number(it.sellPrice || 0),
     gstRate: Number(it.gstRate || 0), stock: Number(it.stock || 0), isProd: true
   }));
   if (meta.catalog === "product") return prods;
   const svcs = (state.services || []).map(s => ({
-    key: "svc:" + s.id, name: s.name, unit: "SVC",
+    key: "svc:" + s.id, name: s.name || "", sku: "", category: s.category || "Services", hsn: s.sac || "",
+    unit: s.unit || "SVC",
     buyPrice: 0, sellPrice: Number(s.rate || 0), gstRate: Number(s.gstRate || 0), stock: 0, isProd: false
   }));
   return [...prods, ...svcs];
@@ -7566,27 +7973,36 @@ function openMisCatalogList() {
   renderMisCatalogList();
 }
 
+function stepMisQty(delta) {
+  const inp = document.getElementById("misQty");
+  if (!inp) return;
+  const cur = parseInt(inp.value, 10) || 1;
+  inp.value = Math.max(1, cur + delta);
+  updateMisLinePreview();
+}
+
 function renderMisCatalogList() {
   const body = document.getElementById("misCatalogItemsBody");
   if (!body) return;
-  const q = (document.getElementById("misItemSearch")?.value || "").toLowerCase().trim();
+  const q = (document.getElementById("misItemSearch")?.value || "").trim();
   const isPurchaseSide = (_misState.key === "po" || _misState.key === "purchase" || _misState.key === "pr");
-  const items = getMobileCatalogItems(_misState.key).filter(it => !q || it.name.toLowerCase().includes(q));
+  const items = getMobileCatalogItems(_misState.key).filter(it => !q || matchesCaseInsensitiveTokens(`${it.name} ${it.sku} ${it.category} ${it.hsn}`, q));
   body.innerHTML = items.length ? items.slice(0, 80).map(it => {
     const price = isPurchaseSide ? it.buyPrice : it.sellPrice;
-    const priceLabel = isPurchaseSide ? "Purchase Price" : "Sale Price";
-    const stkColor = it.stock <= 0 ? "#dc2626" : "#15803d";
+    const priceLabel = isPurchaseSide ? "Purchase" : "Sale";
+    const stkColor = it.stock <= 0 ? "var(--danger)" : "var(--success)";
     return `<div class="mis-cat-item" onclick="selectMisCatalogItem('${escapeAttr(it.key)}')">
       <div style="min-width:0;">
-        <div style="font-size:13.5px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
-        <div style="display:flex;gap:16px;font-size:11.5px;margin-top:2px;color:#64748b;">
-          <span>${priceLabel}: ${price.toFixed(2)}</span>
-          ${it.isProd ? `<span>In Stock: <strong style="color:${stkColor};">${it.stock}</strong></span>` : ""}
+        <div style="font-size:13.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${highlightMatchHtml(it.name, q)}${it.sku ? ` <span style="font-size:11px;color:var(--muted);font-weight:400;">(${escapeHtml(it.sku)})</span>` : ""}</div>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;margin-top:2px;color:var(--muted);">
+          <span>${priceLabel}: <strong>&#8377;${price.toFixed(2)}</strong></span>
+          ${it.isProd ? `<span>Stock: <strong style="color:${stkColor};">${it.stock} ${escapeHtml(it.unit)}</strong></span>` : `<span>Service</span>`}
+          ${it.gstRate ? `<span>GST: ${it.gstRate}%</span>` : ""}
         </div>
       </div>
-      <span style="color:#94a3b8;font-size:16px;">&#8250;</span>
+      <span style="color:var(--muted);font-size:16px;">&#8250;</span>
     </div>`;
-  }).join("") : `<div style="padding:12px;text-align:center;color:#64748b;font-size:12.5px;">No matching items found.</div>`;
+  }).join("") : `<div style="padding:12px;text-align:center;color:var(--muted);font-size:12.5px;">No matching items found.</div>`;
 }
 
 function selectMisCatalogItem(catKey) {
@@ -7599,6 +8015,32 @@ function selectMisCatalogItem(catKey) {
   document.getElementById("misRate").value = isPurchaseSide ? (entry.buyPrice || 0) : (entry.sellPrice || 0);
   document.getElementById("misGst").value = entry.gstRate || 0;
   document.getElementById("misCatalogList")?.classList.remove("open");
+  updateMisLinePreview();
+}
+
+
+function onMisTaxModeChange(val) {
+  const meta = getMobileFormMeta(_misState.key);
+  const formSel = meta.taxMode && document.getElementById(meta.taxMode);
+  if (formSel) {
+    formSel.value = val;
+    if (_misState.key === "sale") recalcSaleSummary();
+    else recalcMultiSummary(_misState.key);
+  }
+  updateMisLinePreview();
+}
+
+function updateMisLinePreview() {
+  const el = document.getElementById("misLinePreviewAmt");
+  if (!el) return;
+  const qty = Math.max(0, parseFloat(document.getElementById("misQty")?.value) || 0);
+  const rate = Math.max(0, parseFloat(document.getElementById("misRate")?.value) || 0);
+  const discPct = Math.min(100, Math.max(0, parseFloat(document.getElementById("misDisc")?.value) || 0));
+  const taxMode = document.getElementById("misTaxModeSelect")?.value || "none";
+  const gstRate = taxMode === "none" ? 0 : Math.max(0, parseFloat(document.getElementById("misGst")?.value) || 0);
+  const afterDisc = qty * rate * (1 - discPct / 100);
+  const tot = (taxMode === "add" && gstRate > 0) ? afterDisc * (1 + gstRate / 100) : afterDisc;
+  el.textContent = formatPlainINR(tot);
 }
 
 function openMobileItemSheet(key, rowIdx) {
@@ -7608,7 +8050,8 @@ function openMobileItemSheet(key, rowIdx) {
   const delBtn = document.getElementById("misDeleteBtn");
   if (delBtn) delBtn.style.display = rowIdx >= 0 ? "" : "none";
   const taxMode = document.getElementById(meta.taxMode)?.value || "none";
-  document.getElementById("misTaxModeLabel").value = taxMode === "inclusive" ? "With Tax" : (taxMode === "add" ? "Without Tax" : "No GST");
+  const tSel = document.getElementById("misTaxModeSelect");
+  if (tSel) tSel.value = taxMode;
   if (rowIdx >= 0) {
     const container = document.getElementById(meta.container);
     const row = container && container.querySelectorAll(".invoice-line")[rowIdx];
@@ -7635,6 +8078,7 @@ function openMobileItemSheet(key, rowIdx) {
     document.getElementById("misDesc").value = "";
     openMisCatalogList();
   }
+  updateMisLinePreview();
   document.getElementById("mobileItemSheetBackdrop").classList.add("open");
 }
 
@@ -7648,7 +8092,7 @@ function deleteMobileItemFromSheet() {
   const container = document.getElementById(meta.container);
   const row = container && container.querySelectorAll(".invoice-line")[rowIdx];
   if (row) {
-    if (key === "sale") removeInvoiceLineRow(row.querySelector("button.btn-danger"));
+    if (key === "sale") removeSaleRow(row.querySelector("button.btn-danger"));
     else removeMultiLineRow(row.querySelector("button.btn-danger"), key);
   }
   closeMobileItemSheet();
@@ -7666,7 +8110,7 @@ function saveMobileItemSheet(addAnother) {
     const firstEmpty = [...container.querySelectorAll(".invoice-line")].find(r => !r.querySelector(".line-item")?.value);
     if (firstEmpty) row = firstEmpty;
     else {
-      if (key === "sale") addInvoiceLineRow(null, false);
+      if (key === "sale") addSaleRow(null, false);
       else addMultiLineRow(key, null, false);
       const all = container.querySelectorAll(".invoice-line");
       row = all[all.length - 1];
@@ -8236,7 +8680,7 @@ function renderChallansTable() {
 
 /* 4. Sale Invoice */
 const saleLinesContainer = document.getElementById("saleLines");
-function initSaleLines() { if (!saleLinesContainer.children.length) addSaleRow(); recalcSaleSummary(); }
+function initSaleLines() { if (!saleLinesContainer.children.length) addSaleRow(); recalcSaleSummary(); if (typeof renderMobileBilledItems === 'function') renderMobileBilledItems('sale'); }
 
 function addSaleRow(preset, autoFocus = false) {
   const row = document.createElement("div"); row.className = "invoice-line";
@@ -10002,6 +10446,9 @@ function resetExpForm() {
   updateTransportExpenseFieldsVisibility();
   autoFillExpenseDescription(true);
   initAllSearchableControls();
+  if (typeof initVyaparMobileUI === 'function') initVyaparMobileUI();
+  if (typeof syncMobileTableCards === 'function') syncMobileTableCards();
+  if (typeof updateMobileFab === 'function') updateMobileFab();
 }
 function startEditExp(id) {
   const ex = state.expenses.find(x => x.id === id); if (!ex) return;
@@ -13086,6 +13533,456 @@ window.addEventListener("offline", () => {
   if (getFirebaseSyncConfig()) updateSyncStatusUI("Offline", "warn");
 });
 
+
+/* =========================================================
+   VYAPAR-STYLE MOBILE UX ENGINE (<= 768px Only)
+   ========================================================= */
+const MOBILE_PANEL_MODES = {}; // panelId -> 'form' | 'list'
+const MOBILE_SPLIT_PANELS = [
+  { id: "saletab-invoice", addLabel: "+ New Bill", listLabel: "Bills List" },
+  { id: "saletab-quotation", addLabel: "+ New Quote", listLabel: "Quotes List" },
+  { id: "saletab-order", addLabel: "+ New Order", listLabel: "Orders List" },
+  { id: "saletab-challan", addLabel: "+ New Challan", listLabel: "Challans List" },
+  { id: "saletab-paymentin", addLabel: "+ Payment In", listLabel: "History" },
+  { id: "saletab-creditnote", addLabel: "+ Credit Note", listLabel: "History" },
+  { id: "itemtab-products", addLabel: "+ Add Item", listLabel: "Stock List" },
+  { id: "itemtab-services", addLabel: "+ Add Service", listLabel: "Services" },
+  { id: "purchasetab-bills", addLabel: "+ New Purchase", listLabel: "Bills List" },
+  { id: "purchasetab-paymentout", addLabel: "+ Payment Out", listLabel: "Supplier Dues" },
+  { id: "purchasetab-returns", addLabel: "+ Pur. Return", listLabel: "History" },
+  { id: "purchasetab-orders", addLabel: "+ New PO", listLabel: "PO List" },
+  { id: "exptab-entries", addLabel: "+ Add Expense", listLabel: "Expenses" },
+  { id: "view-partiesmaster", addLabel: "+ Add Party", listLabel: "Directory" }
+];
+
+function setMobilePanelMode(panelId, mode) {
+  MOBILE_PANEL_MODES[panelId] = mode;
+  const panel = document.getElementById(panelId);
+  if (!panel) return;
+  const cards = [...panel.children].filter(c => c.classList && c.classList.contains("card"));
+  if (cards.length < 2) return;
+  const formCard = cards[0];
+  const listCards = cards.slice(1);
+  if (mode === "form") {
+    formCard.classList.remove("m-panel-hidden");
+    listCards.forEach(c => c.classList.add("m-panel-hidden"));
+  } else {
+    formCard.classList.add("m-panel-hidden");
+    listCards.forEach(c => c.classList.remove("m-panel-hidden"));
+  }
+  const bar = panel.querySelector(".m-seg-bar");
+  if (bar) {
+    bar.querySelectorAll(".m-seg-btn").forEach(b => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+  }
+  updateMobileFab();
+}
+
+
+function onMobileDashPeriodChange(val) {
+  const dp = document.getElementById("dashPeriod");
+  if (dp) { dp.value = val; onDashboardPeriodChange(); }
+}
+function onMobileDashDateChange(which, val) {
+  const el = document.getElementById(which === "from" ? "dashFromDate" : "dashToDate");
+  if (el) { el.value = val; onDashboardCustomDateChange(); }
+}
+function toggleMobileDashGraphs() {
+  const vd = document.getElementById("view-dashboard");
+  if (!vd) return;
+  const open = vd.classList.toggle("m-graphs-open");
+  const btn = document.getElementById("mShowGraphsBtn");
+  if (btn) btn.textContent = open ? "Hide Graphs" : "Show Graphs";
+  if (open) {
+    renderDashboardGraph();
+    setTimeout(() => document.getElementById("dashboardGraphCard")?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  }
+}
+
+function renderVyaparMobileHome() {
+  const host = document.getElementById("vyaparMobileHome");
+  if (!host) return;
+  const curPeriod = document.getElementById("dashPeriod")?.value || "all";
+  const curFrom = document.getElementById("dashFromDate")?.value || "";
+  const curTo = document.getElementById("dashToDate")?.value || "";
+  const graphsOpen = document.getElementById("view-dashboard")?.classList.contains("m-graphs-open");
+
+  const custBalances = computePartyBalances();
+  const supBalances = computeSupplierBalances();
+  const toReceive = custBalances.reduce((s, p) => s + Math.max(0, p.due), 0);
+  const toPay = supBalances.reduce((s, s2) => s + Math.max(0, s2.due), 0);
+  const custDueCnt = custBalances.filter(p => p.due > 0.005).length;
+  const supDueCnt = supBalances.filter(s2 => s2.due > 0.005).length;
+
+  const filtSales = (state.sales || []).filter(s => inDashboardDateRange(s.date));
+  const filtPurs = (state.purchases || []).filter(p => inDashboardDateRange(p.date));
+  const filtExps = (state.expenses || []).filter(e => inDashboardDateRange(e.date));
+  const totalSale = filtSales.reduce((s, x) => s + Number(x.total || 0), 0);
+  const cashBank = getCashInHand() + getTotalBankBalance();
+  const lowCnt = (state.items || []).filter(it => Number(it.stock || 0) <= Number(it.alertQty || 0)).length;
+
+  const badge = document.getElementById("mbnLowStockBadge");
+  if (badge) {
+    badge.textContent = String(lowCnt);
+    badge.style.display = lowCnt > 0 ? "inline-block" : "none";
+  }
+
+  const recentTx = [
+    ...filtSales.map(s => ({ type: "Sale", id: s.id, date: s.date || "", party: s.customer || "Walk-in", amt: Number(s.total || 0), due: Number(s.due || 0), open: `openBillModal('${escapeAttr(s.id)}')` })),
+    ...filtPurs.map(p => ({ type: "Purchase", id: p.id, date: p.date || "", party: p.supplier || "Supplier", amt: Number(p.total || 0), due: p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)), open: `switchView('purchase');switchPurchaseSubtab('bills');startEditPurchase('${escapeAttr(p.id)}')` })),
+    ...filtExps.map(e => ({ type: "Expense", id: e.id, date: e.date || "", party: e.title || e.category || "Expense", amt: Number(e.amount || 0), due: 0, open: `switchView('expense');switchExpenseSubtab('entries');startEditExp('${escapeAttr(e.id)}')` }))
+  ].sort((a, b) => String(b.date).localeCompare(String(a.date))).slice(0, 5);
+
+  const txHtml = recentTx.length ? recentTx.map(tx => {
+    const statusText = tx.type === "Expense" ? "Paid" : (tx.due > 0.005 ? `Due ${fmtINR(tx.due)}` : "Paid");
+    const statusColor = tx.type === "Expense" ? "var(--muted)" : (tx.due > 0.005 ? "var(--danger)" : "var(--success)");
+    return `<div class="vh-tx-row" onclick="${tx.open}">
+      <div class="vh-tx-left">
+        <div class="vh-tx-name">${escapeHtml(tx.party)}</div>
+        <div class="vh-tx-meta">${escapeHtml(tx.type)} • ${escapeHtml(tx.id)} • ${escapeHtml(formatSlashDate(tx.date))}</div>
+      </div>
+      <div class="vh-tx-right">
+        <div class="vh-tx-amt">${fmtINR(tx.amt)}</div>
+        <div class="vh-tx-status" style="color:${statusColor};">${statusText}</div>
+      </div>
+    </div>`;
+  }).join("") : `<div class="empty-state">No transactions yet. Tap + Add Sale below.</div>`;
+
+  host.innerHTML = `
+    <div class="vh-filter-card">
+      <div class="vh-filter-top">
+        <select id="mDashPeriod" onchange="onMobileDashPeriodChange(this.value)" aria-label="Time Period">
+          <option value="all"${curPeriod==="all"?" selected":""}>All Time</option>
+          <option value="today"${curPeriod==="today"?" selected":""}>Today</option>
+          <option value="this_week"${curPeriod==="this_week"?" selected":""}>Weekly (This Week)</option>
+          <option value="this_month"${curPeriod==="this_month"?" selected":""}>Monthly (This Month)</option>
+          <option value="this_quarter"${curPeriod==="this_quarter"?" selected":""}>Quarterly (This Quarter)</option>
+          <option value="half_year"${curPeriod==="half_year"?" selected":""}>Half-Yearly (6 Months)</option>
+          <option value="fy"${curPeriod==="fy"?" selected":""}>Yearly (Financial Year)</option>
+          <option value="custom"${curPeriod==="custom"?" selected":""}>Custom Range</option>
+        </select>
+        <button type="button" id="mShowGraphsBtn" class="btn btn-secondary btn-sm" onclick="toggleMobileDashGraphs()" style="white-space:nowrap;">${graphsOpen ? "Hide Graphs" : "Show Graphs"}</button>
+      </div>
+      <div class="vh-filter-dates">
+        <div>
+          <label for="mDashFrom">From Date</label>
+          <input type="date" id="mDashFrom" value="${escapeAttr(curFrom)}" onchange="onMobileDashDateChange('from', this.value)" />
+        </div>
+        <div>
+          <label for="mDashTo">To Date</label>
+          <input type="date" id="mDashTo" value="${escapeAttr(curTo)}" onchange="onMobileDashDateChange('to', this.value)" />
+        </div>
+      </div>
+    </div>
+
+    <div class="vh-hero-grid">
+      <button type="button" class="vh-hero-card" onclick="switchView('parties')">
+        <span class="vh-hero-lbl"><span style="color:var(--success);">↓</span> You'll Get</span>
+        <span class="vh-hero-val" style="color:var(--success);">${fmtINR(toReceive)}</span>
+        <span class="vh-hero-sub">${custDueCnt} customer(s) due</span>
+      </button>
+      <button type="button" class="vh-hero-card" onclick="switchView('parties');setTimeout(()=>document.getElementById('supplierPayablesLedgerCard')?.scrollIntoView({behavior:'smooth'}),80)">
+        <span class="vh-hero-lbl"><span style="color:var(--danger);">↑</span> You'll Give</span>
+        <span class="vh-hero-val" style="color:var(--danger);">${fmtINR(toPay)}</span>
+        <span class="vh-hero-sub">${supDueCnt} supplier(s) due</span>
+      </button>
+    </div>
+
+    <div class="vh-strip-grid">
+      <button type="button" class="vh-strip-card" onclick="openSaleSubtab('invoice');setMobilePanelMode('saletab-invoice','list')">
+        <div>
+          <div class="vh-strip-lbl">Total Sale</div>
+          <div class="vh-strip-val" style="color:var(--primary);">${fmtINR(totalSale)}</div>
+        </div>
+        <span style="color:var(--muted);font-size:14px;">›</span>
+      </button>
+      <button type="button" class="vh-strip-card" onclick="switchView('cashbank')">
+        <div>
+          <div class="vh-strip-lbl">Cash &amp; Bank</div>
+          <div class="vh-strip-val">${fmtINR(cashBank)}</div>
+        </div>
+        <span style="color:var(--muted);font-size:14px;">›</span>
+      </button>
+    </div>
+
+    <div class="vh-ql-strip" aria-label="Quick Actions">
+        <button type="button" class="vh-ql-btn" onclick="openSaleSubtab('invoice');setMobilePanelMode('saletab-invoice','form')">
+          <span class="vh-ql-ico" style="background:var(--primary-soft);color:var(--primary);">+₹</span>
+          <span>Add Sale</span>
+        </button>
+        <button type="button" class="vh-ql-btn" onclick="switchView('purchase');switchPurchaseSubtab('bills');setMobilePanelMode('purchasetab-bills','form')">
+          <span class="vh-ql-ico" style="background:var(--warning-soft);color:var(--warning);">+🛒</span>
+          <span>Purchase</span>
+        </button>
+        <button type="button" class="vh-ql-btn" onclick="openSaleSubtab('paymentin');setMobilePanelMode('saletab-paymentin','form')">
+          <span class="vh-ql-ico" style="background:var(--success-soft);color:var(--success);">↓₹</span>
+          <span>Payment In</span>
+        </button>
+        <button type="button" class="vh-ql-btn" onclick="switchView('expense');switchExpenseSubtab('entries');setMobilePanelMode('exptab-entries','form')">
+          <span class="vh-ql-ico" style="background:var(--danger-soft);color:var(--danger);">−₹</span>
+          <span>Expense</span>
+        </button>
+    </div>
+
+    <div class="vh-section-card">
+      <div class="vh-section-title">
+        <span>Recent Transactions</span>
+        <button type="button" class="btn btn-secondary btn-sm" style="min-height:26px;padding:2px 8px;font-size:11px;" onclick="switchView('reports')">All Reports</button>
+      </div>
+      <div class="vh-tx-list">${txHtml}</div>
+    </div>
+  `;
+}
+
+function updateMobileFab() {
+  const fab = document.getElementById("mobileFabBtn");
+  if (!fab) return;
+  if (window.innerWidth > 768) { fab.classList.add("hidden"); return; }
+  const activePanel = document.querySelector(".view.active .subpanel.active") || document.querySelector(".view.active");
+  if (activePanel && activePanel.id === "view-dashboard") {
+    fab.textContent = "+ Add Sale";
+    fab.dataset.targetPanel = "__quick_sale__";
+    fab.classList.remove("hidden");
+    return;
+  }
+  if (!activePanel || !MOBILE_PANEL_MODES[activePanel.id]) {
+    fab.classList.add("hidden");
+    return;
+  }
+  const mode = MOBILE_PANEL_MODES[activePanel.id];
+  if (mode === "list") {
+    const cfg = MOBILE_SPLIT_PANELS.find(p => p.id === activePanel.id);
+    fab.textContent = cfg ? cfg.addLabel : "+ New";
+    fab.dataset.targetPanel = activePanel.id;
+    fab.classList.remove("hidden");
+  } else {
+    fab.classList.add("hidden");
+  }
+}
+
+function onMobileFabClick() {
+  const fab = document.getElementById("mobileFabBtn");
+  const pid = fab && fab.dataset.targetPanel;
+  if (!pid) return;
+  if (pid === "__quick_sale__") {
+    openSaleSubtab("invoice");
+    setMobilePanelMode("saletab-invoice", "form");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+  setMobilePanelMode(pid, "form");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function toggleMobileAdv(btn) {
+  const grid = btn.closest(".form-grid") || btn.closest(".card");
+  if (!grid) return;
+  const open = grid.classList.toggle("m-adv-open");
+  grid.querySelectorAll(".m-adv-target").forEach(el => {
+    el.classList.toggle("m-adv-hidden", !open);
+  });
+  btn.textContent = open ? "− Hide Extra Details" : "+ More Details (Prefix, Terms, Address, Transport)";
+}
+
+function initVyaparMobileUI() {
+  MOBILE_SPLIT_PANELS.forEach(cfg => {
+    const panel = document.getElementById(cfg.id);
+    if (!panel || panel.dataset.mSegInit) return;
+    const cards = [...panel.children].filter(c => c.classList && c.classList.contains("card"));
+    if (cards.length < 2) return;
+    panel.dataset.mSegInit = "1";
+    const bar = document.createElement("div");
+    bar.className = "m-seg-bar";
+    bar.innerHTML = `<button type="button" class="m-seg-btn" data-mode="form">${cfg.addLabel}</button><button type="button" class="m-seg-btn" data-mode="list">${cfg.listLabel}</button>`;
+    bar.querySelectorAll(".m-seg-btn").forEach(btn => {
+      btn.addEventListener("click", () => setMobilePanelMode(cfg.id, btn.dataset.mode));
+    });
+    panel.insertBefore(bar, cards[0]);
+    const defaultMode = (cfg.id === "saletab-invoice") ? "form" : "list";
+    setMobilePanelMode(cfg.id, defaultMode);
+  });
+
+  // Progressive disclosure on complex forms
+  const advFieldIds = [
+    "saleDocNo", "salePhone", "salePaymentTermsDays", "salePriceTier", "saleShipping", "saleRoundOff", "saleTransport", "saleVehicle", "saleSerials", "saleTerms", "saleStdTerms",
+    "purchaseDocNo", "purchaseLinkPoSelect", "purchasePaymentTermsDays", "purchaseRoundOff", "purchaseTransport", "purchaseVehicle", "purchaseTerms", "purchaseStdTerms",
+    "quoteDocNo", "quotePhone", "quotePaymentTermsDays", "quoteValidTill", "quoteRoundOff", "quoteNotes", "quoteTerms", "quoteStdTerms",
+    "soDocNo", "soPhone", "soPaymentTermsDays", "soDeliveryDate", "soStatus", "soRoundOff", "soNotes", "soTerms", "soStdTerms",
+    "challanDocNo", "challanPhone", "challanPurpose", "challanTaxMode", "challanRoundOff", "challanTransport", "challanVehicle", "challanTerms", "challanStdTerms",
+    "poDocNo", "poSaleOrderRef", "poPaymentTermsDays", "poStatus", "poRoundOff", "poNotes", "poTerms", "poStdTerms",
+    "prodCategory", "prodUnit", "prodSku", "prodHsn", "prodWarranty", "prodWholesalePrice", "prodGstRate", "prodAlert", "prodDesc", "prodSerials",
+    "pmContactPerson", "pmEmail", "pmWebsite", "pmGstin", "pmOpeningBal", "pmOpeningType", "pmCreditDays", "pmCreditLimit"
+  ];
+  advFieldIds.forEach(fid => {
+    const el = document.getElementById(fid);
+    if (!el) return;
+    const fg = el.closest(".form-group");
+    if (fg && !fg.classList.contains("m-adv-target")) {
+      fg.classList.add("m-adv-target", "m-adv-hidden");
+    }
+  });
+  document.querySelectorAll(".split-addr-box").forEach(box => {
+    if (!box.classList.contains("m-adv-target")) {
+      box.classList.add("m-adv-target", "m-adv-hidden");
+    }
+  });
+  ["saleSourceLinkBadge", "purchaseSourceLinkBadge"].forEach(bid => {
+    const b = document.getElementById(bid);
+    if (b && b.parentElement && !b.parentElement.classList.contains("m-adv-target")) {
+      b.parentElement.classList.add("m-adv-target", "m-adv-hidden");
+    }
+  });
+  ["saveSaleBtn", "savePurchaseBtn"].forEach(id => {
+    const r = document.getElementById(id)?.parentElement;
+    if (r) r.classList.add("vh-sticky-save");
+  });
+  ["saleInvoiceFormTitle", "purchaseForm", "quoteForm", "saleOrderForm", "challanForm", "poForm", "productForm", "partyMasterForm"].forEach(key => {
+    const el = document.getElementById(key);
+    if (!el) return;
+    const card = el.classList.contains("card") ? el : el.closest(".card");
+    if (!card || card.querySelector(".m-more-btn")) return;
+    const targetGrid = card.querySelector(".form-grid");
+    if (!targetGrid) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "m-more-btn";
+    btn.textContent = "+ More Details (Prefix, Terms, Address, Transport)";
+    btn.addEventListener("click", () => toggleMobileAdv(btn));
+    const submitRow = [...targetGrid.children].find(c => c.querySelector('button[type="submit"], #saveSaleBtn'));
+    if (submitRow) targetGrid.insertBefore(btn, submitRow);
+    else targetGrid.appendChild(btn);
+  });
+}
+
+// Auto-switch to Form mode when user taps Edit on any mobile card
+["startEditSale", "startEditPurchase", "startEditQuote", "startEditSo", "startEditChallan", "startEditPayIn", "startEditCn", "startEditProduct", "startEditService", "startEditPayOut", "startEditPr", "startEditPo", "startEditExp", "startEditPartyMaster"].forEach(fnName => {
+  const orig = window[fnName];
+  if (typeof orig === "function") {
+    window[fnName] = function(...args) {
+      const res = orig.apply(this, args);
+      const activePanel = document.querySelector(".view.active .subpanel.active") || document.querySelector(".view.active");
+      if (activePanel && MOBILE_PANEL_MODES[activePanel.id]) {
+        setMobilePanelMode(activePanel.id, "form");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      return res;
+    };
+  }
+});
+
+// Convert key wide tables into Vyapar-style Android cards on mobile
+const MOBILE_CARD_CONFIGS = [
+  { cardId: "saleInvoicesCard", tbodyId: "saleInvoicesTableBody", titleIdx: 3, subIdxs: [0, 1], amtIdx: 7, dueIdx: 9, metaIdxs: [4, 5], primaryBtns: ["Bill", "WA", "Edit"] },
+  { cardId: "purchaseBillsCard", tbodyId: "purchasesTableBody", titleIdx: 3, subIdxs: [0, 1], amtIdx: 5, dueIdx: 7, metaIdxs: [4], primaryBtns: ["PDF", "Edit"] },
+  { cardId: "productsStockCard", tbodyId: "productsTableBody", titleIdx: 0, subIdxs: [1, 2], amtIdx: 5, statusIdx: 8, metaIdxs: [7], primaryBtns: ["Stock", "Label", "Edit"] },
+  { cardId: "partiesLedgerCard", tbodyId: "partiesTableBody", titleIdx: 0, subIdxs: [1], amtIdx: 4, metaIdxs: [2, 3], primaryBtns: ["WA Remind", "Record Payment In", "Pay In"] },
+  { cardId: "supplierPayablesLedgerCard", tbodyId: "supplierPayablesTableBody", titleIdx: 0, subIdxs: [1], amtIdx: 4, metaIdxs: [2, 3, 5], primaryBtns: ["Pay Out", "PDF"] },
+  { cardId: "expensesListCard", tbodyId: "expensesTableBody", titleIdx: 9, subIdxs: [0, 1, 2], amtIdx: 12, metaIdxs: [4, 11], primaryBtns: ["PDF", "Edit"] },
+  { cardId: "quoteListCard", tbodyId: "quotationsTableBody", titleIdx: 3, subIdxs: [0, 1], amtIdx: 5, statusIdx: 6, metaIdxs: [4], primaryBtns: ["PDF", "WA", "To Order", "To Invoice"] },
+  { cardId: "soListCard", tbodyId: "saleOrdersTableBody", titleIdx: 3, subIdxs: [0, 1], amtIdx: 5, statusIdx: 6, metaIdxs: [4], primaryBtns: ["PDF", "WA", "To Invoice"] },
+  { cardId: "poHistoryCard", tbodyId: "poTableBody", titleIdx: 3, subIdxs: [0, 1], amtIdx: 7, statusIdx: 11, metaIdxs: [5, 6], primaryBtns: ["Receive", "PDF", "WA", "Edit"] },
+  { cardId: "challanListCard", tbodyId: "challansTableBody", titleIdx: 2, subIdxs: [0, 1], amtIdx: 5, statusIdx: 6, metaIdxs: [3, 4], primaryBtns: ["PDF", "To Invoice", "Edit"] },
+  { cardId: "payInHistoryCard", tbodyId: "paymentInsTableBody", titleIdx: 2, subIdxs: [0, 1], amtIdx: 6, metaIdxs: [3, 4], primaryBtns: ["PDF", "Edit"] },
+  { cardId: "cnHistoryCard", tbodyId: "creditNotesTableBody", titleIdx: 2, subIdxs: [0, 1], amtIdx: 5, metaIdxs: [3, 4], primaryBtns: ["PDF", "Edit"] },
+  { cardId: "prHistoryCard", tbodyId: "purchaseReturnsTableBody", titleIdx: 2, subIdxs: [0, 1], amtIdx: 4, metaIdxs: [3], primaryBtns: ["PDF", "Edit"] },
+  { cardId: "partiesMasterListCard", tbodyId: "partiesMasterTableBody", titleIdx: 0, subIdxs: [1, 3], amtIdx: 7, metaIdxs: [2, 5, 6], primaryBtns: ["Edit", "PDF"] },
+  { cardId: "servicesListCard", tbodyId: "servicesTableBody", titleIdx: 0, subIdxs: [1, 2], amtIdx: 4, metaIdxs: [3, 5], primaryBtns: ["Edit", "PDF"] },
+  { cardId: "bankListCard", tbodyId: "bankAccountsTableBody", titleIdx: 0, subIdxs: [1], amtIdx: 7, metaIdxs: [2, 5, 6], primaryBtns: ["Edit", "PDF"] }
+];
+
+function syncMobileTableCards() {
+  MOBILE_CARD_CONFIGS.forEach(cfg => {
+    const card = document.getElementById(cfg.cardId);
+    const tbody = document.getElementById(cfg.tbodyId);
+    if (!card || !tbody) return;
+    card.classList.add("has-m-cards");
+    let listEl = card.querySelector(".m-card-list");
+    if (!listEl) {
+      listEl = document.createElement("div");
+      listEl.className = "m-card-list";
+      const tw = card.querySelector(".table-wrap");
+      if (tw) tw.parentNode.insertBefore(listEl, tw);
+      else card.appendChild(listEl);
+    }
+    const rows = [...tbody.querySelectorAll("tr")].filter(tr => !tr.classList.contains("po-subrow") && !tr.classList.contains("doc-sub-row"));
+    if (!rows.length || (rows.length === 1 && rows[0].querySelector(".empty-state"))) {
+      const emptyTxt = rows[0] ? rows[0].innerText.trim() : "No records yet.";
+      listEl.innerHTML = `<div class="empty-state">${escapeHtml(emptyTxt)}</div>`;
+      return;
+    }
+    const tbl = card.querySelector("table");
+    const headers = tbl ? [...tbl.querySelectorAll("thead th")].map(th => th.innerText.trim()) : [];
+    listEl.innerHTML = "";
+    rows.forEach(tr => {
+      const tds = [...tr.children];
+      if (!tds.length) return;
+      const getText = idx => (tds[idx] ? tds[idx].innerText.replace(/\s+/g, " ").trim() : "");
+      const title = getText(cfg.titleIdx) || "Record";
+      const sub = (cfg.subIdxs || []).map(getText).filter(Boolean).join(" • ");
+      const amt = cfg.amtIdx !== undefined ? getText(cfg.amtIdx) : "";
+      const due = cfg.dueIdx !== undefined ? getText(cfg.dueIdx) : "";
+      const statusHtml = cfg.statusIdx !== undefined && tds[cfg.statusIdx] ? tds[cfg.statusIdx].innerHTML : "";
+      const meta = (cfg.metaIdxs || []).map(idx => {
+        const v = getText(idx);
+        if (!v || v === "-") return "";
+        const h = headers[idx] ? `${headers[idx]}: ` : "";
+        return `<span>${escapeHtml(h + v)}</span>`;
+      }).filter(Boolean).join("");
+
+      const cardDiv = document.createElement("div");
+      cardDiv.className = "m-tx-card";
+      cardDiv.innerHTML = `
+        <div class="m-tx-top">
+          <div class="m-tx-title">${escapeHtml(title)}</div>
+          <div class="m-tx-amt">${escapeHtml(amt)}${due ? `<div style="font-size:11px;font-weight:700;color:${due !== '₹0' && due !== '₹0.00' ? 'var(--danger)' : 'var(--success)'};">Due: ${escapeHtml(due)}</div>` : ""}</div>
+        </div>
+        <div class="m-tx-sub">
+          <span>${escapeHtml(sub)}</span>
+          <span>${statusHtml}</span>
+        </div>
+        ${meta ? `<div class="m-tx-meta">${meta}</div>` : ""}
+        <div class="m-tx-actions"></div>
+      `;
+      const actWrap = cardDiv.querySelector(".m-tx-actions");
+      const rowBtns = [...tr.querySelectorAll("button")].filter(b => !b.textContent.includes("Show All") && !b.textContent.includes("Hide ("));
+      const moreBox = document.createElement("div");
+      moreBox.className = "m-tx-more-box";
+      let priCount = 0;
+      rowBtns.forEach(origBtn => {
+        const label = origBtn.innerText.trim();
+        if (!label || origBtn.disabled || getComputedStyle(origBtn).display === "none") return;
+        const clone = document.createElement("button");
+        clone.type = "button";
+        clone.className = origBtn.className;
+        clone.textContent = label;
+        clone.addEventListener("click", () => origBtn.click());
+        const isPri = cfg.primaryBtns.some(p => label.toLowerCase().includes(p.toLowerCase())) && priCount < 3;
+        if (isPri) {
+          actWrap.appendChild(clone);
+          priCount++;
+        } else {
+          moreBox.appendChild(clone);
+        }
+      });
+      if (moreBox.children.length) {
+        const moreBtn = document.createElement("button");
+        moreBtn.type = "button";
+        moreBtn.className = "btn btn-secondary btn-sm";
+        moreBtn.textContent = "⋯ More";
+        moreBtn.style.flex = "0 0 auto";
+        moreBtn.addEventListener("click", () => moreBox.classList.toggle("open"));
+        actWrap.appendChild(moreBtn);
+        cardDiv.appendChild(moreBox);
+      }
+      if (!actWrap.children.length) actWrap.remove();
+      listEl.appendChild(cardDiv);
+    });
+  });
+}
+
+window.addEventListener("resize", updateMobileFab);
+
 initTheme();
 startFirebaseLiveListener();
 initSaleLines();
@@ -13096,4 +13993,4 @@ initPinLock();
 </script>
 </body>
 </html>
- 
+
