@@ -1715,6 +1715,9 @@
             <div class="card-title">Payment Out Log</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="payOutLogSupplierFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
+              <input type="file" id="importPayOutCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayOutCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayOutCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','csv','payment_out_log')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','pdf','Payment Out Log')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('paymentOutLogCard','print','Payment Out Log')">All Print</button>
@@ -1906,6 +1909,9 @@
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',320)" title="Scroll table right">Right &#9654;</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_expenses" onclick="toggleDuplicateListFilter('expenses')">Duplicates Only</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="logDueRecurringExpenses()">Log Due Recurring</button>
+              <input type="file" id="importExpensesCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadExpensesCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importExpensesCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','csv','expenses_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','pdf','Expenses List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('expensesListCard','print','Expenses List')">All Print</button>
@@ -1934,7 +1940,10 @@
         <div class="card" id="expCatsListCard">
           <div class="section-head">
             <div class="card-title">Expense Categories</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="importExpCatsCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadExpCatsCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importExpCatsCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('expenseCategories')">CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('expCatsListCard')">PDF</button>
             </div>
@@ -1961,7 +1970,10 @@
         <div class="card" id="expItemsListCard">
           <div class="section-head">
             <div class="card-title">Expense Items</div>
-            <div style="display:flex;gap:6px;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="file" id="importExpItemsCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadExpItemsCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importExpItemsCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataCsv('expenseItems')">CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="printBlock('expItemsListCard')">PDF</button>
             </div>
@@ -6370,6 +6382,171 @@ document.getElementById("importTxReportCsvInput")?.addEventListener("change", e 
     logActivity(isPurchase ? "CSV Import Purchase Report" : "CSV Import Sale Report", `Imported ${count} record(s), skipped ${skipped}`);
     saveState(); renderAll();
     showToast(`Imported ${count} ${isPurchase ? "Purchase" : "Sale"} record(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadExpensesCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Voucher #", "Date", "Category", "Expense Item", "Paid To", "Paid Against Ref #", "Ref Date", "Collection From", "Delivered To", "Description", "Schedule", "Paid From", "Amount"],
+    ["EXP-101", TODAY, "Transport", "Freight Charges", "Chintamani Transport", "LR-26180", TODAY, "Harsh Ent", "Bhosari Godown", "Being paid for Freight Charges to Chintamani Transport", "none", "Cash", "450"]
+  ], "expenses_import_template");
+}
+
+document.getElementById("importExpensesCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const amt = Math.round((parseFloat(r[12]) || 0) * 100) / 100;
+      if (amt <= 0) { skipped++; continue; }
+      let vNo = String(r[0] || "").trim();
+      if (!vNo) vNo = getNextDocNumber("EXP-", "expenses");
+      if (state.expenses.some(x => String(x.id).toLowerCase() === vNo.toLowerCase())) { skipped++; continue; }
+      const dt = normalizeImportedDate(r[1]);
+      const cat = String(r[2] || "General").trim() || "General";
+      const itemName = String(r[3] || "").trim();
+      const party = String(r[4] || "").trim();
+      const refNo = String(r[5] || "").trim();
+      const refDate = r[6] ? normalizeImportedDate(r[6]) : "";
+      const collectionFrom = String(r[7] || "").trim();
+      const deliveredTo = String(r[8] || "").trim();
+      const title = String(r[9] || "").trim() || (itemName ? `Being paid for ${itemName}` : `Being paid for ${cat}`);
+      const recurring = /^(monthly|weekly)$/i.test(String(r[10] || "").trim()) ? String(r[10]).trim().toLowerCase() : "none";
+      const mode = resolveImportedPaymentMode(r[11]);
+      if (cat && !state.expenseCategories.some(c => String(c.name).toLowerCase() === cat.toLowerCase())) {
+        state.expenseCategories.push({ name: cat, type: "Indirect" });
+      }
+      let expItemId = "";
+      if (itemName) {
+        let itMatch = state.expenseItems.find(x => String(x.name).toLowerCase() === itemName.toLowerCase());
+        if (!itMatch) {
+          itMatch = { id: "expi_" + Date.now() + "_" + i, name: itemName, defaultRate: amt };
+          state.expenseItems.push(itMatch);
+        }
+        expItemId = itMatch.id;
+      }
+      state.expenses.push({ id: vNo, date: dt, category: cat, expItemId, expItemName: itemName, party, refNo, refDate, collectionFrom, deliveredTo, title, amount: amt, mode, recurring });
+      count++;
+    }
+    logActivity("CSV Import Expenses", `Imported ${count} expense(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} expense(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadExpCatsCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Category Name", "Type"],
+    ["Transport", "Direct"],
+    ["Office Supplies", "Indirect"]
+  ], "expense_categories_template");
+}
+
+document.getElementById("importExpCatsCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const name = String(rows[i][0] || "").trim();
+      if (!name || state.expenseCategories.some(c => String(c.name).toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+      const type = /^direct$/i.test(String(rows[i][1] || "").trim()) ? "Direct" : "Indirect";
+      state.expenseCategories.push({ name, type });
+      count++;
+    }
+    logActivity("CSV Import Expense Categories", `Imported ${count} category(s)`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} expense category(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadExpItemsCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Expense Item Name", "Default Rate"],
+    ["Freight Charges", "500"],
+    ["Local Conveyance", "200"]
+  ], "expense_items_template");
+}
+
+document.getElementById("importExpItemsCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const name = String(rows[i][0] || "").trim();
+      if (!name || state.expenseItems.some(x => String(x.name).toLowerCase() === name.toLowerCase())) { skipped++; continue; }
+      const defaultRate = Math.max(0, parseFloat(rows[i][1]) || 0);
+      state.expenseItems.push({ id: "expi_" + Date.now() + "_" + i, name, defaultRate });
+      count++;
+    }
+    logActivity("CSV Import Expense Items", `Imported ${count} item(s)`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} expense item(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
+function downloadPayOutCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Voucher #", "Date", "Supplier Name", "Purchase Bill # / PO #", "Mode", "Note", "Amount"],
+    ["POUT-201", TODAY, "Sample Supplier Pvt Ltd", "PUR-1001", "Bank", "NEFT Ref 123456", "5000"]
+  ], "payment_out_import_template");
+}
+
+document.getElementById("importPayOutCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const supplier = String(r[2] || "").trim();
+      const amount = Math.round((parseFloat(r[6]) || 0) * 100) / 100;
+      if (!supplier || amount <= 0) { skipped++; continue; }
+      let vNo = String(r[0] || "").trim();
+      if (!vNo) vNo = getNextDocNumber("POUT-", "paymentOuts");
+      if (state.paymentOuts.some(x => String(x.id).toLowerCase() === vNo.toLowerCase())) { skipped++; continue; }
+      const dt = normalizeImportedDate(r[1]);
+      const billRef = String(r[3] || "").trim() || "Advance / Proforma";
+      const mode = resolveImportedPaymentMode(r[4]);
+      const note = String(r[5] || "").trim();
+      const billAllocations = [];
+      const matchedBill = state.purchases.find(p => String(p.id).toLowerCase() === billRef.toLowerCase());
+      if (matchedBill) {
+        const curDue = matchedBill.due !== undefined ? Number(matchedBill.due) : Math.max(0, Number(matchedBill.total || 0) - Number(matchedBill.paid || 0));
+        const alloc = Number(Math.min(amount, curDue).toFixed(2));
+        if (alloc > 0) {
+          matchedBill.paid = Number((Number(matchedBill.paid || 0) + alloc).toFixed(2));
+          matchedBill.due = Math.max(0, Number((Number(matchedBill.total || 0) - Number(matchedBill.paid || 0)).toFixed(2)));
+          billAllocations.push({ billId: matchedBill.id, amount: alloc, isPo: false });
+        }
+      } else if (billRef !== "Advance / Proforma") {
+        billAllocations.push({ billId: billRef, amount, isPo: true });
+      }
+      state.paymentOuts.push({ id: vNo, date: dt, supplier, billId: billRef, billIds: billAllocations.map(a => a.billId), billAllocations, amount, mode, note });
+      count++;
+    }
+    logActivity("CSV Import Payment Out", `Imported ${count} payment(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} Payment Out record(s)` + (skipped ? ` (${skipped} skipped)` : ""));
     e.target.value = "";
   };
   reader.readAsText(file);
