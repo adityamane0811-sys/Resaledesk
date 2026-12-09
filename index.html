@@ -5651,19 +5651,19 @@ function openDocumentFlowModal(docType, docId) {
 function jumpToSapDocument(rawQuery) {
   const q = String(rawQuery || "").trim().toLowerCase();
   if (!q) return;
-  const hitSale = state.sales.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitSale = state.sales.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.customer || ""}`, q));
   if (hitSale) { startEditSale(hitSale.id); showToast("Opened Sale Invoice " + hitSale.id); return; }
-  const hitSo = state.saleOrders.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitSo = state.saleOrders.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.customer || ""}`, q));
   if (hitSo) { startEditSo(hitSo.id); showToast("Opened Sale Order " + hitSo.id); return; }
-  const hitQt = state.quotations.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitQt = state.quotations.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.customer || ""}`, q));
   if (hitQt) { startEditQuote(hitQt.id); showToast("Opened Quotation " + hitQt.id); return; }
-  const hitPo = state.purchaseOrders.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitPo = state.purchaseOrders.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.supplier || ""}`, q));
   if (hitPo) { switchView("purchase"); switchPurchaseSubtab("orders"); startEditPo(hitPo.id); showToast("Opened PO " + hitPo.id); return; }
-  const hitPur = state.purchases.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitPur = state.purchases.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.supplier || ""}`, q));
   if (hitPur) { startEditPurchase(hitPur.id); showToast("Opened Purchase Bill " + hitPur.id); return; }
-  const hitDc = state.challans.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitDc = state.challans.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.customer || ""}`, q));
   if (hitDc) { startEditChallan(hitDc.id); showToast("Opened Challan " + hitDc.id); return; }
-  const hitExp = state.expenses.find(x => (x.id || "").toLowerCase().includes(q));
+  const hitExp = state.expenses.find(x => matchesCaseInsensitiveTokens(`${x.id || ""} ${x.party || ""} ${x.title || ""}`, q));
   if (hitExp) { switchView("expense"); startEditExp(hitExp.id); showToast("Opened Expense " + hitExp.id); return; }
   showToast("No document matching: " + rawQuery);
 }
@@ -6725,7 +6725,7 @@ document.getElementById("importPartiesCsvInput").addEventListener("change", e =>
 
 function renderPartiesMasterTable() {
   const q = (document.getElementById("partyMasterSearch").value || "").toLowerCase().trim();
-  const list = (state.partiesMaster || []).filter(p => !q || [p.name, p.type, p.contactPerson, p.phone, p.email, p.gstin, ...(p.customFields || []).map(c => `${c.label} ${c.value}`)].some(v => String(v || "").toLowerCase().includes(q)));
+  const list = (state.partiesMaster || []).filter(p => !q || matchesCaseInsensitiveTokens([p.name, p.type, p.contactPerson, p.phone, p.email, p.gstin, p.address, ...(p.customFields || []).map(c => `${c.label} ${c.value}`)].join(" "), q));
   const tbody = document.getElementById("partiesMasterTableBody");
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No parties in master directory yet.</td></tr>`; return; }
   tbody.innerHTML = list.map(p => {
@@ -6848,7 +6848,7 @@ function renderWarrantyLookup() {
       const isValid = wMonths > 0 && expStr >= TODAY;
       serList.forEach(sn => {
         const hay = `${sn} ${ln.name} ${s.id} ${s.customer} ${s.phone || ""}`.toLowerCase();
-        if (!q || hay.includes(q)) {
+        if (!q || matchesCaseInsensitiveTokens(hay, q)) {
           rows.push({ sn, item: `${ln.name} (${s.id})`, cust: `${s.customer}${s.phone ? " • " + s.phone : ""}`, date: s.date, wMonths, expStr, isValid });
         }
       });
@@ -7170,7 +7170,7 @@ function renderProductsTable() {
     return;
   }
   const list = state.items.filter(i => {
-    const matchText = !q || i.name.toLowerCase().includes(q) || (i.category || "").toLowerCase().includes(q) || (i.sku || "").toLowerCase().includes(q);
+    const matchText = !q || matchesCaseInsensitiveTokens(`${i.name || ""} ${i.category || ""} ${i.sku || ""} ${i.hsn || ""} ${i.desc || ""}`, q);
     const matchCat = !catFilter || (i.category || "General") === catFilter;
     let matchStk = true;
     if (stkFilter === "out") matchStk = Number(i.stock) === 0;
@@ -7589,7 +7589,7 @@ function renderMisCatalogList() {
   if (!body) return;
   const q = (document.getElementById("misItemSearch")?.value || "").toLowerCase().trim();
   const isPurchaseSide = (_misState.key === "po" || _misState.key === "purchase" || _misState.key === "pr");
-  const items = getMobileCatalogItems(_misState.key).filter(it => !q || it.name.toLowerCase().includes(q));
+  const items = getMobileCatalogItems(_misState.key).filter(it => !q || matchesCaseInsensitiveTokens(`${it.name || ""} ${it.sku || ""} ${it.hsn || ""} ${it.category || ""}`, q));
   body.innerHTML = items.length ? items.slice(0, 80).map(it => {
     const price = isPurchaseSide ? it.buyPrice : it.sellPrice;
     const priceLabel = isPurchaseSide ? "Purchase Price" : "Sale Price";
@@ -8591,7 +8591,7 @@ function renderSaleInvoicesTable() {
   if (saleDupOpt) saleDupOpt.textContent = dupSaleIds.size ? `Duplicate Invoices (${dupSaleIds.size})` : "Duplicate Invoices";
   const list = sortDocsSequentialDesc(state.sales).filter(s => {
     const mCust = !cFilt || String(s.customer || "").trim() === cFilt;
-    const mTxt = !q || String(s.id).toLowerCase().includes(q) || String(s.customer || "").toLowerCase().includes(q);
+    const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${s.customer || ""} ${s.phone || ""} ${(s.lines || []).map(l => l.name || "").join(" ")}`, q);
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const dAmt = Number(s.due || 0);
     const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id));
@@ -8837,7 +8837,7 @@ function exportSinglePurchasePdf(id) {
     summaryRows: buildSummaryRowsWithRoundOff(p.taxableTotal ?? p.total, p.roundOff, p.total), terms: p.terms, stdTerms: p.stdTerms
   }));
 }
-function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const sSel = document.getElementById("purchaseBillSupplierFilter"); let sFilt = sSel ? sSel.value : ""; if (sSel) { const sups = [...new Set((state.purchases || []).map(p => (p.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); sSel.innerHTML = [`<option value="">All Suppliers (${sups.length})</option>`].concat(sups.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join(""); if (sFilt && sups.includes(sFilt)) sSel.value = sFilt; else { sSel.value = ""; sFilt = ""; } if (typeof syncSearchableSelect === "function") syncSearchableSelect(sSel); } const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const dupPurIds = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total); const purDupOpt = document.querySelector('#purchaseBillFilter option[value="duplicates"]'); if (purDupOpt) purDupOpt.textContent = dupPurIds.size ? `Duplicate Bills (${dupPurIds.size})` : "Duplicate Bills"; const list = sortDocsSequentialDesc(state.purchases).filter(p => { const mSup = !sFilt || String(p.supplier || "").trim() === sFilt; const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || String(p.id).toLowerCase().includes(pq) || String(p.supplier || "").toLowerCase().includes(pq) || String(p.itemName || "").toLowerCase().includes(pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY) || (pFilt === "duplicates" && dupPurIds.has(p.id)); return mSup && mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
+function renderPurchasesTable() { const tbody = document.getElementById("purchasesTableBody"); const pq = (document.getElementById("purchaseBillSearch") ? document.getElementById("purchaseBillSearch").value : "").toLowerCase().trim(); const sSel = document.getElementById("purchaseBillSupplierFilter"); let sFilt = sSel ? sSel.value : ""; if (sSel) { const sups = [...new Set((state.purchases || []).map(p => (p.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b)); sSel.innerHTML = [`<option value="">All Suppliers (${sups.length})</option>`].concat(sups.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join(""); if (sFilt && sups.includes(sFilt)) sSel.value = sFilt; else { sSel.value = ""; sFilt = ""; } if (typeof syncSearchableSelect === "function") syncSearchableSelect(sSel); } const pFilt = (document.getElementById("purchaseBillFilter") ? document.getElementById("purchaseBillFilter").value : "all"); const dupPurIds = getDuplicateEntryIds(state.purchases, ["PUR-"], x => x.supplier, x => x.total); const purDupOpt = document.querySelector('#purchaseBillFilter option[value="duplicates"]'); if (purDupOpt) purDupOpt.textContent = dupPurIds.size ? `Duplicate Bills (${dupPurIds.size})` : "Duplicate Bills"; const list = sortDocsSequentialDesc(state.purchases).filter(p => { const mSup = !sFilt || String(p.supplier || "").trim() === sFilt; const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0)); const dueDt = resolveDueDateForRecord(p, p.supplier); const mTxt = !pq || matchesCaseInsensitiveTokens(`${p.id || ""} ${p.supplier || ""} ${p.itemName || ""} ${(p.lines || []).map(l => l.name || "").join(" ")}`, pq); const mF = pFilt === "all" || (pFilt === "due" && bal > 0) || (pFilt === "paid" && bal <= 0) || (pFilt === "overdue" && bal > 0 && dueDt && dueDt < TODAY) || (pFilt === "duplicates" && dupPurIds.has(p.id)); return mSup && mTxt && mF; }); tbody.innerHTML = list.length ? list.map(p => {
     const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
     const dueDt = resolveDueDateForRecord(p, p.supplier);
     const isOverdue = bal > 0 && dueDt && dueDt < TODAY;
@@ -13118,4 +13118,4 @@ initPinLock();
 </script>
 </body>
 </html>
- 
+
