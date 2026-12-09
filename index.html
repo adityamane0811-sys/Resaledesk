@@ -2941,6 +2941,28 @@ const SAMPLE_DATA = {
 /* ============================================================
    SEARCHABLE CASE-INSENSITIVE SELECT & PARTY AUTOCOMPLETE
    ============================================================ */
+function highlightTableRowKeywords(tr, query) {
+  if (!tr || !query) return;
+  const tokens = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!tokens.length) return;
+  tr.querySelectorAll("td").forEach(td => {
+    if (td.querySelector("button")) return;
+    const walker = document.createTreeWalker(td, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    let n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.trim() && (!n.parentElement || !n.parentElement.closest("mark"))) nodes.push(n);
+    }
+    nodes.forEach(txtNode => {
+      const val = txtNode.nodeValue;
+      const lower = val.toLowerCase();
+      if (!tokens.some(t => lower.includes(t))) return;
+      const span = document.createElement("span");
+      span.innerHTML = highlightMatchHtml(val, query);
+      txtNode.parentNode.replaceChild(span, txtNode);
+    });
+  });
+}
 function highlightMatchHtml(text, query) {
   const str = String(text ?? "");
   const tokens = String(query || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -6748,12 +6770,12 @@ function renderPartiesMasterTable() {
   const tbody = document.getElementById("partiesMasterTableBody");
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No parties in master directory yet.</td></tr>`; return; }
   tbody.innerHTML = list.map(p => {
-    const cfHtml = (p.customFields && p.customFields.length) ? p.customFields.map(cf => `<div style="font-size:11px;"><strong>${escapeHtml(cf.label)}:</strong> ${escapeHtml(cf.value)}</div>`).join("") : `<span style="color:var(--muted);">-</span>`;
+    const cfHtml = (p.customFields && p.customFields.length) ? p.customFields.map(cf => `<div style="font-size:11px;"><strong>${highlightMatchHtml(cf.label, q)}:</strong> ${highlightMatchHtml(cf.value, q)}</div>`).join("") : `<span style="color:var(--muted);">-</span>`;
     return `
       <tr>
-        <td><strong>${escapeHtml(p.name)}</strong>${p.address ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(p.address)}</div>` : ""}</td>
-        <td><span class="badge badge-ok">${escapeHtml(p.type || "Party")}</span></td>
-        <td>${escapeHtml(p.contactPerson || "-")}</td><td>${escapeHtml(p.phone || "-")}</td><td>${escapeHtml(p.email || "-")}</td><td>${escapeHtml(p.gstin || "-")}</td>
+        <td><strong>${highlightMatchHtml(p.name, q)}</strong>${p.address ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(p.address, q)}</div>` : ""}</td>
+        <td><span class="badge badge-ok">${highlightMatchHtml(p.type || "Party", q)}</span></td>
+        <td>${highlightMatchHtml(p.contactPerson || "-", q)}</td><td>${highlightMatchHtml(p.phone || "-", q)}</td><td>${highlightMatchHtml(p.email || "-", q)}</td><td>${highlightMatchHtml(p.gstin || "-", q)}</td>
         <td>${Number(p.creditDays || 0)} days</td><td>${fmtINR(p.openingBalance || 0)}</td><td>${cfHtml}</td>
         <td style="display:flex;gap:5px;flex-wrap:wrap;">
           <button class="btn btn-secondary btn-sm" onclick="exportSinglePartyMasterCsv('${p.id}')">CSV</button>
@@ -6874,7 +6896,7 @@ function renderWarrantyLookup() {
     });
   });
   tbody.innerHTML = rows.length
-    ? rows.map(r => `<tr><td><strong>${escapeHtml(r.sn)}</strong></td><td>${escapeHtml(r.item)}</td><td>${escapeHtml(r.cust)}</td><td>${escapeHtml(r.date)}</td><td>${r.wMonths} mo</td><td>${escapeHtml(r.expStr)}</td><td><span class="badge ${r.wMonths === 0 ? "badge-low" : r.isValid ? "badge-ok" : "badge-out"}">${r.wMonths === 0 ? "No Warranty" : r.isValid ? "Under Warranty" : "Expired"}</span></td></tr>`).join("")
+    ? rows.map(r => `<tr><td><strong>${highlightMatchHtml(r.sn, q)}</strong></td><td>${highlightMatchHtml(r.item, q)}</td><td>${highlightMatchHtml(r.cust, q)}</td><td>${highlightMatchHtml(r.date, q)}</td><td>${r.wMonths} mo</td><td>${escapeHtml(r.expStr)}</td><td><span class="badge ${r.wMonths === 0 ? "badge-low" : r.isValid ? "badge-ok" : "badge-out"}">${r.wMonths === 0 ? "No Warranty" : r.isValid ? "Under Warranty" : "Expired"}</span></td></tr>`).join("")
     : `<tr><td colspan="7" class="empty-state">No matching warranty or serial records found.</td></tr>`;
 }
 
@@ -7202,7 +7224,7 @@ function renderProductsTable() {
     let badge = `<span class="badge badge-ok">In Stock</span>`;
     if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
     else if (Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
-    return `<tr><td><strong>${escapeHtml(it.name)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(it.sku)}</div>` : ""}</td><td>${escapeHtml(it.category || "General")}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${escapeHtml(it.hsn || "-")}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
+    return `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
   }).join("");
 }
 
@@ -7615,7 +7637,7 @@ function renderMisCatalogList() {
     const stkColor = it.stock <= 0 ? "#dc2626" : "#15803d";
     return `<div class="mis-cat-item" onclick="selectMisCatalogItem('${escapeAttr(it.key)}')">
       <div style="min-width:0;">
-        <div style="font-size:13.5px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(it.name)}</div>
+        <div style="font-size:13.5px;font-weight:600;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${highlightMatchHtml(it.name, q)}</div>
         <div style="display:flex;gap:16px;font-size:11.5px;margin-top:2px;color:#64748b;">
           <span>${priceLabel}: ${price.toFixed(2)}</span>
           ${it.isProd ? `<span>In Stock: <strong style="color:${stkColor};">${it.stock}</strong></span>` : ""}
@@ -8629,7 +8651,7 @@ function renderSaleInvoicesTable() {
     const isExp = expandedDocRows.has(docKey);
     const mainRow = `
     <tr>
-      <td><strong>${escapeHtml(s.id)}</strong>${dupSaleIds.has(s.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(s.customer)}</td><td>${escapeHtml(itemSummary)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
+      <td><strong>${highlightMatchHtml(s.id, q)}</strong>${dupSaleIds.has(s.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(s.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(s.customer, q)}</td><td>${highlightMatchHtml(itemSummary, q)}</td><td>${escapeHtml(describeMode(s.mode))}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
       <td style="color:${Number(s.due || 0) > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due || 0)}</td>
       <td style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openBillModal('${s.id}')">Bill</button>
@@ -8863,7 +8885,7 @@ function renderPurchasesTable() { const tbody = document.getElementById("purchas
     const lines = getDocLinesNormalized(p, "buyPrice");
     const docKey = "pur:" + p.id;
     const isExp = expandedDocRows.has(docKey);
-    const mainRow = `<tr><td><strong>${escapeHtml(p.id)}</strong>${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${escapeHtml(p.supplier)}</td><td>${escapeHtml(p.itemName)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(p.id, pq)}</strong>${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(p.supplier, pq)}</td><td>${highlightMatchHtml(p.itemName, pq)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
   }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; }
 
@@ -9816,18 +9838,18 @@ function renderPoTable() {
 
     const mainRow = `<tr>
       <td>
-        <strong>${escapeHtml(po.id)}</strong>
+        <strong>${highlightMatchHtml(po.id, q)}</strong>
         ${isMulti ? `<div style="margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="togglePoExpand('${escapeAttr(po.id)}')">${isExpanded ? `&#9652; Hide (${itemDetails.length})` : `&#9662; Show All (${itemDetails.length})`}</button></div>` : ""}
       </td>
       <td>${escapeHtml(formatSlashDate(po.date))}</td>
       <td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${escapeHtml(formatSlashDate(dueDt))}</span>` : "On Receipt"}</td>
-      <td>${escapeHtml(po.supplier)}</td>
+      <td>${highlightMatchHtml(po.supplier, q)}</td>
       <td>${(() => {
         if (!po.sourceSaleOrderId) return "-";
         const soObj = state.saleOrders.find(s => s.id === po.sourceSaleOrderId);
         return `<span class="badge badge-ok">${escapeHtml(po.sourceSaleOrderId)}</span>${soObj && soObj.customer ? `<div style="font-size:11px;color:var(--muted);margin-top:2px;max-width:130px;white-space:normal;">${escapeHtml(soObj.customer)}</div>` : ""}`;
       })()}</td>
-      <td style="min-width:150px;max-width:210px;white-space:normal;"><strong>${escapeHtml(first.name)}</strong>${isMulti && !isExpanded ? ` <span style="font-size:11px;color:var(--muted);">(+${itemDetails.length - 1} more)</span>` : ""}</td>
+      <td style="min-width:150px;max-width:210px;white-space:normal;"><strong>${highlightMatchHtml(first.name, q)}</strong>${isMulti && !isExpanded ? ` <span style="font-size:11px;color:var(--muted);">(+${itemDetails.length - 1} more)</span>` : ""}</td>
       <td>${totalOrd}</td>
       <td>${isMulti ? (isExpanded ? "-" : fmtINR(first.rate) + "+") : fmtINR(first.rate)}</td>
       <td><strong>${fmtINR(po.total)}</strong></td>
@@ -10614,6 +10636,7 @@ function applyGlobalFieldFilterAndSortToReport(containerId) {
     rows.forEach(tr => {
       const match = matchesCaseInsensitiveTokens(tr.innerText, q);
       tr.style.display = match ? "" : "none";
+      if (match) highlightTableRowKeywords(tr, q);
     });
   }
   if (sortMode !== "default") {
