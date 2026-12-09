@@ -1445,7 +1445,7 @@
           <div class="card-title" id="productFormTitle">Add Product</div>
           <form id="productForm" class="form-grid">
             <input type="hidden" id="editProductId" />
-            <div class="form-group"><label for="prodName">Product Name *</label><input type="text" id="prodName" required /></div>
+            <div class="form-group"><label for="prodName">Product Name *</label><input type="text" id="prodName" required oninput="checkLiveProdNameDuplicate()" onblur="checkLiveProdNameDuplicate()" /><div id="prodDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div></div>
             <div class="form-group"><label for="prodCategory">Category</label><select id="prodCategory"></select></div>
             <div class="form-group"><label for="prodUnit">Unit</label><select id="prodUnit"></select></div>
             <div class="form-group"><label for="prodSku">SKU / Barcode</label><input type="text" id="prodSku" placeholder="e.g., SKU-101" /></div>
@@ -5433,6 +5433,11 @@ function collectEntryErrorIssues() {
   if (dupExps.size) {
     issues.push({ cat: "Duplicates", title: `${dupExps.size} Duplicate Expense(s)`, detail: [...dupExps].slice(0, 5).join(", "), action: `modalBackdrop.classList.remove('open');switchView('expense')` });
   }
+  const dupProdGroups = typeof getDuplicateProductGroups === "function" ? getDuplicateProductGroups() : [];
+  if (dupProdGroups.length) {
+    const preview = dupProdGroups.slice(0, 3).map(g => g[0].name).join(", ") + (dupProdGroups.length > 3 ? ` (+${dupProdGroups.length - 3} more)` : "");
+    issues.push({ cat: "Duplicates", title: `${dupProdGroups.length} Duplicate Product Group(s)`, detail: preview, action: `modalBackdrop.classList.remove('open');switchView('items');switchItemSubtab('products')` });
+  }
   const cashBal = getCashInHand();
   if (cashBal < -0.01) {
     issues.push({ cat: "Cash / Bank", title: `Negative Cash in Hand (${fmtINR(cashBal)})`, detail: `Check Cash Passbook for Purchase Bills or Payment Outs recorded as Cash instead of Bank`, action: `modalBackdrop.classList.remove('open');switchView('cashbank');if(typeof toggleCashPassbook==='function')toggleCashPassbook()` });
@@ -6934,9 +6939,13 @@ document.getElementById("importItemsCsvInput").addEventListener("change", e => {
   reader.onload = () => {
     const rows = parseCsvText(String(reader.result || ""));
     if (rows.length < 2) { showToast("CSV has no data rows"); return; }
-    let count = 0;
+    let count = 0, skippedDup = 0;
+    const seenDupKeys = new Set((state.items || []).map(it => normalizeItemDupKey(it.name)).filter(Boolean));
     for (let i = 1; i < rows.length; i++) {
       const r = rows[i]; if (!r[0]) continue;
+      const dKey = normalizeItemDupKey(r[0]);
+      if (dKey && seenDupKeys.has(dKey)) { skippedDup++; continue; }
+      if (dKey) seenDupKeys.add(dKey);
       const cat = r[2] || "General";
       if (cat && !state.categories.includes(cat)) state.categories.push(cat);
       state.items.push({
@@ -6944,12 +6953,12 @@ document.getElementById("importItemsCsvInput").addEventListener("change", e => {
         unit: r[3] || "PCS", hsn: r[4] || "", warrantyMonths: parseInt(r[5], 10) || 0,
         buyPrice: parseFloat(r[6]) || 0, sellPrice: parseFloat(r[7]) || 0,
         wholesalePrice: parseFloat(r[8]) || 0, gstRate: parseFloat(r[9]) || 0,
-        stock: parseFloat(r[10]) || 0, alertQty: parseFloat(r[11]) || 3, serials: []
+        stock: parseFloat(r[10]) || 0, alertQty: parseFloat(r[11]) || 0, serials: []
       });
       count++;
     }
-    logActivity("CSV Import Products", `Imported ${count} products`);
-    saveState(); renderAll(); showToast(`Imported ${count} product(s)`);
+    logActivity("CSV Import Products", `Imported ${count} products${skippedDup ? ` (skipped ${skippedDup} duplicates)` : ""}`);
+    saveState(); renderAll(); showToast(`Imported ${count} product(s)${skippedDup ? `, skipped ${skippedDup} duplicate(s)` : ""}`);
     e.target.value = "";
   };
   reader.readAsText(file);
@@ -7008,6 +7017,10 @@ function renderWarrantyLookup() {
 
 function normalizeItemNameKey(name) {
   return String(name || "").trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function normalizeItemDupKey(name) {
+  return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 
@@ -7106,7 +7119,7 @@ function syncSingleItemStock(itemId, targetQty) {
 function getDuplicateProductGroups() {
   const groups = new Map();
   (state.items || []).forEach(it => {
-    const k = normalizeItemNameKey(it.name);
+    const k = normalizeItemDupKey(it.name);
     if (!k) return;
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(it);
@@ -7212,8 +7225,8 @@ function mergeDuplicateProducts() {
     const removeIds = new Set();
     dupGroups.forEach(group => {
       group.sort((a, b) => {
-        const scoreA = (Number(a.stock || 0) > 0 ? 4 : 0) + (Number(a.sellPrice || 0) > 0 ? 2 : 0) + (Number(a.buyPrice || 0) > 0 ? 1 : 0);
-        const scoreB = (Number(b.stock || 0) > 0 ? 4 : 0) + (Number(b.sellPrice || 0) > 0 ? 2 : 0) + (Number(b.buyPrice || 0) > 0 ? 1 : 0);
+        const scoreA = (Number(a.stock || 0) > 0 ? 4 : 0) + (Number(a.sellPrice || 0) > 0 ? 2 : 0) + (Number(a.buyPrice || 0) > 0 ? 1 : 0) + (a.hsn ? 1 : 0) + (a.sku ? 1 : 0);
+        const scoreB = (Number(b.stock || 0) > 0 ? 4 : 0) + (Number(b.sellPrice || 0) > 0 ? 2 : 0) + (Number(b.buyPrice || 0) > 0 ? 1 : 0) + (b.hsn ? 1 : 0) + (b.sku ? 1 : 0);
         return scoreB - scoreA;
       });
       const keep = group[0];
@@ -7274,7 +7287,7 @@ document.getElementById("productForm").addEventListener("submit", e => {
     alertQty: parseFloat(document.getElementById("prodAlert").value) || 0, desc: document.getElementById("prodDesc").value.trim(), serials
   };
   if (!item.name) return;
-  const dup = state.items.find(i => i.id !== editId && normalizeItemNameKey(i.name) === normalizeItemNameKey(item.name));
+  const dup = state.items.find(i => i.id !== editId && normalizeItemDupKey(i.name) === normalizeItemDupKey(item.name));
   if (dup) {
     showToast(`Duplicate product: "${dup.name}" already exists`);
     openWarningModal("Duplicate Product Found", `"${dup.name}" already exists in your inventory. Edit the existing product instead?`, () => startEditProduct(dup.id));
@@ -7292,8 +7305,23 @@ document.getElementById("productForm").addEventListener("submit", e => {
   saveState(); resetProductForm(); renderAll();
 });
 
-function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
-function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name; document.getElementById("prodCategory").value = it.category || ""; document.getElementById("prodUnit").value = it.unit || "PCS"; document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; switchView("items"); switchItemSubtab("products"); scrollToAndFocusForm("productForm", "prodName"); }
+function checkLiveProdNameDuplicate() {
+  const inp = document.getElementById("prodName");
+  const alertEl = document.getElementById("prodDupAlert");
+  if (!inp || !alertEl) return;
+  const val = inp.value.trim();
+  const editId = (document.getElementById("editProductId") && document.getElementById("editProductId").value) || "";
+  const key = normalizeItemDupKey(val);
+  if (!key) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  const matches = (state.items || []).filter(i => i.id !== editId && normalizeItemDupKey(i.name) === key);
+  if (!matches.length) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  const first = matches[0];
+  const moreText = matches.length > 1 ? ` (+${matches.length - 1} more)` : "";
+  alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Similar item already exists: <em>${escapeHtml(first.name)}</em>${moreText}</span><button type="button" class="btn btn-secondary btn-sm" onclick="startEditProduct('${escapeAttr(first.id)}')">Edit Existing</button></div>`;
+  alertEl.style.display = "block";
+}
+function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
+function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name; document.getElementById("prodCategory").value = it.category || ""; document.getElementById("prodUnit").value = it.unit || "PCS"; document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; checkLiveProdNameDuplicate(); switchView("items"); switchItemSubtab("products"); scrollToAndFocusForm("productForm", "prodName"); }
 function deleteProduct(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
   openWarningModal("Warning: Delete Product", `Move product "${it.name}" to Trash?`, () => {
@@ -7333,11 +7361,15 @@ function renderProductsTable() {
     return matchText && matchCat && matchStk;
   });
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No products found matching your filter.</td></tr>`; return; }
+  const dupKeyCounts = new Map();
+  (state.items || []).forEach(x => { const k = normalizeItemDupKey(x.name); if (k) dupKeyCounts.set(k, (dupKeyCounts.get(k) || 0) + 1); });
   tbody.innerHTML = list.map(it => {
     let badge = `<span class="badge badge-ok">In Stock</span>`;
     if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
     else if (Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
-    return `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
+    const isDup = (dupKeyCounts.get(normalizeItemDupKey(it.name)) || 0) > 1;
+    const dupBadge = isDup ? ` <span class="badge badge-out" title="Near-duplicate item name detected">Duplicate</span>` : "";
+    return `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}${dupBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
   }).join("");
 }
 
