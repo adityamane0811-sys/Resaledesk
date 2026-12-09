@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -1448,12 +1447,12 @@
             <div class="form-group"><label for="prodSku">SKU / Barcode</label><input type="text" id="prodSku" placeholder="e.g., SKU-101" /></div>
             <div class="form-group"><label for="prodHsn">HSN Code</label><input type="text" id="prodHsn" /></div>
             <div class="form-group"><label for="prodWarranty">Warranty (Months)</label><input type="number" id="prodWarranty" min="0" step="1" value="0" /></div>
-            <div class="form-group owner-only"><label for="prodBuyPrice">Buy Price (&#8377;) *</label><input type="number" id="prodBuyPrice" min="0" step="0.01" value="0" required /></div>
+            <div class="form-group owner-only"><label for="prodBuyPrice">Buy Price (&#8377;) (Optional)</label><input type="number" id="prodBuyPrice" min="0" step="0.01" value="0" placeholder="Optional (Auto from last purchase)" /></div>
             <div class="form-group"><label for="prodSellPrice">Retail Sell Price (&#8377;) *</label><input type="number" id="prodSellPrice" min="0" step="0.01" required /></div>
             <div class="form-group"><label for="prodWholesalePrice">Wholesale Price (&#8377;)</label><input type="number" id="prodWholesalePrice" min="0" step="0.01" value="0" /></div>
             <div class="form-group"><label for="prodGstRate">GST %</label><input type="number" id="prodGstRate" min="0" max="28" step="0.01" value="0" /></div>
-            <div class="form-group"><label for="prodStock">Stock Qty *</label><input type="number" id="prodStock" step="any" required /></div>
-            <div class="form-group"><label for="prodAlert">Low Stock Alert</label><input type="number" id="prodAlert" min="0" step="1" value="3" /></div>
+            <div class="form-group"><label for="prodStock">Stock Qty (Optional)</label><input type="number" id="prodStock" step="any" placeholder="Optional (Auto In - Out)" /></div>
+            <div class="form-group"><label for="prodAlert">Min Stock / Alert (Optional)</label><input type="number" id="prodAlert" min="0" step="any" value="0" placeholder="Optional (0 = off)" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="prodDesc">Default Description (Optional)</label><input type="text" id="prodDesc" placeholder="e.g., 60W Braided USB-C Cable, 1.5m" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="prodSerials">Serial Numbers (Comma separated, optional)</label><input type="text" id="prodSerials" placeholder="e.g., CABLE-01, CABLE-02" /></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
@@ -1478,6 +1477,7 @@
                 <option value="out">Out of Stock</option>
               </select>
               <input type="search" id="itemSearch" placeholder="Search products / SKU..." style="max-width:190px;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="recalcAllItemStockFromInOut(false)" title="Recalculate item stock from In (Purchases/Returns) minus Out (Sales/Returns)">Sync Stock (In &minus; Out)</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadItemsCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importItemsCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="openMrpReorderModal()">MRP Auto-PO</button>
@@ -7184,12 +7184,19 @@ document.getElementById("productForm").addEventListener("submit", e => {
     openWarningModal("Duplicate Product Found", `"${dup.name}" already exists in your inventory. Edit the existing product instead?`, () => startEditProduct(dup.id));
     return;
   }
+  if (item.buyPrice <= 0 && !isZeroCostChargeItem(item) && typeof getLastBuyRateForItem === "function") {
+    const lb = getLastBuyRateForItem(item.id, item.name);
+    if (lb && Number(lb.rate) > 0) item.buyPrice = Number(lb.rate);
+  }
+  if (!editId && document.getElementById("prodStock").value.trim() === "") {
+    item.stock = computeItemNetInOutStock(item.id, item.name);
+  }
   if (editId) { const idx = state.items.findIndex(i => i.id === editId); if (idx !== -1) state.items[idx] = item; logActivity("Updated Product", item.name); showToast("Product updated"); }
   else { state.items.push(item); logActivity("Added Product", item.name); showToast("Product saved"); }
   saveState(); resetProductForm(); renderAll();
 });
 
-function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 3; document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
+function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
 function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name; document.getElementById("prodCategory").value = it.category || ""; document.getElementById("prodUnit").value = it.unit || "PCS"; document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; switchView("items"); switchItemSubtab("products"); scrollToAndFocusForm("productForm", "prodName"); }
 function deleteProduct(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
@@ -7225,15 +7232,15 @@ function renderProductsTable() {
     const matchCat = !catFilter || (i.category || "General") === catFilter;
     let matchStk = true;
     if (stkFilter === "out") matchStk = Number(i.stock) === 0;
-    else if (stkFilter === "low") matchStk = Number(i.stock) > 0 && Number(i.stock) <= Number(i.alertQty || 0);
-    else if (stkFilter === "in") matchStk = Number(i.stock) > Number(i.alertQty || 0);
+    else if (stkFilter === "low") matchStk = Number(i.alertQty || 0) > 0 && Number(i.stock) > 0 && Number(i.stock) <= Number(i.alertQty || 0);
+    else if (stkFilter === "in") matchStk = Number(i.stock) > 0 && (Number(i.alertQty || 0) <= 0 || Number(i.stock) > Number(i.alertQty || 0));
     return matchText && matchCat && matchStk;
   });
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No products found matching your filter.</td></tr>`; return; }
   tbody.innerHTML = list.map(it => {
     let badge = `<span class="badge badge-ok">In Stock</span>`;
     if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
-    else if (Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
+    else if (Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
     return `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
   }).join("");
 }
@@ -8395,13 +8402,65 @@ function getEffectiveItemBuyCost(entry) {
   if (lastBuy && Number(lastBuy.rate) > 0) return Number(lastBuy.rate);
   return Number(entry.buyPrice || 0);
 }
+function computeItemNetInOutStock(itemId, itemName) {
+  const key = normalizeItemNameKey(itemName);
+  const matchesLn = (ln) => (itemId && ln.itemId === itemId) || (key && normalizeItemNameKey(ln.name) === key);
+  let inQty = 0, outQty = 0;
+  (state.purchases || []).forEach(p => { getDocLinesNormalized(p, "buyPrice").forEach(ln => { if (matchesLn(ln)) inQty += Number(ln.qty || 0); }); });
+  (state.creditNotes || []).forEach(cn => { (cn.lines || []).forEach(ln => { if (ln.kind !== "service" && matchesLn(ln)) inQty += Number(ln.qty || 0); }); });
+  (state.sales || []).forEach(s => { (s.lines || []).forEach(ln => { if (ln.kind !== "service" && matchesLn(ln)) outQty += Number(ln.qty || 0); }); });
+  (state.purchaseReturns || []).forEach(pr => { getDocLinesNormalized(pr, "rate").forEach(ln => { if (matchesLn(ln)) outQty += Number(ln.qty || 0); }); });
+  return Number((inQty - outQty).toFixed(3));
+}
+function recalcAllItemStockFromInOut(silent = false) {
+  if (!state || !Array.isArray(state.items)) return;
+  let updated = 0;
+  state.items.forEach(it => {
+    if (isZeroCostChargeItem(it)) return;
+    const net = computeItemNetInOutStock(it.id, it.name);
+    const opening = Number(it.openingStock || 0);
+    const nextStk = Number((opening + net).toFixed(3));
+    if (Math.abs(Number(it.stock || 0) - nextStk) > 0.0001) { it.stock = nextStk; updated++; }
+  });
+  if (updated > 0) saveState();
+  if (!silent) { renderAll(); showToast(updated > 0 ? `Synced stock (In - Out) for ${updated} item(s)` : "All item stocks already match In - Out"); }
+}
 function syncItemBuyPricesFromPurchases() {
   if (!state || !Array.isArray(state.items) || ((!state.purchases || !state.purchases.length) && (!state.purchaseOrders || !state.purchaseOrders.length))) return;
+  let changed = false;
   state.items.forEach(it => {
     if (isZeroCostChargeItem(it)) { it.buyPrice = 0; return; }
     const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(it.id, it.name) : null;
-    if (lastBuy && Number(lastBuy.rate) > 0) it.buyPrice = Number(lastBuy.rate);
+    if (lastBuy && Number(lastBuy.rate) > 0 && Number(it.buyPrice || 0) !== Number(lastBuy.rate)) {
+      it.buyPrice = Number(lastBuy.rate);
+      changed = true;
+    }
   });
+  (state.sales || []).forEach(s => {
+    const lines = Array.isArray(s.lines) ? s.lines : [];
+    if (!lines.length || lines.some(ln => /imported item/i.test(ln.name || ""))) return;
+    let sChanged = false;
+    lines.forEach(ln => {
+      if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
+      if (Number(ln.buyPrice || 0) <= 0 && typeof getLastBuyRateForItem === "function") {
+        const lb = getLastBuyRateForItem(ln.itemId, ln.name);
+        if (lb && Number(lb.rate) > 0) {
+          ln.buyPrice = Number(Number(lb.rate).toFixed(2));
+          const taxable = Number(ln.taxable ?? ln.lineTotal ?? (Number(ln.qty || 0) * Number(ln.rate || 0)));
+          ln.profit = Number((taxable - ln.buyPrice * Number(ln.qty || 0)).toFixed(2));
+          sChanged = true;
+        }
+      }
+    });
+    if (sChanged) {
+      const totalCost = lines.reduce((sum, ln) => sum + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0);
+      const passRev = lines.reduce((sum, ln) => sum + (isZeroCostChargeItem(ln.name) ? Number(ln.taxable ?? (Number(ln.lineTotal || 0) - Number(ln.taxAmt || 0))) : 0), 0);
+      const rev = Number(s.taxableTotal || s.total || 0) - passRev;
+      s.profit = Number((rev - totalCost).toFixed(2));
+      changed = true;
+    }
+  });
+  if (changed) saveState();
 }
 
 function getSaleComputation() {
@@ -9457,12 +9516,14 @@ function getLastSoldRateForPartyItem(customerName, itemId, itemName) {
 }
 
 function getLastBuyRateForItem(itemId, itemName) {
-  for (let i = state.purchases.length - 1; i >= 0; i--) {
-    const p = state.purchases[i];
+  const nameKey = normalizeItemNameKey(itemName);
+  const sortedPurs = typeof sortDocsSequentialDesc === "function" ? sortDocsSequentialDesc(state.purchases || []) : [...(state.purchases || [])].reverse();
+  for (let i = 0; i < sortedPurs.length; i++) {
+    const p = sortedPurs[i];
     const lines = getDocLinesNormalized(p, "buyPrice");
-    const match = lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase());
+    const match = lines.find(l => (itemId && l.itemId === itemId) || (nameKey && normalizeItemNameKey(l.name) === nameKey));
     if (match) {
-      const qty = Math.max(1, Number(match.qty || 1));
+      const qty = Math.max(0.001, Number(match.qty || 1));
       const basicRate = Number(match.rate || 0);
       const discPct = Number(match.discPct || 0);
       let netRate = basicRate;
@@ -9471,21 +9532,19 @@ function getLastBuyRateForItem(itemId, itemName) {
         netRate = Number((taxableLine / qty).toFixed(2));
       } else if (discPct > 0) {
         netRate = Number((basicRate * (1 - discPct / 100)).toFixed(2));
-      } else if (match.total > 0) {
-        if (taxableLine > 0 && Math.abs((taxableLine / qty) - basicRate) > 0.01 && (taxableLine / qty) < basicRate) {
-          netRate = Number((taxableLine / qty).toFixed(2));
-        }
+      } else if (match.total > 0 && taxableLine > 0 && Math.abs((taxableLine / qty) - basicRate) > 0.01 && (taxableLine / qty) < basicRate) {
+        netRate = Number((taxableLine / qty).toFixed(2));
       }
-      return { rate: netRate, basicRate, discPct, supplier: p.supplier, date: p.date, docId: p.id };
+      if (netRate > 0) return { rate: netRate, basicRate, discPct, supplier: p.supplier, date: p.date, docId: p.id };
     }
   }
-  const pos = Array.isArray(state.purchaseOrders) ? state.purchaseOrders : [];
-  for (let i = pos.length - 1; i >= 0; i--) {
-    const po = pos[i];
+  const sortedPos = typeof sortDocsSequentialDesc === "function" ? sortDocsSequentialDesc(state.purchaseOrders || []) : [...(state.purchaseOrders || [])].reverse();
+  for (let i = 0; i < sortedPos.length; i++) {
+    const po = sortedPos[i];
     const lines = getDocLinesNormalized(po, "buyPrice");
-    const match = lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase());
+    const match = lines.find(l => (itemId && l.itemId === itemId) || (nameKey && normalizeItemNameKey(l.name) === nameKey));
     if (match) {
-      const qty = Math.max(1, Number(match.qty || 1));
+      const qty = Math.max(0.001, Number(match.qty || 1));
       const basicRate = Number(match.rate || 0);
       const discPct = Number(match.discPct || 0);
       let netRate = basicRate;
