@@ -2288,6 +2288,7 @@
         <div class="section-head">
           <div class="card-title">Customer Balances</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="customerBalancePartyFilter" style="max-width:210px;" onchange="renderParties()"><option value="">All Customers</option></select>
             <select id="customerBalanceFilter" style="max-width:205px;" onchange="renderParties()"><option value="due" selected>Balance Receivable Due</option><option value="all">All Receivable List</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','csv','parties_ledger')">All CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','pdf','Parties Ledger')">All PDF</button>
@@ -2305,6 +2306,7 @@
         <div class="section-head">
           <div class="card-title">Supplier Payables (To Pay)</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="supplierLedgerPartyFilter" style="max-width:210px;" onchange="renderParties()"><option value="">All Suppliers</option></select>
             <select id="supplierLedgerFilter" style="max-width:190px;" onchange="renderParties()"><option value="due" selected>Balance Payable Due</option><option value="all">All Payable List</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','csv','supplier_payables')">All CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','pdf','Supplier Payables')">All PDF</button>
@@ -6359,9 +6361,9 @@ function renderDashboard() {
 
   const pipeEl = document.getElementById("dashErpPipelineStrip");
   if (pipeEl) {
-    const openQuotes = state.quotations.filter(q => q.status === "Open").length;
-    const openSos = state.saleOrders.filter(so => !["Invoiced", "Challan Sent"].includes(so.status)).length;
-    const openPos = state.purchaseOrders.filter(po => { const s = getPoFulfillmentSummary(po); return s.computedStatus !== "Received"; }).length;
+    const openQuotes = pend.pendQuotesCount;
+    const openSos = pend.pendSosCount;
+    const openPos = pend.pendPosCount;
     const lowCnt = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0)).length;
     pipeEl.innerHTML = `
       <button type="button" class="btn btn-secondary btn-sm" onclick="openSaleSubtab('quotation')">Open Quotes: <strong>${openQuotes}</strong></button>
@@ -10806,9 +10808,20 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay") {
 function renderParties() {
   const custFilt = document.getElementById("customerBalanceFilter")?.value || "due";
   const allParties = computePartyBalances();
-  const parties = (custFilt === "due" ? allParties.filter(p => Number(p.due || 0) > 0.005) : allParties).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+  const cSel = document.getElementById("customerBalancePartyFilter");
+  let cPartyFilt = cSel ? cSel.value : "";
+  if (cSel) {
+    const custNames = [...new Set(allParties.map(p => String(p.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    cSel.innerHTML = [`<option value="">All Customers (${custNames.length})</option>`].concat(custNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    if (cPartyFilt && custNames.includes(cPartyFilt)) cSel.value = cPartyFilt;
+    else { cSel.value = ""; cPartyFilt = ""; }
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(cSel);
+  }
+  const parties = allParties
+    .filter(p => (custFilt !== "due" || Number(p.due || 0) > 0.005) && (!cPartyFilt || String(p.name || "").trim() === cPartyFilt))
+    .sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
   const tbody = document.getElementById("partiesTableBody");
-  if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records yet.</td></tr>`; }
+  if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records found.</td></tr>`; }
   else {
     tbody.innerHTML = parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.paid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Party Ledger: ${escapeAttr(p.name)}')">PDF</button>${p.due > 0 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(p.name)}',${Number(p.due)},'${escapeAttr(p.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(p.name)}')">Record Payment In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`).join("");
   }
@@ -10816,7 +10829,18 @@ function renderParties() {
   if (supTbody) {
     const supFilt = document.getElementById("supplierLedgerFilter")?.value || "due";
     const allSupps = computeSupplierBalances();
-    const supps = (supFilt === "due" ? allSupps.filter(s => Number(s.due || 0) > 0.005) : allSupps).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const sSel = document.getElementById("supplierLedgerPartyFilter");
+    let sPartyFilt = sSel ? sSel.value : "";
+    if (sSel) {
+      const supNames = [...new Set(allSupps.map(s => String(s.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      sSel.innerHTML = [`<option value="">All Suppliers (${supNames.length})</option>`].concat(supNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+      if (sPartyFilt && supNames.includes(sPartyFilt)) sSel.value = sPartyFilt;
+      else { sSel.value = ""; sPartyFilt = ""; }
+      if (typeof syncSearchableSelect === "function") syncSearchableSelect(sSel);
+    }
+    const supps = allSupps
+      .filter(s => (supFilt !== "due" || Number(s.due || 0) > 0.005) && (!sPartyFilt || String(s.name || "").trim() === sPartyFilt))
+      .sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
     supTbody.innerHTML = buildSupplierPayableRowsHtml(supps, "suppay");
   }
 }
