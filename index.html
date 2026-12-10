@@ -1493,7 +1493,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group"><label for="prodSku">SKU / Barcode</label><input type="text" id="prodSku" placeholder="e.g., SKU-101" /></div>
             <div class="form-group"><label for="prodHsn">HSN Code</label><input type="text" id="prodHsn" /></div>
             <div class="form-group"><label for="prodWarranty">Warranty (Months)</label><input type="number" id="prodWarranty" min="0" step="1" value="0" /></div>
-            <div class="form-group owner-only"><label for="prodBuyPrice">Buy Price (&#8377;) (Optional)</label><input type="number" id="prodBuyPrice" min="0" step="0.01" value="0" placeholder="Optional (Auto from last purchase)" /></div>
+            <div class="form-group owner-only"><label for="prodBuyPrice">Buy Price (&#8377;) (Optional)</label><input type="number" id="prodBuyPrice" min="0" step="0.01" value="0" placeholder="Optional (Auto from last purchase)" /><div id="prodBuyRateHistoryWrap" style="display:none;margin-top:4px;"></div></div>
             <div class="form-group"><label for="prodSellPrice">Retail Sell Price (&#8377;) (Optional)</label><input type="number" id="prodSellPrice" min="0" step="0.01" value="0" placeholder="Optional" /></div>
             <div class="form-group"><label for="prodWholesalePrice">Wholesale Price (&#8377;) (Optional)</label><input type="number" id="prodWholesalePrice" min="0" step="0.01" value="0" placeholder="Optional" /></div>
             <div class="form-group"><label for="prodGstRate">GST %</label><input type="number" id="prodGstRate" min="0" max="28" step="0.01" value="0" /></div>
@@ -2921,6 +2921,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
       <div class="mis-field-box">
         <label for="misRate">Rate (Price/Unit)</label>
         <input type="number" id="misRate" min="0" step="0.01" value="0" oninput="recalcMobileItemSheetTotals()" />
+        <div id="misPurchaseRateHistoryWrap" style="display:none;margin-top:4px;"></div>
       </div>
       <div class="mis-field-box">
         <label for="misTaxModeLabel">Tax Mode</label>
@@ -7595,8 +7596,16 @@ function useExistingProductAsTemplate(id) {
   if (nm) { nm.focus(); }
   showToast("Details copied (prices & stock left blank) — update name & save as new");
 }
-function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("prodSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; refreshAllAutoGrowTextareas(); }
-function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name || ""; setSelectValueSafe("prodCategory", it.category, "General"); setSelectValueSafe("prodUnit", it.unit, "PCS"); document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; checkLiveProdNameDuplicate(); switchView("items"); switchItemSubtab("products"); refreshAllAutoGrowTextareas(); scrollToAndFocusForm("productForm", "prodName"); }
+function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("prodSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } const bhw = document.getElementById("prodBuyRateHistoryWrap"); if (bhw) { bhw.style.display = "none"; bhw.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; refreshAllAutoGrowTextareas(); }
+function renderProdBuyRateHistory(itemId, itemName) {
+  const wrap = document.getElementById("prodBuyRateHistoryWrap");
+  if (!wrap) return;
+  const hist = typeof getPurchaseRateHistoryForItem === "function" ? getPurchaseRateHistoryForItem(itemId, itemName) : [];
+  if (!hist.length) { wrap.style.display = "none"; wrap.innerHTML = ""; return; }
+  wrap.innerHTML = buildPurchaseRateSelectHtml(hist, "if(this.value){document.getElementById('prodBuyPrice').value=this.value;this.value='';}", "Pick Last Purchase Rate");
+  wrap.style.display = "block";
+}
+function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name || ""; setSelectValueSafe("prodCategory", it.category, "General"); setSelectValueSafe("prodUnit", it.unit, "PCS"); document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; checkLiveProdNameDuplicate(); renderProdBuyRateHistory(it.id, it.name); switchView("items"); switchItemSubtab("products"); refreshAllAutoGrowTextareas(); scrollToAndFocusForm("productForm", "prodName"); }
 function deleteProduct(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
   openWarningModal("Warning: Delete Product", `Move product "${it.name}" to Trash?`, () => {
@@ -8148,8 +8157,20 @@ function selectMisCatalogItem(catKey) {
   document.getElementById("misRate").value = isPurchaseSide ? (entry.buyPrice || 0) : (entry.sellPrice || 0);
   document.getElementById("misGst").value = entry.gstRate || 0;
   document.getElementById("misCatalogList")?.classList.remove("open");
+  renderMisPurchaseRateHistory(entry.id, entry.name);
   recalcMobileItemSheetTotals();
   refreshAllAutoGrowTextareas();
+}
+
+function renderMisPurchaseRateHistory(itemId, itemName) {
+  const wrap = document.getElementById("misPurchaseRateHistoryWrap");
+  if (!wrap) return;
+  const isPurchaseSide = (_misState.key === "po" || _misState.key === "purchase" || _misState.key === "pr");
+  if (!isPurchaseSide) { wrap.style.display = "none"; wrap.innerHTML = ""; return; }
+  const hist = typeof getPurchaseRateHistoryForItem === "function" ? getPurchaseRateHistoryForItem(itemId, itemName) : [];
+  if (!hist.length) { wrap.style.display = "none"; wrap.innerHTML = ""; return; }
+  wrap.innerHTML = buildPurchaseRateSelectHtml(hist, "if(this.value){document.getElementById('misRate').value=this.value;recalcMobileItemSheetTotals();this.value='';}", "Last Purchase Rates");
+  wrap.style.display = "block";
 }
 
 function recalcMobileItemSheetTotals() {
@@ -8220,7 +8241,9 @@ function openMobileItemSheet(key, rowIdx) {
     document.getElementById("misGst").value = row?.querySelector(".line-gst")?.value || 0;
     document.getElementById("misDesc").value = row?.querySelector(".line-desc")?.value || "";
     document.getElementById("misCatalogList")?.classList.remove("open");
+    renderMisPurchaseRateHistory(entry ? entry.id : "", entry ? entry.name : "");
   } else {
+    renderMisPurchaseRateHistory("", "");
     document.getElementById("misSelectedKey").value = "";
     document.getElementById("misItemSearch").value = "";
     document.getElementById("misUnit").value = "PCS";
@@ -8572,9 +8595,30 @@ function onSaleLinkPoChange(val) {
     if (badge) badge.innerHTML = `Linked to PO <strong>${escapeHtml(po.id)}</strong> &rarr; Auto-linked SO <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>`;
   }
 }
+function syncSaleLinkedPoDisplay(soId, explicitPoId = "") {
+  const linkedPos = getLinkedPoIdsForSo(soId, explicitPoId);
+  const poHid = document.getElementById("saleSourcePoId");
+  if (poHid && !poHid.value && linkedPos.length) poHid.value = linkedPos[0];
+  const poSel = document.getElementById("saleLinkPoSelect");
+  if (poSel && linkedPos.length && [...poSel.options].some(o => o.value === linkedPos[0])) {
+    poSel.value = linkedPos[0];
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(poSel);
+  }
+  const badge = document.getElementById("saleSourceLinkBadge");
+  if (badge && soId) {
+    badge.innerHTML = linkedPos.length
+      ? `Linked to Sale Order <strong>${escapeHtml(soId)}</strong> &bull; Auto-linked PO(s): <strong>${linkedPos.map(escapeHtml).join(", ")}</strong>`
+      : `Linked to Sale Order <strong>${escapeHtml(soId)}</strong>`;
+  }
+  if (typeof saleLinesContainer !== "undefined" && saleLinesContainer) {
+    saleLinesContainer.querySelectorAll(".invoice-line").forEach(r => updateRowRateHint(r, "sale"));
+  }
+  if (typeof recalcSaleSummary === "function") recalcSaleSummary();
+}
 function onSaleLinkSoChange(val) {
   const el = document.getElementById("saleSourceOrderId");
   if (el) el.value = val || "";
+  syncSaleLinkedPoDisplay(val || "");
 }
 
 let bypass3WayMatchAudit = false;
@@ -8890,6 +8934,7 @@ function addSaleRow(preset, autoFocus = false) {
     const key = (preset.kind === "service" ? "svc:" : "prod:") + preset.itemId;
     sel.value = key;
     syncSearchableSelect(sel);
+    updateRowRateHint(row, "sale");
   }
   if (autoFocus && !preset && sel._ssTrigger) { setTimeout(() => sel._ssTrigger.click(), 10); }
 }
@@ -8947,12 +8992,32 @@ function isZeroCostChargeItem(entry) {
   const name = String(entry.name || "").toLowerCase();
   return /\b(transport|freight|porter|courier|delivery\s*charge|packing|forwarding|loading|unloading|hamali)\b/i.test(name);
 }
-function getEffectiveItemBuyCost(entry) {
+function getLinkedPoIdsForSo(soId, explicitPoId = "") {
+  const ids = [];
+  if (explicitPoId) ids.push(explicitPoId);
+  if (soId) {
+    (state.purchaseOrders || []).forEach(po => {
+      if (po && po.sourceSaleOrderId === soId && !ids.includes(po.id)) ids.push(po.id);
+    });
+  }
+  return ids;
+}
+function getLinkedPoIdsForSaleForm() {
+  const soId = (document.getElementById("saleSourceOrderId")?.value || "").trim();
+  const poId = (document.getElementById("saleSourcePoId")?.value || "").trim();
+  return getLinkedPoIdsForSo(soId, poId);
+}
+function getEffectiveItemBuyCost(entry, linkedPoIds = []) {
   if (!entry) return 0;
   if (isZeroCostChargeItem(entry)) return 0;
+  if (Array.isArray(linkedPoIds) && linkedPoIds.length && typeof getPurchaseRateHistoryForItem === "function") {
+    const poHist = getPurchaseRateHistoryForItem(entry.id, entry.name, linkedPoIds).filter(h => h.isPreferred);
+    if (poHist.length && Number(poHist[0].rate) > 0) return Number(poHist[0].rate);
+  }
+  if (Number(entry.buyPrice || 0) > 0) return Number(entry.buyPrice);
   const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(entry.id, entry.name) : null;
   if (lastBuy && Number(lastBuy.rate) > 0) return Number(lastBuy.rate);
-  return Number(entry.buyPrice || 0);
+  return 0;
 }
 function computeItemNetInOutStock(itemId, itemName) {
   const key = normalizeItemNameKey(itemName);
@@ -9017,6 +9082,7 @@ function syncItemBuyPricesFromPurchases() {
 
 function getSaleComputation() {
   const taxMode = document.getElementById("saleTaxMode").value;
+  const linkedPoIds = typeof getLinkedPoIdsForSaleForm === "function" ? getLinkedPoIdsForSaleForm() : [];
   let discTotal = 0, taxableTotal = 0, gstTotal = 0, itemsTotal = 0, profit = 0; const lines = [];
   saleLinesContainer.querySelectorAll(".invoice-line").forEach(row => {
     const entry = resolveCatalogEntry(row.querySelector(".line-item").value);
@@ -9034,7 +9100,7 @@ function getSaleComputation() {
     row.querySelector(".line-subtotal").value = formatPlainINR(lineTotal);
     if (entry && qty > 0) {
       discTotal += discAmt; taxableTotal += lineTaxable; gstTotal += lineTax; itemsTotal += lineTotal;
-      const isPassThrough = isZeroCostChargeItem(entry); const unitCost = isPassThrough ? 0 : getEffectiveItemBuyCost(entry); if (!isPassThrough) profit += (lineTaxable - unitCost * qty);
+      const isPassThrough = isZeroCostChargeItem(entry); const unitCost = isPassThrough ? 0 : getEffectiveItemBuyCost(entry, linkedPoIds); if (!isPassThrough) profit += (lineTaxable - unitCost * qty);
       const invItem = entry.kind === "product" ? state.items.find(i => i.id === entry.id) : null;
       const desc = (row.querySelector(".line-desc") ? row.querySelector(".line-desc").value.trim() : "");
       lines.push({ kind: entry.kind, itemId: entry.id, name: entry.name, desc, hsn: entry.hsn, unit: invItem ? (invItem.unit || "PCS") : "HR", qty, buyPrice: unitCost, sellPrice: rate, discPct, discAmt, gstRate, taxAmt: lineTax, lineTotal });
@@ -9091,13 +9157,15 @@ function recalcSaleSummary() {
   if (typeof renderMobileBilledItems === "function") renderMobileBilledItems("sale");
 }
 
-function createSaleFromLines({ customer, phone, lines, taxMode, transportName = "", vehicleNo = "", terms = "", sourceQuoteId = "", sourceOrderId = "", sourceChallanId = "" }) {
+function createSaleFromLines({ customer, phone, lines, taxMode, transportName = "", vehicleNo = "", terms = "", sourceQuoteId = "", sourceOrderId = "", sourceChallanId = "", sourcePoId = "" }) {
+  const linkedPoIds = typeof getLinkedPoIdsForSo === "function" ? getLinkedPoIdsForSo(sourceOrderId, sourcePoId) : [];
   const enriched = [];
   for (const ln of lines) {
     const qty = Number(ln.qty || 1), kind = ln.kind || "product";
     const inv = kind === "product" ? state.items.find(i => i.id === ln.itemId) : null;
     if (kind === "product" && (!inv || Number(inv.stock) < qty)) { showToast(`Insufficient stock for ${ln.name}`); return null; }
-    enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: inv ? Number(inv.buyPrice || 0) : 0, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
+    const effBuy = getEffectiveItemBuyCost({ kind, id: ln.itemId, name: ln.name, buyPrice: inv ? Number(inv.buyPrice || 0) : 0 }, linkedPoIds);
+    enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: effBuy, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
   }
   enriched.forEach(ln => { if (ln.kind === "product") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock) - Number(ln.qty || 0); } });
   const discTotal = Number(enriched.reduce((a, b) => a + Number(b.discAmt || 0), 0).toFixed(2));
@@ -9107,12 +9175,12 @@ function createSaleFromLines({ customer, phone, lines, taxMode, transportName = 
   const total = Math.round(rawTotal);
   const roundOff = Number((total - rawTotal).toFixed(2));
   const profit = Number(enriched.reduce((a, b) => {
-    const uCost = getEffectiveItemBuyCost({ kind: b.kind || "product", id: b.itemId, name: b.name, buyPrice: b.buyPrice });
+    const uCost = getEffectiveItemBuyCost({ kind: b.kind || "product", id: b.itemId, name: b.name, buyPrice: b.buyPrice }, linkedPoIds);
     return a + ((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)) - uCost * Number(b.qty || 0));
   }, 0).toFixed(2));
   const docNo = getNextDocNumber(getSavedPrefix("sales", "BILL-"), "sales");
   recordSequenceNumber(getSavedPrefix("sales", "BILL-"), "sales", docNo);
-  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, date: TODAY, customer, phone: phone || "", mode: getDefaultBankPaymentMode(), taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff, autoRoundOff: true, lines: enriched, discTotal, taxableTotal, gstTotal, total, profit, paid: 0, due: total };
+  const bill = { id: docNo, sourceQuoteId, sourceOrderId, sourceChallanId, sourcePoId: linkedPoIds[0] || sourcePoId || "", sourcePoIds: linkedPoIds, date: TODAY, customer, phone: phone || "", mode: getDefaultBankPaymentMode(), taxMode: taxMode || "none", transportName, vehicleNo, terms, serials: [], shipping: 0, roundOff, autoRoundOff: true, lines: enriched, discTotal, taxableTotal, gstTotal, total, profit, paid: 0, due: total };
   state.sales.push(bill); logActivity("Created Invoice", `${bill.id} (${bill.customer})`); return bill;
 }
 
@@ -9175,7 +9243,8 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
   const srcQtS = (document.getElementById('saleSourceQuoteId') && document.getElementById('saleSourceQuoteId').value) || '';
   const srcSoS = (document.getElementById('saleSourceOrderId') && document.getElementById('saleSourceOrderId').value) || '';
   const srcDcS = (document.getElementById('saleSourceChallanId') && document.getElementById('saleSourceChallanId').value) || ''; const srcPoS = (document.getElementById('saleSourcePoId') && document.getElementById('saleSourcePoId').value) || '';
-  oldLinks = { sourceQuoteId: srcQtS || oldLinks.sourceQuoteId || "", sourceOrderId: srcSoS, sourceChallanId: srcDcS || oldLinks.sourceChallanId || "", sourcePoId: srcPoS };
+  const autoLinkedPoIds = getLinkedPoIdsForSo(srcSoS, srcPoS);
+  oldLinks = { sourceQuoteId: srcQtS || oldLinks.sourceQuoteId || "", sourceOrderId: srcSoS, sourceChallanId: srcDcS || oldLinks.sourceChallanId || "", sourcePoId: autoLinkedPoIds[0] || srcPoS || "", sourcePoIds: autoLinkedPoIds };
   const bill = { id: docNo, ...oldLinks, date: sDateVal, paymentTermsDays: sTermsDays, dueDate: getEffectiveDueDate(sDateVal, sTermsDays), splitCash, splitBankId, splitBankAmt, shipping, roundOff, ...readShipTo("saleShip"), transportName: document.getElementById("saleTransport").value.trim(), vehicleNo: document.getElementById("saleVehicle").value.trim(), terms: document.getElementById("saleTerms").value.trim(), stdTerms: document.getElementById("saleStdTerms").value.trim(), customer: document.getElementById("saleCustomer").value.trim() || "Walk-in Customer", phone: document.getElementById("salePhone").value.trim(), mode: payModeVal, taxMode, serials, lines, discTotal, taxableTotal, gstTotal, total, profit, paid, due };
   if (editId) { const idx = state.sales.findIndex(b => b.id === editId); if (idx !== -1) state.sales[idx] = bill; logActivity("Updated Invoice", bill.id); showToast("Sale invoice updated: " + bill.id); }
   else { state.sales.push(bill); logActivity("Created Invoice", `${bill.id} (${bill.customer})`); showToast("Sale invoice saved: " + bill.id); }
@@ -10195,6 +10264,52 @@ function getLastBuyRateForItem(itemId, itemName) {
   return null;
 }
 
+function getPurchaseRateHistoryForItem(itemId, itemName, preferredPoIds = []) {
+  const nameKey = normalizeItemNameKey(itemName);
+  const prefSet = new Set(Array.isArray(preferredPoIds) ? preferredPoIds : []);
+  const out = [];
+  const extractNet = (doc, isPo) => {
+    const lines = getDocLinesNormalized(doc, "buyPrice");
+    lines.forEach(match => {
+      if ((itemId && match.itemId === itemId) || (nameKey && normalizeItemNameKey(match.name) === nameKey)) {
+        const qty = Math.max(0.001, Number(match.qty || 1));
+        const basicRate = Number(match.rate || 0);
+        const discPct = Number(match.discPct || 0);
+        let netRate = basicRate;
+        const taxableLine = Number(match.total || 0) - Number(match.taxAmt || 0);
+        if (doc.taxMode === "inclusive" && taxableLine > 0) netRate = Number((taxableLine / qty).toFixed(2));
+        else if (discPct > 0) netRate = Number((basicRate * (1 - discPct / 100)).toFixed(2));
+        else if (match.total > 0 && taxableLine > 0 && Math.abs((taxableLine / qty) - basicRate) > 0.01 && (taxableLine / qty) < basicRate) netRate = Number((taxableLine / qty).toFixed(2));
+        if (netRate > 0) {
+          out.push({
+            rate: netRate, basicRate, discPct,
+            supplier: doc.supplier || "Supplier",
+            date: doc.date || "",
+            docId: doc.id,
+            isPo,
+            isPreferred: prefSet.has(doc.id)
+          });
+        }
+      }
+    });
+  };
+  const sortedPos = typeof sortDocsSequentialDesc === "function" ? sortDocsSequentialDesc(state.purchaseOrders || []) : [...(state.purchaseOrders || [])].reverse();
+  const sortedPurs = typeof sortDocsSequentialDesc === "function" ? sortDocsSequentialDesc(state.purchases || []) : [...(state.purchases || [])].reverse();
+  sortedPos.forEach(po => { if (prefSet.has(po.id)) extractNet(po, true); });
+  sortedPurs.forEach(p => extractNet(p, false));
+  sortedPos.forEach(po => { if (!prefSet.has(po.id)) extractNet(po, true); });
+  return out;
+}
+
+function buildPurchaseRateSelectHtml(hist, onChangeExpr, labelPrefix = "Last Purchases") {
+  if (!hist || !hist.length) return "";
+  const opts = hist.slice(0, 25).map(h => {
+    const tag = h.isPreferred ? " [Linked PO]" : (h.isPo ? " [PO]" : "");
+    return `<option value="${h.rate}">${escapeHtml(formatPlainINR(h.rate))} &bull; ${escapeHtml(h.supplier)} &bull; ${escapeHtml(formatSlashDate(h.date))} (${escapeHtml(h.docId)})${tag}</option>`;
+  }).join("");
+  return `<select style="max-width:340px;padding:3px 6px;font-size:11.5px;background:var(--surface);" onchange="${onChangeExpr}"><option value="">-- ${escapeHtml(labelPrefix)} (${hist.length}) --</option>${opts}</select>`;
+}
+
 function updateRowRateHint(row, formKey) {
   if (!row) return;
   const hintBar = row.querySelector(".rate-hint-bar");
@@ -10203,28 +10318,39 @@ function updateRowRateHint(row, formKey) {
   const entry = resolveCatalogEntry(sel.value);
   if (!entry) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
 
+  const linkedPos = formKey === "sale" && typeof getLinkedPoIdsForSaleForm === "function" ? getLinkedPoIdsForSaleForm() : [];
+  const purHist = typeof getPurchaseRateHistoryForItem === "function" ? getPurchaseRateHistoryForItem(entry.id, entry.name, linkedPos) : [];
+  const purSelHtml = buildPurchaseRateSelectHtml(purHist, `if(this.value){applyHintRate(this,parseFloat(this.value),'${formKey}');this.value='';}`, "Select Last Purchase Rate");
+
   const isSaleSide = formKey === "sale" || formKey === "quote" || formKey === "so";
   if (isSaleSide) {
     const custId = formKey === "sale" ? "saleCustomer" : formKey === "quote" ? "quoteCustomer" : "soCustomer";
     const custName = (document.getElementById(custId) && document.getElementById(custId).value || "").trim();
     const last = getLastSoldRateForPartyItem(custName, entry.id, entry.name);
-    if (!last) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
+    const linkedPoEntry = purHist.find(h => h.isPreferred);
+    const parts = [];
+    if (linkedPoEntry) {
+      parts.push(`<span>Linked PO Buy Cost (${escapeHtml(linkedPoEntry.docId)}): <strong>${fmtINR(linkedPoEntry.rate)}</strong> from ${escapeHtml(linkedPoEntry.supplier)} (${escapeHtml(formatSlashDate(linkedPoEntry.date))}) <em style="color:var(--muted);">(P&amp;L only)</em></span>`);
+    }
+    if (last) {
+      parts.push(`<span>Last sold to <strong>${escapeHtml(custName)}</strong>: <strong>${fmtINR(last.rate)}</strong> (${escapeHtml(last.docId)}, ${escapeHtml(formatSlashDate(last.date))}) <button type="button" class="btn btn-primary btn-sm" style="padding:2px 8px;font-size:11px;margin-left:4px;" onclick="applyHintRate(this, ${last.rate}, '${formKey}')">Apply ${escapeHtml(formatPlainINR(last.rate))}</button></span>`);
+    }
+    if (!parts.length) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
     hintBar.classList.remove("warn");
     hintBar.classList.add("show");
-    hintBar.innerHTML = `<span>Last sold to <strong>${escapeHtml(custName)}</strong>: <strong>${fmtINR(last.rate)}</strong> (${escapeHtml(last.docId)}, ${escapeHtml(formatSlashDate(last.date))})</span>
-      <button type="button" class="btn btn-primary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="applyHintRate(this, ${last.rate}, '${formKey}')">Apply ${escapeHtml(formatPlainINR(last.rate))}</button>`;
+    hintBar.innerHTML = parts.join("");
   } else if (formKey === "po" || formKey === "purchase") {
     const lastBuy = getLastBuyRateForItem(entry.id, entry.name);
-    if (!lastBuy) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
+    if (!lastBuy && !purSelHtml) { hintBar.classList.remove("show", "warn"); hintBar.innerHTML = ""; return; }
     const curRate = parseFloat(row.querySelector(".line-rate").value) || 0;
     const curDisc = Math.min(100, Math.max(0, parseFloat(row.querySelector(".line-disc").value) || 0));
     const curNetRate = Number((curRate * (1 - curDisc / 100)).toFixed(2));
-    const higher = curNetRate > (lastBuy.rate + 0.01) && lastBuy.rate > 0;
-    hintBar.classList.toggle("warn", higher);
+    const higher = lastBuy && curNetRate > (lastBuy.rate + 0.01) && lastBuy.rate > 0;
+    hintBar.classList.toggle("warn", !!higher);
     hintBar.classList.add("show");
-    const discNote = lastBuy.discPct > 0 ? ` (net after ${lastBuy.discPct}% disc on ${formatPlainINR(lastBuy.basicRate)})` : (lastBuy.rate < lastBuy.basicRate ? ` (net of basic ${formatPlainINR(lastBuy.basicRate)})` : "");
-    hintBar.innerHTML = `<span>${higher ? "&#9888; Higher than last buy rate! " : ""}Last bought: <strong>${fmtINR(lastBuy.rate)}</strong>${escapeHtml(discNote)} from ${escapeHtml(lastBuy.supplier)} (${escapeHtml(lastBuy.docId)}, ${escapeHtml(formatSlashDate(lastBuy.date))})</span>
-      <button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="applyHintRate(this, ${lastBuy.rate}, '${formKey}')">Apply ${escapeHtml(formatPlainINR(lastBuy.rate))}</button>`;
+    const discNote = lastBuy ? (lastBuy.discPct > 0 ? ` (net after ${lastBuy.discPct}% disc on ${formatPlainINR(lastBuy.basicRate)})` : (lastBuy.rate < lastBuy.basicRate ? ` (net of basic ${formatPlainINR(lastBuy.basicRate)})` : "")) : "";
+    const lastText = lastBuy ? `<span>${higher ? "&#9888; Higher than last buy rate! " : ""}Last bought: <strong>${fmtINR(lastBuy.rate)}</strong>${escapeHtml(discNote)} from ${escapeHtml(lastBuy.supplier)} (${escapeHtml(lastBuy.docId)}, ${escapeHtml(formatSlashDate(lastBuy.date))})</span><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="applyHintRate(this, ${lastBuy.rate}, '${formKey}')">Apply ${escapeHtml(formatPlainINR(lastBuy.rate))}</button>` : "";
+    hintBar.innerHTML = `${lastText}${purSelHtml}`;
   }
 }
 
@@ -12169,6 +12295,8 @@ function applySelectedPendingOrder() {
     recalcSaleSummary();
     const badge = document.getElementById("saleSourceLinkBadge");
     if (badge) badge.innerHTML = `Linked to ${escapeHtml(sel.docType)} <strong>${escapeHtml(sel.id)}</strong> (${escapeHtml(sel.party)}) — remove unwanted rows if needed`;
+    const curSoId = document.getElementById("saleSourceOrderId")?.value || "";
+    if (curSoId) syncSaleLinkedPoDisplay(curSoId, document.getElementById("saleSourcePoId")?.value || "");
   }
   modalBackdrop.classList.remove("open");
   initAllSearchableControls();
