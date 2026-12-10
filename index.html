@@ -1445,7 +1445,7 @@
           <div class="card-title" id="productFormTitle">Add Product</div>
           <form id="productForm" class="form-grid">
             <input type="hidden" id="editProductId" />
-            <div class="form-group"><label for="prodName">Product Name *</label><input type="text" id="prodName" required oninput="checkLiveProdNameDuplicate()" onblur="checkLiveProdNameDuplicate()" /><div id="prodDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="prodName">Product Name *</label><input type="text" id="prodName" required autocomplete="off" oninput="checkLiveProdNameDuplicate()" onblur="setTimeout(()=>{const s=document.getElementById('prodSuggestList');if(s&&!s.matches(':hover'))s.style.display='none';},180)" /><div id="prodDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div><div id="prodSuggestList" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);max-height:190px;overflow-y:auto;box-shadow:var(--shadow);"></div></div>
             <div class="form-group"><label for="prodCategory">Category</label><select id="prodCategory"></select></div>
             <div class="form-group"><label for="prodUnit">Unit</label><select id="prodUnit"></select></div>
             <div class="form-group"><label for="prodSku">SKU / Barcode</label><input type="text" id="prodSku" placeholder="e.g., SKU-101" /></div>
@@ -1506,7 +1506,7 @@
           <div class="card-title" id="serviceFormTitle">Add Service</div>
           <form id="serviceForm" class="form-grid">
             <input type="hidden" id="editServiceId" />
-            <div class="form-group"><label for="svcName">Service Name *</label><input type="text" id="svcName" required /></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="svcName">Service Name *</label><input type="text" id="svcName" required autocomplete="off" oninput="checkLiveServiceNameDuplicate()" onblur="setTimeout(()=>{const s=document.getElementById('svcSuggestList');if(s&&!s.matches(':hover'))s.style.display='none';},180)" /><div id="svcDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div><div id="svcSuggestList" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);max-height:170px;overflow-y:auto;box-shadow:var(--shadow);"></div></div>
             <div class="form-group"><label for="svcCategory">Category</label><select id="svcCategory"></select></div>
             <div class="form-group"><label for="svcUnit">Unit</label><select id="svcUnit"></select></div>
             <div class="form-group"><label for="svcSac">SAC Code</label><input type="text" id="svcSac" /></div>
@@ -1538,7 +1538,7 @@
           <div class="card-title" id="catFormTitle">Add Category</div>
           <form id="categoryForm" class="form-grid">
             <input type="hidden" id="editCatOldName" />
-            <div class="form-group"><label for="catName">Category Name *</label><input type="text" id="catName" required /></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="catName">Category Name *</label><input type="text" id="catName" required autocomplete="off" oninput="checkLiveCatNameDuplicate()" onblur="checkLiveCatNameDuplicate()" /><div id="catDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveCatBtn">Save Category</button>
               <button type="button" class="btn btn-secondary" id="cancelEditCatBtn" style="display:none;" onclick="resetCatForm()">Cancel</button>
@@ -2031,7 +2031,7 @@
           <div class="card-title" id="bankFormTitle">Add Bank Account</div>
           <form id="bankAccountForm" class="form-grid">
             <input type="hidden" id="editBankId" />
-            <div class="form-group"><label for="bankName">Bank Name *</label><input type="text" id="bankName" placeholder="e.g., State Bank of India" required /></div>
+            <div class="form-group" style="grid-column:1 / -1;"><label for="bankName">Bank Name *</label><input type="text" id="bankName" placeholder="e.g., State Bank of India" required autocomplete="off" oninput="checkLiveBankNameDuplicate()" onblur="checkLiveBankNameDuplicate()" /><div id="bankDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div></div>
             <div class="form-group"><label for="bankHolder">Account Holder Name</label><input type="text" id="bankHolder" placeholder="e.g., Ayodhya Enterprises" /></div>
             <div class="form-group"><label for="bankAccNo">Account No.</label><input type="text" id="bankAccNo" placeholder="e.g., 12345678901" /></div>
             <div class="form-group"><label for="bankIfsc">IFSC Code</label><div style="display:flex;gap:6px;flex-wrap:wrap;"><input type="text" id="bankIfsc" placeholder="e.g., SBIN0001234" style="text-transform:uppercase;flex:1;min-width:130px;" /><button type="button" class="btn btn-secondary btn-sm" onclick="verifyIfscOnline()">Verify IFSC</button><button type="button" class="btn btn-secondary btn-sm" onclick="verifyBankBeneficiary()">Verify Beneficiary</button></div><div id="bankVerifyStatus" style="font-size:11px;margin-top:4px;color:var(--muted);"></div></div>
@@ -2205,7 +2205,7 @@
         <div class="card-title" id="partyMasterFormTitle">Create Party Master</div>
         <form id="partyMasterForm" class="form-grid">
           <input type="hidden" id="editPartyMasterId" />
-          <div class="form-group"><label for="pmName">Party / Vendor Name *</label><input type="text" id="pmName" placeholder="e.g., Metro Wholesale" required /></div>
+          <div class="form-group" style="grid-column:1 / -1;"><label for="pmName">Party / Vendor Name *</label><input type="text" id="pmName" placeholder="e.g., Metro Wholesale" required autocomplete="off" oninput="checkLivePartyNameDuplicate()" onblur="setTimeout(()=>{const s=document.getElementById('pmSuggestList');if(s&&!s.matches(':hover'))s.style.display='none';},180)" /><div id="pmDupAlert" style="display:none;margin-top:4px;font-size:12px;color:var(--danger);background:rgba(220,38,38,0.08);border:1px solid var(--danger);border-radius:6px;padding:6px 8px;"></div><div id="pmSuggestList" style="display:none;margin-top:4px;border:1px solid var(--border);border-radius:6px;background:var(--surface);max-height:170px;overflow-y:auto;box-shadow:var(--shadow);"></div></div>
           <div class="form-group">
             <label for="pmType">Party Type</label>
             <select id="pmType">
@@ -6442,6 +6442,12 @@ document.getElementById("partyMasterForm").addEventListener("submit", e => {
   };
   if (!rec.name) return;
   if (!Array.isArray(state.partiesMaster)) state.partiesMaster = [];
+  const dupPm = state.partiesMaster.find(p => p.id !== editId && normalizeItemDupKey(p.name) === normalizeItemDupKey(rec.name));
+  if (dupPm) {
+    showToast(`Duplicate party: "${dupPm.name}" already exists`);
+    openWarningModal("Duplicate Party Found", `"${dupPm.name}" already exists in Party Master. Edit the existing party instead?`, () => startEditPartyMaster(dupPm.id));
+    return;
+  }
   if (editId) {
     const idx = state.partiesMaster.findIndex(x => x.id === editId);
     if (idx !== -1) state.partiesMaster[idx] = rec;
@@ -6453,9 +6459,66 @@ document.getElementById("partyMasterForm").addEventListener("submit", e => {
   saveState(); resetPartyMasterForm(); renderAll();
 });
 
+function checkLivePartyNameDuplicate() {
+  const inp = document.getElementById("pmName");
+  const alertEl = document.getElementById("pmDupAlert");
+  const sugEl = document.getElementById("pmSuggestList");
+  if (!inp || !alertEl) return;
+  const val = inp.value.trim();
+  const editId = (document.getElementById("editPartyMasterId") && document.getElementById("editPartyMasterId").value) || "";
+  const key = normalizeItemDupKey(val);
+  if (!key) {
+    alertEl.style.display = "none"; alertEl.innerHTML = "";
+    if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+    return;
+  }
+  const matches = (state.partiesMaster || []).filter(p => p.id !== editId && normalizeItemDupKey(p.name) === key);
+  if (matches.length) {
+    const first = matches[0];
+    alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Party already exists: <em>${escapeHtml(first.name)}</em></span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="startEditPartyMaster('${escapeAttr(first.id)}')">Edit Existing</button><button type="button" class="btn btn-danger btn-sm" onclick="resetPartyMasterForm()">Cancel Entry</button></div></div>`;
+    alertEl.style.display = "block";
+  } else {
+    alertEl.style.display = "none"; alertEl.innerHTML = "";
+  }
+  if (sugEl) {
+    if (!editId && val.length >= 2) {
+      const sugParties = (state.partiesMaster || []).filter(p => normalizeItemDupKey(p.name) !== key && matchesCaseInsensitiveTokens(`${p.name || ""} ${p.type || ""} ${p.gstin || ""} ${p.address || ""}`, val)).slice(0, 6);
+      if (sugParties.length) {
+        sugEl.innerHTML = `<div style="padding:4px 8px;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-alt);border-bottom:1px solid var(--border);">Use Existing Party Details for New Entry (Opening Bal = 0):</div>` +
+          sugParties.map(p => `<div onmousedown="event.preventDefault();useExistingPartyAsTemplate('${escapeAttr(p.id)}')" style="padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border);font-size:12px;" onmouseover="this.style.background='var(--surface-alt)'" onmouseout="this.style.background=''"><strong>${highlightMatchHtml(p.name, val)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(p.type || "")}${p.phone ? " &bull; " + escapeHtml(p.phone) : ""}</div></div>`).join("");
+        sugEl.style.display = "block";
+      } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+    } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  }
+}
+function useExistingPartyAsTemplate(id) {
+  const pm = (state.partiesMaster || []).find(x => x.id === id);
+  if (!pm) return;
+  document.getElementById("editPartyMasterId").value = "";
+  document.getElementById("pmName").value = pm.name || "";
+  document.getElementById("pmType").value = pm.type || "Vendor / Supplier";
+  document.getElementById("pmContactPerson").value = pm.contactPerson || "";
+  document.getElementById("pmPhone").value = pm.phone || "";
+  document.getElementById("pmEmail").value = pm.email || "";
+  document.getElementById("pmWebsite").value = pm.website || "";
+  document.getElementById("pmGstin").value = "";
+  document.getElementById("pmOpeningBal").value = 0;
+  if (document.getElementById("pmCreditLimit")) document.getElementById("pmCreditLimit").value = pm.creditLimit || 0;
+  if (document.getElementById("pmOpeningType")) document.getElementById("pmOpeningType").value = pm.openingBalanceType || "auto";
+  document.getElementById("pmCreditDays").value = pm.creditDays || 0;
+  fillSplitAddress("pmAddr", pm.addressParts, pm.address);
+  const sugEl = document.getElementById("pmSuggestList");
+  if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  checkLivePartyNameDuplicate();
+  const nm = document.getElementById("pmName");
+  if (nm) nm.focus();
+  showToast("Party details copied (Opening Bal = ₹0) — update name & save as new");
+}
 function resetPartyMasterForm() {
   document.getElementById("editPartyMasterId").value = ""; document.getElementById("partyMasterForm").reset();
   document.getElementById("pmOpeningBal").value = 0; document.getElementById("partyCustomFieldsContainer").innerHTML = "";
+  const da = document.getElementById("pmDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; }
+  const sl = document.getElementById("pmSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; }
   document.getElementById("partyMasterFormTitle").textContent = "Create Party Master";
   document.getElementById("savePartyMasterBtn").textContent = "Save Party"; document.getElementById("cancelPartyMasterEditBtn").style.display = "none";
 }
@@ -7310,19 +7373,62 @@ document.getElementById("productForm").addEventListener("submit", e => {
 function checkLiveProdNameDuplicate() {
   const inp = document.getElementById("prodName");
   const alertEl = document.getElementById("prodDupAlert");
+  const sugEl = document.getElementById("prodSuggestList");
   if (!inp || !alertEl) return;
   const val = inp.value.trim();
   const editId = (document.getElementById("editProductId") && document.getElementById("editProductId").value) || "";
   const key = normalizeItemDupKey(val);
-  if (!key) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  if (!key) {
+    alertEl.style.display = "none"; alertEl.innerHTML = "";
+    if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+    return;
+  }
   const matches = (state.items || []).filter(i => i.id !== editId && normalizeItemDupKey(i.name) === key);
-  if (!matches.length) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
-  const first = matches[0];
-  const moreText = matches.length > 1 ? ` (+${matches.length - 1} more)` : "";
-  alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Similar item already exists: <em>${escapeHtml(first.name)}</em>${moreText}</span><button type="button" class="btn btn-secondary btn-sm" onclick="startEditProduct('${escapeAttr(first.id)}')">Edit Existing</button></div>`;
-  alertEl.style.display = "block";
+  if (matches.length) {
+    const first = matches[0];
+    const moreText = matches.length > 1 ? ` (+${matches.length - 1} more)` : "";
+    alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Similar item already exists: <em>${escapeHtml(first.name)}</em>${moreText}</span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="startEditProduct('${escapeAttr(first.id)}')">Edit Existing</button><button type="button" class="btn btn-danger btn-sm" onclick="resetProductForm()">Cancel Entry</button></div></div>`;
+    alertEl.style.display = "block";
+  } else {
+    alertEl.style.display = "none"; alertEl.innerHTML = "";
+  }
+  if (sugEl) {
+    if (!editId && val.length >= 2) {
+      const sugItems = (state.items || []).filter(i => normalizeItemDupKey(i.name) !== key && matchesCaseInsensitiveTokens(`${i.name || ""} ${i.category || ""} ${i.hsn || ""} ${i.desc || ""}`, val)).slice(0, 8);
+      if (sugItems.length) {
+        sugEl.innerHTML = `<div style="padding:4px 8px;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-alt);border-bottom:1px solid var(--border);">Use Existing Details for New Product (Prices Not Copied):</div>` +
+          sugItems.map(it => `<div onmousedown="event.preventDefault();useExistingProductAsTemplate('${escapeAttr(it.id)}')" style="padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border);font-size:12px;" onmouseover="this.style.background='var(--surface-alt)'" onmouseout="this.style.background=''"><strong>${highlightMatchHtml(it.name, val)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(it.category || "General")} &bull; ${escapeHtml(it.unit || "PCS")}${it.hsn ? " &bull; HSN: " + escapeHtml(it.hsn) : ""} &bull; GST: ${Number(it.gstRate || 0)}%</div></div>`).join("");
+        sugEl.style.display = "block";
+      } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+    } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  }
 }
-function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
+function useExistingProductAsTemplate(id) {
+  const it = (state.items || []).find(i => i.id === id);
+  if (!it) return;
+  document.getElementById("editProductId").value = "";
+  document.getElementById("prodName").value = it.name || "";
+  document.getElementById("prodCategory").value = it.category || "General";
+  document.getElementById("prodUnit").value = it.unit || "PCS";
+  document.getElementById("prodSku").value = "";
+  document.getElementById("prodHsn").value = it.hsn || "";
+  document.getElementById("prodWarranty").value = it.warrantyMonths || 0;
+  document.getElementById("prodBuyPrice").value = 0;
+  document.getElementById("prodSellPrice").value = 0;
+  document.getElementById("prodWholesalePrice").value = 0;
+  document.getElementById("prodGstRate").value = it.gstRate || 0;
+  document.getElementById("prodStock").value = "";
+  document.getElementById("prodAlert").value = 0;
+  document.getElementById("prodDesc").value = it.desc || "";
+  document.getElementById("prodSerials").value = "";
+  const sugEl = document.getElementById("prodSuggestList");
+  if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  checkLiveProdNameDuplicate();
+  const nm = document.getElementById("prodName");
+  if (nm) { nm.focus(); }
+  showToast("Details copied (prices & stock left blank) — update name & save as new");
+}
+function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("prodSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; }
 function startEditProduct(id) { const it = state.items.find(i => i.id === id); if (!it) return; document.getElementById("editProductId").value = it.id; document.getElementById("prodName").value = it.name; document.getElementById("prodCategory").value = it.category || ""; document.getElementById("prodUnit").value = it.unit || "PCS"; document.getElementById("prodSku").value = it.sku || ""; document.getElementById("prodHsn").value = it.hsn || ""; document.getElementById("prodWarranty").value = it.warrantyMonths || 0; document.getElementById("prodBuyPrice").value = it.buyPrice; document.getElementById("prodSellPrice").value = it.sellPrice; document.getElementById("prodWholesalePrice").value = it.wholesalePrice || 0; document.getElementById("prodGstRate").value = it.gstRate || 0; document.getElementById("prodStock").value = it.stock; document.getElementById("prodAlert").value = it.alertQty || 0; document.getElementById("prodDesc").value = it.desc || ""; document.getElementById("prodSerials").value = (it.serials || []).join(", "); document.getElementById("productFormTitle").textContent = "Edit Product"; document.getElementById("saveProductBtn").textContent = "Update Product"; document.getElementById("cancelEditProductBtn").style.display = "inline-flex"; checkLiveProdNameDuplicate(); switchView("items"); switchItemSubtab("products"); scrollToAndFocusForm("productForm", "prodName"); }
 function deleteProduct(id) {
   const it = state.items.find(i => i.id === id); if (!it) return;
@@ -7379,10 +7485,60 @@ document.getElementById("serviceForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editServiceId").value;
   const svc = { id: editId || ("svc_" + Date.now()), name: document.getElementById("svcName").value.trim(), category: document.getElementById("svcCategory").value || "Services", unit: document.getElementById("svcUnit").value || "HR", sac: document.getElementById("svcSac").value.trim(), rate: parseFloat(document.getElementById("svcRate").value) || 0, gstRate: Math.max(0, parseFloat(document.getElementById("svcGstRate").value) || 0), desc: document.getElementById("svcDesc").value.trim() };
   if (!svc.name) return;
+  const dupSvc = (state.services || []).find(s => s.id !== editId && normalizeItemDupKey(s.name) === normalizeItemDupKey(svc.name));
+  if (dupSvc) {
+    showToast(`Duplicate service: "${dupSvc.name}" already exists`);
+    openWarningModal("Duplicate Service Found", `"${dupSvc.name}" already exists. Edit the existing service instead?`, () => startEditService(dupSvc.id));
+    return;
+  }
   if (editId) { const idx = state.services.findIndex(s => s.id === editId); if (idx !== -1) state.services[idx] = svc; showToast("Service updated"); } else { state.services.push(svc); showToast("Service saved"); }
   saveState(); resetServiceForm(); renderAll();
 });
-function resetServiceForm() { document.getElementById("editServiceId").value = ""; document.getElementById("serviceForm").reset(); document.getElementById("svcGstRate").value = 0; document.getElementById("serviceFormTitle").textContent = "Add Service"; document.getElementById("saveServiceBtn").textContent = "Save Service"; document.getElementById("cancelEditServiceBtn").style.display = "none"; }
+function checkLiveServiceNameDuplicate() {
+  const inp = document.getElementById("svcName");
+  const alertEl = document.getElementById("svcDupAlert");
+  const sugEl = document.getElementById("svcSuggestList");
+  if (!inp || !alertEl) return;
+  const val = inp.value.trim();
+  const editId = (document.getElementById("editServiceId") && document.getElementById("editServiceId").value) || "";
+  const key = normalizeItemDupKey(val);
+  if (!key) { alertEl.style.display = "none"; alertEl.innerHTML = ""; if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; } return; }
+  const matches = (state.services || []).filter(s => s.id !== editId && normalizeItemDupKey(s.name) === key);
+  if (matches.length) {
+    const first = matches[0];
+    alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Service already exists: <em>${escapeHtml(first.name)}</em></span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="startEditService('${escapeAttr(first.id)}')">Edit Existing</button><button type="button" class="btn btn-danger btn-sm" onclick="resetServiceForm()">Cancel Entry</button></div></div>`;
+    alertEl.style.display = "block";
+  } else { alertEl.style.display = "none"; alertEl.innerHTML = ""; }
+  if (sugEl) {
+    if (!editId && val.length >= 2) {
+      const sugSvcs = (state.services || []).filter(s => normalizeItemDupKey(s.name) !== key && matchesCaseInsensitiveTokens(`${s.name || ""} ${s.category || ""} ${s.sac || ""} ${s.desc || ""}`, val)).slice(0, 6);
+      if (sugSvcs.length) {
+        sugEl.innerHTML = `<div style="padding:4px 8px;font-size:11px;font-weight:700;color:var(--muted);background:var(--surface-alt);border-bottom:1px solid var(--border);">Use Existing Service Details (Rate Not Copied):</div>` +
+          sugSvcs.map(s => `<div onmousedown="event.preventDefault();useExistingServiceAsTemplate('${escapeAttr(s.id)}')" style="padding:6px 8px;cursor:pointer;border-bottom:1px solid var(--border);font-size:12px;" onmouseover="this.style.background='var(--surface-alt)'" onmouseout="this.style.background=''"><strong>${highlightMatchHtml(s.name, val)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(s.category || "Services")} &bull; ${escapeHtml(s.unit || "HR")}${s.sac ? " &bull; SAC: " + escapeHtml(s.sac) : ""} &bull; GST: ${Number(s.gstRate || 0)}%</div></div>`).join("");
+        sugEl.style.display = "block";
+      } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+    } else { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  }
+}
+function useExistingServiceAsTemplate(id) {
+  const s = (state.services || []).find(x => x.id === id);
+  if (!s) return;
+  document.getElementById("editServiceId").value = "";
+  document.getElementById("svcName").value = s.name || "";
+  document.getElementById("svcCategory").value = s.category || "Services";
+  document.getElementById("svcUnit").value = s.unit || "HR";
+  document.getElementById("svcSac").value = s.sac || "";
+  document.getElementById("svcRate").value = "";
+  document.getElementById("svcGstRate").value = s.gstRate || 0;
+  document.getElementById("svcDesc").value = s.desc || "";
+  const sugEl = document.getElementById("svcSuggestList");
+  if (sugEl) { sugEl.style.display = "none"; sugEl.innerHTML = ""; }
+  checkLiveServiceNameDuplicate();
+  const nm = document.getElementById("svcName");
+  if (nm) nm.focus();
+  showToast("Service details copied (Rate left blank) — update name & save as new");
+}
+function resetServiceForm() { document.getElementById("editServiceId").value = ""; document.getElementById("serviceForm").reset(); document.getElementById("svcGstRate").value = 0; const da = document.getElementById("svcDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("svcSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } document.getElementById("serviceFormTitle").textContent = "Add Service"; document.getElementById("saveServiceBtn").textContent = "Save Service"; document.getElementById("cancelEditServiceBtn").style.display = "none"; }
 function startEditService(id) { const s = state.services.find(x => x.id === id); if (!s) return; document.getElementById("editServiceId").value = s.id; document.getElementById("svcName").value = s.name; document.getElementById("svcCategory").value = s.category || "Services"; document.getElementById("svcUnit").value = s.unit || "HR"; document.getElementById("svcSac").value = s.sac || ""; document.getElementById("svcRate").value = s.rate; document.getElementById("svcGstRate").value = s.gstRate || 0; document.getElementById("svcDesc").value = s.desc || ""; document.getElementById("serviceFormTitle").textContent = "Edit Service"; document.getElementById("saveServiceBtn").textContent = "Update Service"; document.getElementById("cancelEditServiceBtn").style.display = "inline-flex"; switchView("items"); switchItemSubtab("services"); scrollToAndFocusForm("serviceForm", "svcName"); }
 function deleteService(id) { openWarningModal("Warning: Delete Service", "Delete this service item?", () => { state.services = state.services.filter(s => s.id !== id); saveState(); renderAll(); showToast("Service deleted"); }); }
 function renderServicesTable() {
@@ -7397,7 +7553,20 @@ document.getElementById("categoryForm").addEventListener("submit", e => {
   else if (!state.categories.includes(name)) { state.categories.push(name); showToast("Category saved"); }
   saveState(); resetCatForm(); renderAll();
 });
-function resetCatForm() { document.getElementById("editCatOldName").value = ""; document.getElementById("categoryForm").reset(); document.getElementById("catFormTitle").textContent = "Add Category"; document.getElementById("saveCatBtn").textContent = "Save Category"; document.getElementById("cancelEditCatBtn").style.display = "none"; }
+function checkLiveCatNameDuplicate() {
+  const inp = document.getElementById("catName");
+  const alertEl = document.getElementById("catDupAlert");
+  if (!inp || !alertEl) return;
+  const val = inp.value.trim();
+  const oldName = (document.getElementById("editCatOldName") && document.getElementById("editCatOldName").value) || "";
+  const key = normalizeItemDupKey(val);
+  if (!key) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  const match = (state.categories || []).find(c => c !== oldName && normalizeItemDupKey(c) === key);
+  if (!match) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Category already exists: <em>${escapeHtml(match)}</em></span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="startEditCat('${escapeAttr(match)}')">Edit Existing</button><button type="button" class="btn btn-danger btn-sm" onclick="resetCatForm()">Cancel Entry</button></div></div>`;
+  alertEl.style.display = "block";
+}
+function resetCatForm() { document.getElementById("editCatOldName").value = ""; document.getElementById("categoryForm").reset(); const da = document.getElementById("catDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } document.getElementById("catFormTitle").textContent = "Add Category"; document.getElementById("saveCatBtn").textContent = "Save Category"; document.getElementById("cancelEditCatBtn").style.display = "none"; }
 function startEditCat(name) { document.getElementById("editCatOldName").value = name; document.getElementById("catName").value = name; document.getElementById("catFormTitle").textContent = "Edit Category"; document.getElementById("saveCatBtn").textContent = "Update Category"; document.getElementById("cancelEditCatBtn").style.display = "inline-flex"; scrollToAndFocusForm("categoryForm", "catName"); }
 function deleteCategory(name) { openWarningModal("Warning: Delete Category", `Delete category "${name}"?`, () => { state.categories = state.categories.filter(c => c !== name); saveState(); renderAll(); }); }
 function renderCategoriesTable() {
@@ -10435,6 +10604,12 @@ document.getElementById("bankAccountForm").addEventListener("submit", e => {
     showOnBill: document.getElementById("bankShowOnBill").checked
   };
   if (!rec.name) return;
+  const dupBank = (state.bankAccounts || []).find(b => b.id !== editId && normalizeItemDupKey(b.name) === normalizeItemDupKey(rec.name));
+  if (dupBank) {
+    showToast(`Duplicate bank: "${dupBank.name}" already exists`);
+    openWarningModal("Duplicate Bank Account Found", `"${dupBank.name}" already exists. Edit the existing bank account instead?`, () => startEditBank(dupBank.id));
+    return;
+  }
   if (editId) { const idx = state.bankAccounts.findIndex(b => b.id === editId); if (idx !== -1) state.bankAccounts[idx] = rec; showToast("Bank account updated"); }
   else { state.bankAccounts.push(rec); showToast("Bank account added"); }
   saveState(); resetBankForm(); renderAll();
@@ -10561,8 +10736,22 @@ function confirmBeneficiaryManually() {
 function resetBankForm() {
   document.getElementById("editBankId").value = ""; document.getElementById("bankAccountForm").reset();
   document.getElementById("bankOpening").value = 0; document.getElementById("bankShowOnBill").checked = true;
+  const bda = document.getElementById("bankDupAlert"); if (bda) { bda.style.display = "none"; bda.innerHTML = ""; }
   document.getElementById("bankFormTitle").textContent = "Add Bank Account"; document.getElementById("saveBankBtn").textContent = "Save Bank";
   document.getElementById("cancelBankEditBtn").style.display = "none";
+}
+function checkLiveBankNameDuplicate() {
+  const inp = document.getElementById("bankName");
+  const alertEl = document.getElementById("bankDupAlert");
+  if (!inp || !alertEl) return;
+  const val = inp.value.trim();
+  const editId = (document.getElementById("editBankId") && document.getElementById("editBankId").value) || "";
+  const key = normalizeItemDupKey(val);
+  if (!key) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  const match = (state.bankAccounts || []).find(b => b.id !== editId && normalizeItemDupKey(b.name) === key);
+  if (!match) { alertEl.style.display = "none"; alertEl.innerHTML = ""; return; }
+  alertEl.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span><strong>Duplicate Alert:</strong> Bank already exists: <em>${escapeHtml(match.name)}</em></span><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-secondary btn-sm" onclick="startEditBank('${escapeAttr(match.id)}')">Edit Existing</button><button type="button" class="btn btn-danger btn-sm" onclick="resetBankForm()">Cancel Entry</button></div></div>`;
+  alertEl.style.display = "block";
 }
 function startEditBank(id) {
   const b = state.bankAccounts.find(x => x.id === id); if (!b) return;
