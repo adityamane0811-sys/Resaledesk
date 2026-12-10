@@ -1377,23 +1377,39 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           </form>
         </div>
 
+        <div class="card" id="customerBalancesPayInCard">
+          <div class="section-head">
+            <div class="card-title">Customer Balances</div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="customerBalancePayInPartyFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="">All Customers</option></select>
+              <select id="customerBalancePayInFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="due" selected>Balance Receivable Due</option><option value="all">All Receivable List</option></select>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','csv','customer_balances')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','pdf','Customer Balances')">All PDF</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','print','Customer Balances')">All Print</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Customer</th><th>Billed</th><th>Paid In</th><th>Receivable Due</th><th>Payment Due Date</th><th>Export</th></tr></thead><tbody id="customerBalancesPayInBody"></tbody></table>
+          </div>
+        </div>
         <div class="card" id="payInHistoryCard">
           <div class="section-head">
-            <div class="card-title">Payment In History</div>
+            <div class="card-title">Payment In Log</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <input type="search" id="payInListSearch" placeholder="Search receipt, party, invoice, mode..." style="max-width:240px;" oninput="renderPaymentInsTable()" />
+              <select id="payInLogCustomerFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="">All Customers</option></select>
+              <input type="search" id="payInListSearch" placeholder="Search receipt, customer, invoice, mode..." style="max-width:220px;" oninput="renderPaymentInsTable()" />
               <input type="file" id="importPayInCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayInCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayInCsvInput').click()">Import CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','csv','payment_in_history')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','csv','payment_in_log')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('paymentIns')">All Excel</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','pdf','Payment In History')">All PDF</button>
-              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('payInHistoryCard','print','Payment In History')">All Print</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','pdf','Payment In Log')">All PDF</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('payInHistoryCard','print','Payment In Log')">All Print</button>
             </div>
           </div>
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead>
+              <thead><tr><th>Receipt #</th><th>Date</th><th>Customer</th><th>Invoice #</th><th>Payment Due Date</th><th>Mode</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead>
               <tbody id="paymentInsTableBody"></tbody>
             </table>
           </div>
@@ -9309,13 +9325,84 @@ function exportSinglePayInPdf(id) {
   }));
 }
 function renderPaymentInsTable() {
+  const cbBody = document.getElementById("customerBalancesPayInBody");
+  if (cbBody) {
+    const cbFilter = document.getElementById("customerBalancePayInFilter")?.value || "due";
+    const allCusts = computePartyBalances();
+    const cbPartySel = document.getElementById("customerBalancePayInPartyFilter");
+    let cbPartyFilt = cbPartySel ? cbPartySel.value : "";
+    if (cbPartySel) {
+      const cbNames = [...new Set(allCusts.map(c => (c.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      cbPartySel.innerHTML = [`<option value="">All Customers (${cbNames.length})</option>`].concat(cbNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+      if (cbPartyFilt && cbNames.includes(cbPartyFilt)) cbPartySel.value = cbPartyFilt; else { cbPartySel.value = ""; cbPartyFilt = ""; }
+      if (typeof syncSearchableSelect === "function") syncSearchableSelect(cbPartySel);
+    }
+    const custs = allCusts.filter(c => (!cbPartyFilt || String(c.name || "").trim() === cbPartyFilt) && (cbFilter !== "due" || Number(c.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    cbBody.innerHTML = custs.length
+      ? custs.map(c => {
+          const custBills = (state.sales || []).filter(s => (s.customer || "Walk-in Customer").trim() === c.name);
+          const docKey = "custbal:" + c.name;
+          const isExp = expandedDocRows.has(docKey);
+          const unpaidDueDates = custBills
+            .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+            .map(b => resolveDueDateForRecord(b, c.name))
+            .filter(Boolean)
+            .sort();
+          let dueDateCell = `<span style="color:var(--success);font-weight:600;">Paid</span>`;
+          if (c.due > 0.005) {
+            if (unpaidDueDates.length) {
+              const earliest = unpaidDueDates[0];
+              const isOverdue = earliest < TODAY;
+              const extraCnt = unpaidDueDates.length > 1 ? ` <span style="font-size:11px;color:var(--muted);">(${unpaidDueDates.length} bills)</span>` : "";
+              dueDateCell = `<span style="${isOverdue ? "color:var(--danger);font-weight:700;" : "font-weight:600;"}">${escapeHtml(formatSlashDate(earliest))}</span>${isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}${extraCnt}`;
+            } else {
+              dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
+            }
+          }
+          const expandHtml = custBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length)}</div>` : "";
+          const mainRow = `<tr><td><strong>${escapeHtml(c.name)}</strong>${expandHtml}</td><td>${fmtINR(c.billed)}</td><td>${fmtINR(c.paid)}</td><td style="color:${c.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(c.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Customer Balance: ${escapeAttr(c.name)}')">PDF</button></td></tr>`;
+          if (custBills.length > 1 && isExp) {
+            const subRows = custBills.map(b => {
+              const bDue = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+              const bDueDate = resolveDueDateForRecord(b, c.name);
+              const bOverdue = bDue > 0.005 && bDueDate && bDueDate < TODAY;
+              const bDueHtml = bDue <= 0.005
+                ? `<span style="color:var(--success);">Paid</span>`
+                : (bDueDate ? `<span style="${bOverdue ? "color:var(--danger);font-weight:700;" : ""}">${escapeHtml(formatSlashDate(bDueDate))}</span>${bOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}` : `<span style="color:var(--muted);">On Receipt</span>`);
+              return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSingleSalePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
+            }).join("");
+            return mainRow + subRows;
+          }
+          return mainRow;
+        }).join("")
+      : `<tr><td colspan="6" class="empty-state">No customer balances yet.</td></tr>`;
+  }
+
+  const pinCustSel = document.getElementById("payInLogCustomerFilter");
+  let pinCustFilt = pinCustSel ? pinCustSel.value : "";
+  if (pinCustSel) {
+    const pNames = [...new Set((state.paymentIns || []).map(p => (p.party || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    pinCustSel.innerHTML = [`<option value="">All Customers (${pNames.length})</option>`].concat(pNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    if (pinCustFilt && pNames.includes(pinCustFilt)) pinCustSel.value = pinCustFilt; else { pinCustSel.value = ""; pinCustFilt = ""; }
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(pinCustSel);
+  }
+
   const tbody = document.getElementById("paymentInsTableBody");
   const q = (document.getElementById("payInListSearch")?.value || "").trim();
-  const list = sortDocsSequentialDesc(state.paymentIns || []).filter(pi =>
-    !q || matchesCaseInsensitiveTokens(`${pi.id || ""} ${pi.date || ""} ${pi.party || ""} ${pi.invoiceId || ""} ${describeMode(pi.mode)} ${pi.note || ""} ${Number(pi.amount || 0).toFixed(2)}`, q)
-  );
-  tbody.innerHTML = list.length ? list.map(pi => `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td><span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId, q)}</span></td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(fmtINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries matching your filter.</td></tr>`;
-  if (typeof syncTableMultiSelect === "function") syncTableMultiSelect("paymentIns", "payInHistoryCard", "paymentInsTableBody", "Payment In History");
+  const list = sortDocsSequentialDesc(state.paymentIns || []).filter(pi => {
+    if (pinCustFilt && String(pi.party || "").trim() !== pinCustFilt) return false;
+    const matchedInv = (state.sales || []).find(s => s.id === pi.invoiceId);
+    const invDueDt = matchedInv ? resolveDueDateForRecord(matchedInv, pi.party) : "";
+    const dueStr = invDueDt ? formatSlashDate(invDueDt) : "-";
+    return !q || matchesCaseInsensitiveTokens(`${pi.id || ""} ${pi.date || ""} ${pi.party || ""} ${pi.invoiceId || ""} ${dueStr} ${describeMode(pi.mode)} ${pi.note || ""} ${Number(pi.amount || 0).toFixed(2)}`, q);
+  });
+  tbody.innerHTML = list.length ? list.map(pi => {
+    const matchedInv = (state.sales || []).find(s => s.id === pi.invoiceId);
+    const invDueDt = matchedInv ? resolveDueDateForRecord(matchedInv, pi.party) : "";
+    const dueStr = invDueDt ? formatSlashDate(invDueDt) : "-";
+    return `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td><span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId, q)}</span></td><td>${highlightMatchHtml(dueStr, q)}</td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(formatPlainINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`;
+  }).join("") : `<tr><td colspan="9" class="empty-state">No Payment In entries matching your filter.</td></tr>`;
+  if (typeof syncTableMultiSelect === "function") syncTableMultiSelect("paymentIns", "payInHistoryCard", "paymentInsTableBody", "Payment In Log");
 }
 
 /* 6. Sales Return / Credit Note */
