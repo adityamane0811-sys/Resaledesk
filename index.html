@@ -1380,7 +1380,11 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         <div class="card" id="payInHistoryCard">
           <div class="section-head">
             <div class="card-title">Payment In History</div>
-            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="search" id="payInListSearch" placeholder="Search receipt, party, invoice, mode..." style="max-width:240px;" oninput="renderPaymentInsTable()" />
+              <input type="file" id="importPayInCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayInCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayInCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','csv','payment_in_history')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('paymentIns')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','pdf','Payment In History')">All PDF</button>
@@ -6815,6 +6819,54 @@ function downloadPayOutCsvTemplate() {
   ], "payment_out_import_template");
 }
 
+function downloadPayInCsvTemplate() {
+  downloadRowsAsCsv([
+    ["Receipt #", "Date", "Party", "Invoice #", "Mode (Cash / Bank Name)", "Note", "Amount"],
+    ["PIN-001", TODAY, "Sample Customer", "INV-001", "Cash", "Part payment received", "5000"],
+    ["", TODAY, "Sample Customer 2", "", "State Bank of India", "Advance receipt", "2500"]
+  ], "payment_in_template");
+}
+
+document.getElementById("importPayInCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    if (!Array.isArray(state.paymentIns)) state.paymentIns = [];
+    let count = 0, skipped = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const party = String(r[2] || "").trim();
+      const amount = Math.round((parseFloat(r[6]) || 0) * 100) / 100;
+      if (!party || amount <= 0) { skipped++; continue; }
+      let rNo = String(r[0] || "").trim();
+      if (!rNo) rNo = getNextDocNumber("PIN-", "paymentIns");
+      if (state.paymentIns.some(x => String(x.id).toLowerCase() === rNo.toLowerCase())) { skipped++; continue; }
+      const dt = normalizeImportedDate(r[1]);
+      const invRef = String(r[3] || "").trim() || "Advance";
+      const mode = resolveImportedPaymentMode(r[4]);
+      const note = String(r[5] || "").trim();
+      const matchedInv = (state.sales || []).find(s => String(s.id).toLowerCase() === invRef.toLowerCase());
+      if (matchedInv) {
+        const curDue = matchedInv.due !== undefined ? Number(matchedInv.due) : Math.max(0, Number(matchedInv.total || 0) - Number(matchedInv.paid || 0));
+        const alloc = Number(Math.min(amount, curDue).toFixed(2));
+        if (alloc > 0) {
+          matchedInv.paid = Number((Number(matchedInv.paid || 0) + alloc).toFixed(2));
+          matchedInv.due = Math.max(0, Number((Number(matchedInv.total || 0) - Number(matchedInv.paid || 0)).toFixed(2)));
+        }
+      }
+      state.paymentIns.push({ id: rNo, date: dt, party, invoiceId: matchedInv ? matchedInv.id : invRef, amount, mode, note });
+      count++;
+    }
+    logActivity("CSV Import Payment In", `Imported ${count} receipt(s), skipped ${skipped}`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} Payment In record(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
 document.getElementById("importPayOutCsvInput")?.addEventListener("change", e => {
   const file = e.target.files && e.target.files[0]; if (!file) return;
   const reader = new FileReader();
@@ -9256,7 +9308,15 @@ function exportSinglePayInPdf(id) {
     summaryRows: [["Total Received", formatPlainINR(pi.amount), true]], grandTotal: pi.amount, notes: pi.note, terms: pi.terms, stdTerms: pi.stdTerms
   }));
 }
-function renderPaymentInsTable() { const tbody = document.getElementById("paymentInsTableBody"); const list = state.paymentIns || []; tbody.innerHTML = list.length ? sortDocsSequentialDesc(list).map(pi => `<tr><td><strong>${escapeHtml(pi.id)}</strong></td><td>${escapeHtml(pi.date)}</td><td><strong>${escapeHtml(pi.party)}</strong></td><td><span class="badge badge-ok">${escapeHtml(pi.invoiceId)}</span></td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${escapeHtml(pi.note || "-")}</td><td style="color:var(--success);font-weight:700;">${fmtINR(pi.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${pi.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${pi.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${pi.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${pi.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${pi.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries recorded yet.</td></tr>`; }
+function renderPaymentInsTable() {
+  const tbody = document.getElementById("paymentInsTableBody");
+  const q = (document.getElementById("payInListSearch")?.value || "").trim();
+  const list = sortDocsSequentialDesc(state.paymentIns || []).filter(pi =>
+    !q || matchesCaseInsensitiveTokens(`${pi.id || ""} ${pi.date || ""} ${pi.party || ""} ${pi.invoiceId || ""} ${describeMode(pi.mode)} ${pi.note || ""} ${Number(pi.amount || 0).toFixed(2)}`, q)
+  );
+  tbody.innerHTML = list.length ? list.map(pi => `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td><span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId, q)}</span></td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(fmtINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="8" class="empty-state">No Payment In entries matching your filter.</td></tr>`;
+  if (typeof syncTableMultiSelect === "function") syncTableMultiSelect("paymentIns", "payInHistoryCard", "paymentInsTableBody", "Payment In History");
+}
 
 /* 6. Sales Return / Credit Note */
 function populateCnInvoiceOptions() {
