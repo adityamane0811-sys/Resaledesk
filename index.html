@@ -1053,7 +1053,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <form id="quoteForm" class="form-grid">
             <input type="hidden" id="editQuoteId" />
             <div class="form-group"><label for="quoteDocNo">Quotation No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="quoteDocMode" class="doc-mode-sel" onchange="onDocModeChange('quoteDocNo','quoteDocMode','quoteDocPrefix','quotations')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="quoteDocPrefix" class="doc-prefix-inp" value="QT-" placeholder="Prefix" oninput="onDocPrefixChange('quoteDocNo','quoteDocMode','quoteDocPrefix','quotations')" /><input type="text" id="quoteDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="quoteCustomer">Customer Name *</label><input type="text" id="quoteCustomer" onchange="refreshAllHintsForForm('quote')" class="party-autocomplete" data-party-kind="customer" data-phone-target="quotePhone" placeholder="Search or type customer..." autocomplete="off" required /></div>
+            <div class="form-group"><label for="quoteCustomer">Customer Name *</label><input type="text" id="quoteCustomer" oninput="autoFillPartyTerms('quote')" onchange="refreshAllHintsForForm('quote');autoFillPartyTerms('quote')" class="party-autocomplete" data-party-kind="customer" data-phone-target="quotePhone" placeholder="Search or type customer..." autocomplete="off" required /></div>
             <div class="form-group"><label for="quotePhone">Phone (Optional)</label><input type="tel" id="quotePhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="quoteDate">Date</label><input type="date" id="quoteDate" onchange="updateDocDuePreview('quote')" /></div>
             <div class="form-group"><label for="quotePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="quotePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateDocDuePreview('quote')" /><div id="quoteDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
@@ -1125,7 +1125,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('so')">&#128269; Select Pending Quotation</button>
             </div>
             <div class="form-group"><label for="soDocNo">Sale Order No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="soDocMode" class="doc-mode-sel" onchange="onDocModeChange('soDocNo','soDocMode','soDocPrefix','saleOrders')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="soDocPrefix" class="doc-prefix-inp" value="SO-" placeholder="Prefix" oninput="onDocPrefixChange('soDocNo','soDocMode','soDocPrefix','saleOrders')" /><input type="text" id="soDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="soCustomer">Customer Name *</label><input type="text" id="soCustomer" oninput="checkSoCreditAlert()" onchange="checkSoCreditAlert()" onchange="refreshAllHintsForForm('so')" class="party-autocomplete" data-party-kind="customer" data-phone-target="soPhone" placeholder="Search or type customer..." autocomplete="off" required /><div id="soCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
+            <div class="form-group"><label for="soCustomer">Customer Name *</label><input type="text" id="soCustomer" oninput="checkSoCreditAlert();autoFillPartyTerms('so')" onchange="checkSoCreditAlert();refreshAllHintsForForm('so');autoFillPartyTerms('so')" class="party-autocomplete" data-party-kind="customer" data-phone-target="soPhone" placeholder="Search or type customer..." autocomplete="off" required /><div id="soCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
             <div class="form-group"><label for="soPhone">Phone (Optional)</label><input type="tel" id="soPhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="soDate">Order Date</label><input type="date" id="soDate" onchange="updateDocDuePreview('so')" /></div>
             <div class="form-group"><label for="soPaymentTermsDays">Payment Terms (Days)</label><input type="number" id="soPaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateDocDuePreview('so')" /><div id="soDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
@@ -1268,7 +1268,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           </div>
           <div class="form-grid" style="margin-bottom:14px;">
             <div class="form-group"><label for="saleDocNo">Invoice No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="saleDocMode" class="doc-mode-sel" onchange="onDocModeChange('saleDocNo','saleDocMode','saleDocPrefix','sales')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="saleDocPrefix" class="doc-prefix-inp" value="BILL-" placeholder="Prefix" oninput="onDocPrefixChange('saleDocNo','saleDocMode','saleDocPrefix','sales')" /><input type="text" id="saleDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="saleCustomer">Customer Name</label><input type="text" id="saleCustomer" onchange="refreshAllHintsForForm('sale')" class="party-autocomplete" data-party-kind="customer" data-phone-target="salePhone" placeholder="Search or type Walk-in Customer..." autocomplete="off" oninput="checkCustomerCreditAlert()" /><div id="saleCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
+            <div class="form-group"><label for="saleCustomer">Customer Name</label><input type="text" id="saleCustomer" oninput="checkCustomerCreditAlert();autoFillPartyTerms('sale')" onchange="refreshAllHintsForForm('sale');autoFillPartyTerms('sale')" class="party-autocomplete" data-party-kind="customer" data-phone-target="salePhone" placeholder="Search or type Walk-in Customer..." autocomplete="off" /><div id="saleCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
             <div class="form-group"><label for="salePhone">Phone (Optional)</label><input type="tel" id="salePhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="saleDate">Date</label><input type="date" id="saleDate" onchange="updateSaleDueDatePreview()" /></div>
             <div class="form-group"><label for="salePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="salePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateSaleDueDatePreview()" /><div id="saleDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
@@ -4309,17 +4309,31 @@ function updateDocDuePreview(prefix) {
 
 function autoFillPartyTerms(kind) {
   if (kind === "sale") {
-    const pm = findPartyMasterByName(document.getElementById("saleCustomer").value);
+    const pm = findPartyMasterByName(document.getElementById("saleCustomer")?.value || "");
     const tEl = document.getElementById("salePaymentTermsDays");
-    if (pm && Number(pm.creditDays || 0) > 0 && tEl && !document.getElementById("editSaleId").value) {
-      tEl.value = pm.creditDays;
+    if (tEl && !document.getElementById("editSaleId")?.value) {
+      tEl.value = pm ? Math.max(0, parseInt(pm.creditDays, 10) || 0) : 0;
       updateSaleDueDatePreview();
     }
+  } else if (kind === "so") {
+    const pm = findPartyMasterByName(document.getElementById("soCustomer")?.value || "");
+    const tEl = document.getElementById("soPaymentTermsDays");
+    if (tEl && !document.getElementById("editSoId")?.value) {
+      tEl.value = pm ? Math.max(0, parseInt(pm.creditDays, 10) || 0) : 0;
+      updateDocDuePreview("so");
+    }
+  } else if (kind === "quote") {
+    const pm = findPartyMasterByName(document.getElementById("quoteCustomer")?.value || "");
+    const tEl = document.getElementById("quotePaymentTermsDays");
+    if (tEl && !document.getElementById("editQuoteId")?.value) {
+      tEl.value = pm ? Math.max(0, parseInt(pm.creditDays, 10) || 0) : 0;
+      updateDocDuePreview("quote");
+    }
   } else if (kind === "purchase") {
-    const pm = findPartyMasterByName(document.getElementById("purchaseSupplier").value);
+    const pm = findPartyMasterByName(document.getElementById("purchaseSupplier")?.value || "");
     const tEl = document.getElementById("purchasePaymentTermsDays");
-    if (pm && Number(pm.creditDays || 0) > 0 && tEl && !document.getElementById("editPurchaseId").value) {
-      tEl.value = pm.creditDays;
+    if (tEl && !document.getElementById("editPurchaseId")?.value) {
+      tEl.value = pm ? Math.max(0, parseInt(pm.creditDays, 10) || 0) : 0;
       updatePurchaseDueDatePreview();
     }
   }
@@ -10603,12 +10617,13 @@ function exportSinglePoPdf(id) {
   const lines = (po.lines && po.lines.length) ? po.lines : [{ name: po.itemName, qty: po.qty, rate: po.buyPrice, gstRate: 0, taxAmt: 0, lineTotal: po.total }];
   const isGst = Number(po.gstTotal || 0) > 0 || po.taxMode === "add" || po.taxMode === "inclusive";
   const { cols, rows, totalQty, totalGst } = buildStandardItemTableRows(lines, isGst);
+  const poPrintNotes = String(po.notes || "").replace(/^\s*Against Sale Order\s+[^\n]*(?:\n|$)/i, "").trim();
   printErpHtml(buildErpPrintDocument({
     docType: "Purchase Order", docSubTitle: activePrintCopyLabel, docNo: po.id, docDate: po.date, paymentTermsDays: po.paymentTermsDays || 0, dueDate: po.dueDate || "",
-    extraMeta: [["Status", po.status], ...(po.sourceSaleOrderId ? [["Sale Order Ref", po.sourceSaleOrderId]] : [])], partyTitle: "Order To (Supplier)", partyName: po.supplier, shipToName: po.shipToName, shipToAddress: po.shipToAddress,
+    extraMeta: [["Status", po.status]], partyTitle: "Order To (Supplier)", partyName: po.supplier, shipToName: po.shipToName, shipToAddress: po.shipToAddress,
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: po.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
-    summaryRows: buildSummaryRowsWithRoundOff(po.taxableTotal ?? po.total, po.roundOff, po.total), notes: po.notes, terms: po.terms, stdTerms: po.stdTerms
+    summaryRows: buildSummaryRowsWithRoundOff(po.taxableTotal ?? po.total, po.roundOff, po.total), notes: poPrintNotes, hideTerms: true
   }));
 }
 
@@ -12320,6 +12335,7 @@ function applySelectedPendingOrder() {
     document.getElementById("soSourceQuoteId").value = sel.id;
     document.getElementById("soCustomer").value = sel.party;
     if (sel.phone) document.getElementById("soPhone").value = sel.phone;
+    autoFillPartyTerms("so");
     populateMultiLines("so", sel.pendingLines);
     document.getElementById("soNotes").value = `From ${sel.id}`;
     const badge = document.getElementById("soSourceLinkBadge");
@@ -12344,6 +12360,7 @@ function applySelectedPendingOrder() {
     }
     if (sel.docType !== "Purchase Order" || sel.sourceOrderId) document.getElementById("saleCustomer").value = sel.party;
     if (sel.phone) document.getElementById("salePhone").value = sel.phone;
+    autoFillPartyTerms("sale");
     saleLinesContainer.innerHTML = "";
     sel.pendingLines.forEach(l => addSaleRow(l));
     recalcSaleSummary();
@@ -13727,6 +13744,7 @@ function runQuickCommandBilling() {
 
   resetSaleForm();
   document.getElementById("saleCustomer").value = customer;
+  autoFillPartyTerms("sale");
   document.getElementById("salePaymentMode").value = mode;
   saleLinesContainer.innerHTML = "";
   addSaleRow({ kind: "product", itemId: matchedItem.id, qty, sellPrice: matchedItem.sellPrice, gstRate: matchedItem.gstRate || 0 });
@@ -14119,4 +14137,4 @@ initPinLock();
 </script>
 </body>
 </html>
-
+ 
