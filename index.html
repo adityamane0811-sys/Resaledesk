@@ -1,4 +1,3 @@
- 
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8587,7 +8586,8 @@ function renderDocExpandBtn(docKey, count, labelWord = "All") {
 function getSoPoCoverageSummary(so) {
   const empty = { linkedPos: [], poQtyMap: {}, recQtyMap: {}, totalOrdPoQty: 0, totalPoIssuedQty: 0, totalBalancePoQty: 0, pendingPoLines: [] };
   if (!so || !so.id) return empty;
-  const linkedPos = (state.purchaseOrders || []).filter(po => String(po.sourceSaleOrderId || "").trim() === String(so.id || "").trim());
+  const soLinkedSet = new Set(Array.isArray(so.linkedPoIds) ? so.linkedPoIds : []);
+  const linkedPos = (state.purchaseOrders || []).filter(po => String(po.sourceSaleOrderId || "").trim() === String(so.id || "").trim() || soLinkedSet.has(po.id));
   const poQtyMap = {};
   const recQtyMap = {};
   linkedPos.forEach(po => {
@@ -10365,6 +10365,49 @@ function renderPurchaseReturnsTable() {
   }).join("") : `<tr><td colspan="6" class="empty-state">No purchase returns yet.</td></tr>`;
 }
 
+function syncPoSaleOrderLinks(poRec, prevSoId = "", prevPoId = "") {
+  if (!poRec) return;
+  const newSoId = String(poRec.sourceSaleOrderId || "").trim();
+  const oldSoId = String(prevSoId || "").trim();
+  const oldPoId = String(prevPoId || poRec.id || "").trim();
+  if (oldSoId && (oldSoId !== newSoId || oldPoId !== poRec.id)) {
+    const oldSo = (state.saleOrders || []).find(s => s.id === oldSoId);
+    if (oldSo && Array.isArray(oldSo.linkedPoIds)) {
+      oldSo.linkedPoIds = oldSo.linkedPoIds.filter(id => id !== oldPoId && id !== poRec.id);
+    }
+    (state.sales || []).forEach(s => {
+      if (s.sourceOrderId === oldSoId && Array.isArray(s.sourcePoIds)) {
+        s.sourcePoIds = s.sourcePoIds.filter(id => id !== oldPoId && id !== poRec.id);
+        if (s.sourcePoId === oldPoId || s.sourcePoId === poRec.id) s.sourcePoId = s.sourcePoIds[0] || "";
+      }
+    });
+  }
+  if (newSoId) {
+    const newSo = (state.saleOrders || []).find(s => s.id === newSoId);
+    if (newSo) {
+      if (!Array.isArray(newSo.linkedPoIds)) newSo.linkedPoIds = [];
+      newSo.linkedPoIds = [...new Set([...newSo.linkedPoIds.filter(id => id !== oldPoId), poRec.id])];
+    }
+    (state.sales || []).forEach(s => {
+      if (s.sourceOrderId === newSoId) {
+        if (!Array.isArray(s.sourcePoIds)) s.sourcePoIds = s.sourcePoId ? [s.sourcePoId] : [];
+        s.sourcePoIds = [...new Set([...s.sourcePoIds.filter(id => id !== oldPoId), poRec.id])];
+        if (!s.sourcePoId || s.sourcePoId === oldPoId) s.sourcePoId = poRec.id;
+      }
+    });
+  }
+  const linkedPurSet = new Set([
+    ...(Array.isArray(poRec.linkedPurchaseIds) ? poRec.linkedPurchaseIds : []),
+    ...(poRec.linkedPurchaseId ? [poRec.linkedPurchaseId] : [])
+  ]);
+  (state.purchases || []).forEach(p => {
+    if (p.sourcePoId === poRec.id || (oldPoId && p.sourcePoId === oldPoId) || linkedPurSet.has(p.id)) {
+      if (oldPoId && p.sourcePoId === oldPoId) p.sourcePoId = poRec.id;
+      p.sourceSaleOrderId = newSoId;
+    }
+  });
+}
+
 document.getElementById("poForm").addEventListener("submit", e => {
   e.preventDefault(); const editId = document.getElementById("editPoId").value; const docNo = resolveDocNo("poDocNo", editId, "PO-", "purchaseOrders"); if (!docNo) return;
   const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("po");
@@ -10374,7 +10417,9 @@ document.getElementById("poForm").addEventListener("submit", e => {
   const poTermsDays = Math.max(0, parseInt(document.getElementById("poPaymentTermsDays").value, 10) || 0);
   const sourceSaleOrderId = (document.getElementById("poSaleOrderRef") && document.getElementById("poSaleOrderRef").value) || "";
   const rec = { id: docNo, sourceSaleOrderId, date: poDateVal, paymentTermsDays: poTermsDays, dueDate: getEffectiveDueDate(poDateVal, poTermsDays), supplier: document.getElementById("poSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), buyPrice: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, status: document.getElementById("poStatus").value, ...readShipTo("poShip"), notes: document.getElementById("poNotes").value.trim(), terms: document.getElementById("poTerms").value.trim(), stdTerms: document.getElementById("poStdTerms").value.trim() };
-  if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { const prevPo = state.purchaseOrders[idx]; rec.linkedPurchaseIds = prevPo.linkedPurchaseIds; rec.linkedPurchaseId = prevPo.linkedPurchaseId; rec.status = ["Partial", "Received"].includes(prevPo.status) ? prevPo.status : (document.getElementById("poStatus").value || prevPo.status || "Draft"); state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
+  let prevSoId = "", prevPoId = "";
+  if (editId) { const idx = state.purchaseOrders.findIndex(x => x.id === editId); if (idx !== -1) { const prevPo = state.purchaseOrders[idx]; prevSoId = prevPo.sourceSaleOrderId || ""; prevPoId = prevPo.id || ""; rec.linkedPurchaseIds = prevPo.linkedPurchaseIds; rec.linkedPurchaseId = prevPo.linkedPurchaseId; rec.receivedMap = prevPo.receivedMap; rec.status = ["Partial", "Received"].includes(prevPo.status) ? prevPo.status : (document.getElementById("poStatus").value || prevPo.status || "Draft"); state.purchaseOrders[idx] = rec; } showToast("PO updated"); } else { state.purchaseOrders.push(rec); showToast("Purchase order saved"); }
+  syncPoSaleOrderLinks(rec, prevSoId, prevPoId);
   saveState(); resetPoForm(); renderAll();
 });
 function resetPoForm() { document.getElementById("editPoId").value = ""; if (document.getElementById("poSourceLinkBadge")) document.getElementById("poSourceLinkBadge").textContent = "Direct Purchase Order (or pull pending items against a Sale Order)"; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); fillShipTo("poShip", null); document.getElementById("poDate").value = TODAY; document.getElementById("poPaymentTermsDays").value = 0; updateDocDuePreview("po"); document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
@@ -11822,7 +11867,7 @@ function buildLinkedDocumentChains() {
   const usedQuotes = new Set(), usedSos = new Set(), usedChallans = new Set(), usedBills = new Set(), usedPos = new Set(), usedPurs = new Set();
   const chains = [];
 
-  const getSoRefForPo = (po) => po.sourceSaleOrderId || extractRefFromNotes(po.notes, /Against Sale Order\s+([A-Za-z0-9\-]+)/i);
+  const getSoRefForPo = (po) => po.sourceSaleOrderId || extractRefFromNotes(po.notes, /Against Sale Order\s+([A-Za-z0-9\-\/]+)/i);
   const getQuoteRefForSo = (so) => so.sourceQuoteId || extractRefFromNotes(so.notes, /From\s+(QT-[A-Za-z0-9\-]+)/i);
 
   // 1. Start from Quotations
@@ -12159,7 +12204,7 @@ function renderLinkedRouteReportSection() {
             <td>${escapeHtml(so.customer)}</td>
             <td>${escapeHtml(c.quotes.map(x => x.id).join(", ") || "-")}</td>
             <td>${escapeHtml(c.quotes.map(x => formatSlashDate(x.date)).join(", ") || "-")}</td>
-            <td>${escapeHtml(c.purchaseOrders.map(x => x.id).join(", ") || "-")}</td>
+            <td>${c.purchaseOrders.length ? c.purchaseOrders.map(x => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;margin:1px;" onclick="openPoDetailModal('${escapeAttr(x.id)}')">${escapeHtml(x.id)}</button>`).join(" ") : "-"}</td>
             <td>${escapeHtml(c.purchaseOrders.map(x => formatSlashDate(x.date)).join(", ") || "-")}</td>
             <td>${escapeHtml(c.purchases.map(x => x.id).join(", ") || "-")}</td>
             <td>${escapeHtml(c.purchases.map(x => formatSlashDate(x.date)).join(", ") || "-")}</td>
@@ -14272,4 +14317,4 @@ initPinLock();
 </script>
 </body>
 </html>
- 
+
