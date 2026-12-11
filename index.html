@@ -1382,7 +1382,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title">Customer Balances</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="customerBalancePayInPartyFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="">All Customers</option></select>
-              <select id="customerBalancePayInFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="due" selected>Balance Receivable Due</option><option value="all">All Receivable List</option></select>
+              <select id="customerBalancePayInFilter" style="max-width:180px;" onchange="renderPaymentInsTable()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
+              <select id="customerBalancePayInSort" style="max-width:185px;" onchange="renderPaymentInsTable()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','csv','customer_balances')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','pdf','Customer Balances')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','print','Customer Balances')">All Print</button>
@@ -1762,7 +1763,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title">Supplier Balances</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="supplierBalancePartyFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
-              <select id="supplierBalanceFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="due" selected>Balance Payable Due</option><option value="all">All Payable List</option></select>
+              <select id="supplierBalanceFilter" style="max-width:180px;" onchange="renderPaymentOutAndSuppliers()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
+              <select id="supplierBalanceSort" style="max-width:185px;" onchange="renderPaymentOutAndSuppliers()"><option value="desc" selected>Bill Date (Newest)</option><option value="asc">Bill Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','csv','supplier_balances')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','pdf','Supplier Balances')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierBalancesCard','print','Supplier Balances')">All Print</button>
@@ -2331,7 +2333,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <div class="card-title">Customer Balances</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select id="customerBalancePartyFilter" style="max-width:210px;" onchange="renderParties()"><option value="">All Customers</option></select>
-            <select id="customerBalanceFilter" style="max-width:205px;" onchange="renderParties()"><option value="due" selected>Balance Receivable Due</option><option value="all">All Receivable List</option></select>
+            <select id="customerBalanceFilter" style="max-width:180px;" onchange="renderParties()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
+            <select id="customerBalanceSort" style="max-width:185px;" onchange="renderParties()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','csv','parties_ledger')">All CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','pdf','Parties Ledger')">All PDF</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('partiesLedgerCard','print','Parties Ledger')">All Print</button>
@@ -2349,7 +2352,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <div class="card-title">Supplier Payables (To Pay)</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select id="supplierLedgerPartyFilter" style="max-width:210px;" onchange="renderParties()"><option value="">All Suppliers</option></select>
-            <select id="supplierLedgerFilter" style="max-width:190px;" onchange="renderParties()"><option value="due" selected>Balance Payable Due</option><option value="all">All Payable List</option></select>
+            <select id="supplierLedgerFilter" style="max-width:180px;" onchange="renderParties()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
+            <select id="supplierLedgerSort" style="max-width:185px;" onchange="renderParties()"><option value="desc" selected>Bill Date (Newest)</option><option value="asc">Bill Date (Oldest)</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','csv','supplier_payables')">All CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','pdf','Supplier Payables')">All PDF</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','print','Supplier Payables')">All Print</button>
@@ -2454,7 +2458,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <div class="section-head">
             <div class="card-title" id="partyReportTitle">Party Statement</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
-              <select id="partyReportBalanceFilter" style="max-width:195px;display:none;" onchange="renderReportsSection()"><option value="due" selected>Balance Due Only</option><option value="all">All List</option></select>
+              <select id="partyReportPartyFilter" style="max-width:210px;display:none;" onchange="renderReportsSection()"><option value="">All Customers</option></select>
+              <select id="partyReportBalanceFilter" style="max-width:180px;display:none;" onchange="renderReportsSection()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
+              <select id="partyReportDateSort" style="max-width:185px;display:none;" onchange="renderReportsSection()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partyReportCard','csv','party_report')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partyReportCard','pdf','Party Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('partyReportCard','print','Party Report')">All Print</button>
@@ -4339,6 +4345,17 @@ function sortDocsSequentialDesc(list) {
     if (dA !== dB) return dB.localeCompare(dA);
     return compareDocIdsNaturalDesc(a && (a.id || a.no), b && (b.id || b.no));
   });
+}
+function sortDocsSequentialAsc(list) {
+  return [...(list || [])].sort((a, b) => {
+    const dA = String((a && a.date) || "");
+    const dB = String((b && b.date) || "");
+    if (dA !== dB) return dA.localeCompare(dB);
+    return compareDocIdsNaturalDesc(b && (b.id || b.no), a && (a.id || a.no));
+  });
+}
+function sortBillsByInvoiceDate(list, order = "desc") {
+  return order === "asc" ? sortDocsSequentialAsc(list) : sortDocsSequentialDesc(list);
 }
 /* Auto & Manual Document Serial Number Engine */
 const DOC_NO_CONFIGS = [
@@ -8520,10 +8537,10 @@ function toggleDocExpand(docKey) {
   else expandedDocRows.add(docKey);
   renderAll();
 }
-function renderDocExpandBtn(docKey, count) {
+function renderDocExpandBtn(docKey, count, labelWord = "All") {
   if (count <= 1) return "";
   const isExp = expandedDocRows.has(docKey);
-  return `<div style="margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="toggleDocExpand('${escapeAttr(docKey)}')">${isExp ? `&#9652; Hide (${count})` : `&#9662; Show All (${count})`}</button></div>`;
+  return `<div style="margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="toggleDocExpand('${escapeAttr(docKey)}')">${isExp ? `&#9652; Hide (${count})` : `&#9662; Show ${labelWord} (${count})`}</button></div>`;
 }
 function buildDocItemSubRows(lines, leadCols, trailCols, sourceDoc = null, linkField = "") {
   const totalSpan = leadCols + 2 + trailCols;
@@ -9397,6 +9414,7 @@ function renderPaymentInsTable() {
   const cbBody = document.getElementById("customerBalancesPayInBody");
   if (cbBody) {
     const cbFilter = document.getElementById("customerBalancePayInFilter")?.value || "due";
+    const cbSort = document.getElementById("customerBalancePayInSort")?.value || "desc";
     const allCusts = computePartyBalances();
     const cbPartySel = document.getElementById("customerBalancePayInPartyFilter");
     let cbPartyFilt = cbPartySel ? cbPartySel.value : "";
@@ -9409,10 +9427,13 @@ function renderPaymentInsTable() {
     const custs = allCusts.filter(c => (!cbPartyFilt || String(c.name || "").trim() === cbPartyFilt) && (cbFilter !== "due" || Number(c.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
     cbBody.innerHTML = custs.length
       ? custs.map(c => {
-          const custBills = (state.sales || []).filter(s => (s.customer || "Walk-in Customer").trim() === c.name);
+          const allCustBills = sortBillsByInvoiceDate((state.sales || []).filter(s => (s.customer || "Walk-in Customer").trim() === c.name), cbSort);
+          const custBills = cbFilter === "due"
+            ? allCustBills.filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+            : allCustBills;
           const docKey = "custbal:" + c.name;
           const isExp = expandedDocRows.has(docKey);
-          const unpaidDueDates = custBills
+          const unpaidDueDates = allCustBills
             .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
             .map(b => resolveDueDateForRecord(b, c.name))
             .filter(Boolean)
@@ -9428,7 +9449,7 @@ function renderPaymentInsTable() {
               dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
             }
           }
-          const expandHtml = custBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length)}</div>` : "";
+          const expandHtml = custBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length, cbFilter === "due" ? "Due" : "All")}</div>` : "";
           const mainRow = `<tr><td><strong>${escapeHtml(c.name)}</strong>${expandHtml}</td><td>${fmtINR(c.billed)}</td><td>${fmtINR(c.paid)}</td><td style="color:${c.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(c.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Customer Balance: ${escapeAttr(c.name)}')">PDF</button></td></tr>`;
           if (custBills.length > 1 && isExp) {
             const subRows = custBills.map(b => {
@@ -10063,6 +10084,7 @@ function deletePayOut(id) {
 
 function renderPaymentOutAndSuppliers() {
   const sbFilter = document.getElementById("supplierBalanceFilter")?.value || "due";
+  const sbSort = document.getElementById("supplierBalanceSort")?.value || "desc";
   const allSupps = computeSupplierBalances();
   const sbPartySel = document.getElementById("supplierBalancePartyFilter");
   let sbPartyFilt = sbPartySel ? sbPartySel.value : "";
@@ -10075,10 +10097,13 @@ function renderPaymentOutAndSuppliers() {
   const supps = allSupps.filter(s => (!sbPartyFilt || String(s.supplier || "").trim() === sbPartyFilt) && (sbFilter !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
   document.getElementById("supplierBalancesBody").innerHTML = supps.length
     ? supps.map(s => {
-        const supBills = state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier);
+        const allSupBills = sortBillsByInvoiceDate(state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier), sbSort);
+        const supBills = sbFilter === "due"
+          ? allSupBills.filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+          : allSupBills;
         const docKey = "supbal:" + s.supplier;
         const isExp = expandedDocRows.has(docKey);
-        const unpaidDueDates = supBills
+        const unpaidDueDates = allSupBills
           .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
           .map(b => resolveDueDateForRecord(b, s.supplier))
           .filter(Boolean)
@@ -10094,7 +10119,7 @@ function renderPaymentOutAndSuppliers() {
             dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
           }
         }
-        const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length)}</div>` : "";
+        const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length, sbFilter === "due" ? "Due" : "All")}</div>` : "";
         const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Balance: ${escapeAttr(s.supplier)}')">PDF</button></td></tr>`;
         if (supBills.length > 1 && isExp) {
           const subRows = supBills.map(b => {
@@ -11353,14 +11378,19 @@ function sendWhatsAppDueReminder(name, dueAmt, phoneArg = "") {
   window.open(url, "_blank");
 }
 
-function buildCustomerReceivableRowsHtml(custs, keyPrefix = "custrec") {
+function buildCustomerReceivableRowsHtml(custs, keyPrefix = "custrec", opts = {}) {
   if (!custs.length) return `<tr><td colspan="8" class="empty-state">No customer receivable records yet.</td></tr>`;
+  const dueOnly = !!opts.dueOnly;
+  const sortOrder = opts.sortOrder || "desc";
   return custs.map(c => {
     const pm = findPartyMasterByName(c.name);
-    const custBills = state.sales.filter(s => (s.customer || "Walk-in Customer").trim() === c.name);
+    const allCustBills = sortBillsByInvoiceDate(state.sales.filter(s => (s.customer || "Walk-in Customer").trim() === c.name), sortOrder);
+    const custBills = dueOnly
+      ? allCustBills.filter(b => Math.max(0, Number(b.total || 0) - Number(b.paid || 0)) > 0.005)
+      : allCustBills;
     const docKey = keyPrefix + ":" + c.name;
     const isExp = expandedDocRows.has(docKey);
-    const unpaidDueDates = custBills
+    const unpaidDueDates = allCustBills
       .filter(b => Math.max(0, Number(b.total || 0) - Number(b.paid || 0)) > 0.005)
       .map(b => resolveDueDateForRecord(b, c.name))
       .filter(Boolean)
@@ -11375,10 +11405,10 @@ function buildCustomerReceivableRowsHtml(custs, keyPrefix = "custrec") {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
     }
-    const expandHtml = custBills.length > 0 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length)}</div>` : "";
+    const expandHtml = custBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length, dueOnly ? "Due" : "All")}</div>` : "";
     const editPartyBtn = pm ? `<button class="btn btn-secondary btn-sm" onclick="startEditPartyMaster('${escapeAttr(pm.id)}')">Edit Party</button>` : "";
     const mainRow = `<tr><td><strong>${escapeHtml(c.name)}</strong>${expandHtml}</td><td>${escapeHtml(c.phone || "-")}</td><td>${fmtINR(c.opening || 0)}</td><td>${fmtINR(c.billed)}</td><td>${fmtINR(c.paid)}</td><td style="color:${c.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(c.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Receivable: ${escapeAttr(c.name)}')">PDF</button>${editPartyBtn}${c.due > 0.005 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(c.name)}',${Number(c.due)},'${escapeAttr(c.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(c.name)}')">Pay In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`;
-    if (custBills.length > 0 && isExp) {
+    if (custBills.length > 1 && isExp) {
       const subRows = custBills.map(b => {
         const bDue = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
         const bDueDate = resolveDueDateForRecord(b, c.name);
@@ -11392,15 +11422,20 @@ function buildCustomerReceivableRowsHtml(custs, keyPrefix = "custrec") {
   }).join("");
 }
 
-function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay") {
+function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
   if (!supps.length) return `<tr><td colspan="7" class="empty-state">No supplier payable records yet.</td></tr>`;
+  const dueOnly = !!opts.dueOnly;
+  const sortOrder = opts.sortOrder || "desc";
   return supps.map(s => {
     const pm = findPartyMasterByName(s.supplier);
     const phone = (pm && pm.phone) || "";
-    const supBills = state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier);
+    const allSupBills = sortBillsByInvoiceDate(state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier), sortOrder);
+    const supBills = dueOnly
+      ? allSupBills.filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
+      : allSupBills;
     const docKey = keyPrefix + ":" + s.supplier;
     const isExp = expandedDocRows.has(docKey);
-    const unpaidDueDates = supBills
+    const unpaidDueDates = allSupBills
       .filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
       .map(b => resolveDueDateForRecord(b, s.supplier))
       .filter(Boolean)
@@ -11415,7 +11450,7 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay") {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
     }
-    const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length)}</div>` : "";
+    const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length, dueOnly ? "Due" : "All")}</div>` : "";
     const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`;
     if (supBills.length > 1 && isExp) {
       const subRows = supBills.map(b => {
@@ -11433,6 +11468,7 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay") {
 
 function renderParties() {
   const custFilt = document.getElementById("customerBalanceFilter")?.value || "due";
+  const custSort = document.getElementById("customerBalanceSort")?.value || "desc";
   const allParties = computePartyBalances();
   const cSel = document.getElementById("customerBalancePartyFilter");
   let cPartyFilt = cSel ? cSel.value : "";
@@ -11449,25 +11485,43 @@ function renderParties() {
   const tbody = document.getElementById("partiesTableBody");
   if (!parties.length) { tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No customer records found.</td></tr>`; }
   else {
-    tbody.innerHTML = parties.map(p => `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.paid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Party Ledger: ${escapeAttr(p.name)}')">PDF</button>${p.due > 0 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(p.name)}',${Number(p.due)},'${escapeAttr(p.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(p.name)}')">Record Payment In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`).join("");
+    tbody.innerHTML = parties.map(p => {
+      const allCustBills = sortBillsByInvoiceDate((state.sales || []).filter(s => (s.customer || "Walk-in Customer").trim() === p.name), custSort);
+      const custBills = custFilt === "due"
+        ? allCustBills.filter(b => Math.max(0, Number(b.total || 0) - Number(b.paid || 0)) > 0.005)
+        : allCustBills;
+      const docKey = "ptyledger:" + p.name;
+      const isExp = expandedDocRows.has(docKey);
+      const expandHtml = custBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, custBills.length, custFilt === "due" ? "Due" : "All")}</div>` : "";
+      const mainRow = `<tr><td><strong>${escapeHtml(p.name)}</strong>${expandHtml}</td><td>${escapeHtml(p.phone || "-")}</td><td>${fmtINR(p.billed)}</td><td>${fmtINR(p.paid)}</td><td style="color:${p.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(p.due)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Party Ledger: ${escapeAttr(p.name)}')">PDF</button>${p.due > 0 ? `<button class="btn btn-secondary btn-sm" onclick="sendWhatsAppDueReminder('${escapeAttr(p.name)}',${Number(p.due)},'${escapeAttr(p.phone || "")}')">WA Remind</button><button class="btn btn-success btn-sm" onclick="quickSettleParty('${escapeAttr(p.name)}')">Record Payment In</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`;
+      if (custBills.length > 1 && isExp) {
+        const subRows = custBills.map(b => {
+          const bDue = Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
+          return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSingleSalePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
+        }).join("");
+        return mainRow + subRows;
+      }
+      return mainRow;
+    }).join("");
   }
   const supTbody = document.getElementById("supplierPayablesTableBody");
   if (supTbody) {
     const supFilt = document.getElementById("supplierLedgerFilter")?.value || "due";
+    const supSort = document.getElementById("supplierLedgerSort")?.value || "desc";
     const allSupps = computeSupplierBalances();
     const sSel = document.getElementById("supplierLedgerPartyFilter");
     let sPartyFilt = sSel ? sSel.value : "";
     if (sSel) {
-      const supNames = [...new Set(allSupps.map(s => String(s.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const supNames = [...new Set(allSupps.map(s => String(s.supplier || s.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
       sSel.innerHTML = [`<option value="">All Suppliers (${supNames.length})</option>`].concat(supNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
       if (sPartyFilt && supNames.includes(sPartyFilt)) sSel.value = sPartyFilt;
       else { sSel.value = ""; sPartyFilt = ""; }
       if (typeof syncSearchableSelect === "function") syncSearchableSelect(sSel);
     }
     const supps = allSupps
-      .filter(s => (supFilt !== "due" || Number(s.due || 0) > 0.005) && (!sPartyFilt || String(s.name || "").trim() === sPartyFilt))
+      .filter(s => (supFilt !== "due" || Number(s.due || 0) > 0.005) && (!sPartyFilt || String(s.supplier || s.name || "").trim() === sPartyFilt))
       .sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
-    supTbody.innerHTML = buildSupplierPayableRowsHtml(supps, "suppay");
+    supTbody.innerHTML = buildSupplierPayableRowsHtml(supps, "suppay", { dueOnly: supFilt === "due", sortOrder: supSort });
   }
 }
 function quickSettleParty(name) { switchView("sale"); switchSaleSubtab("paymentin"); document.getElementById("payInParty").value = name; onPayInPartyChange(); initAllSearchableControls(); }
@@ -12396,12 +12450,37 @@ function renderPartyReportSection() {
   const labelMap = { party_statement: "Party Statement", party_pnl: "Party Wise Profit & Loss", all_parties: "All Parties Report", party_items: "Party Report by Items", sale_purchase_party: "Sale Purchase by Party", customer_receivables: "Receivable Amount Report (Customer Receivables)", supplier_payables: "Payable Amount Report (Supplier Payables)" };
   titleEl.textContent = labelMap[activePartyReport] || "Party Report";
   const prBalFiltEl = document.getElementById("partyReportBalanceFilter");
+  const prPartySel = document.getElementById("partyReportPartyFilter");
+  const prSortSel = document.getElementById("partyReportDateSort");
+  const showBalFilt = (activePartyReport === "customer_receivables" || activePartyReport === "supplier_payables");
   if (prBalFiltEl) {
-    const showBalFilt = (activePartyReport === "customer_receivables" || activePartyReport === "supplier_payables");
     prBalFiltEl.style.display = showBalFilt ? "" : "none";
-    if (activePartyReport === "customer_receivables") { prBalFiltEl.options[0].textContent = "Balance Receivable Due"; prBalFiltEl.options[1].textContent = "All Receivable List"; }
-    else if (activePartyReport === "supplier_payables") { prBalFiltEl.options[0].textContent = "Balance Payable Due"; prBalFiltEl.options[1].textContent = "All Payable List"; }
+    prBalFiltEl.options[0].textContent = "Due Payment Only";
+    prBalFiltEl.options[1].textContent = "All Bills";
   }
+  if (prSortSel) {
+    prSortSel.style.display = showBalFilt ? "" : "none";
+    prSortSel.options[0].textContent = activePartyReport === "supplier_payables" ? "Bill Date (Newest)" : "Invoice Date (Newest)";
+    prSortSel.options[1].textContent = activePartyReport === "supplier_payables" ? "Bill Date (Oldest)" : "Invoice Date (Oldest)";
+  }
+  let prCardPartyFilt = "";
+  if (prPartySel) {
+    prPartySel.style.display = showBalFilt ? "" : "none";
+    if (showBalFilt) {
+      const prevPrParty = prPartySel.value;
+      const partyNames = activePartyReport === "customer_receivables"
+        ? [...new Set(computePartyBalances().map(c => String(c.name || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b))
+        : [...new Set(computeSupplierBalances().map(s => String(s.supplier || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      const allLbl = activePartyReport === "customer_receivables" ? `All Customers (${partyNames.length})` : `All Suppliers (${partyNames.length})`;
+      prPartySel.innerHTML = [`<option value="">${allLbl}</option>`].concat(partyNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+      if (prevPrParty && partyNames.includes(prevPrParty)) { prPartySel.value = prevPrParty; prCardPartyFilt = prevPrParty; }
+      else { prPartySel.value = ""; prCardPartyFilt = ""; }
+      if (typeof syncSearchableSelect === "function") syncSearchableSelect(prPartySel);
+    } else {
+      prPartySel.value = "";
+    }
+  }
+  const effPartyFilt = prCardPartyFilt || selectedParty;
 
   if (activePartyReport === "party_statement") {
     const entries = [];
@@ -12436,24 +12515,26 @@ function renderPartyReportSection() {
     contentEl.innerHTML = `<table><thead><tr><th>Party</th><th>Sales</th><th>Purchases</th></tr></thead><tbody>${rows.map(r => `<tr><td><strong>${escapeHtml(r.party)}</strong></td><td>${fmtINR(r.sale)}</td><td>${fmtINR(r.purchase)}</td></tr>`).join("") || `<tr><td colspan="3" class="empty-state">No data.</td></tr>`}</tbody></table>`;
   } else if (activePartyReport === "customer_receivables") {
     const balFilt = document.getElementById("partyReportBalanceFilter")?.value || "due";
-    const custs = computePartyBalances().filter(c => (!selectedParty || c.name === selectedParty) && (balFilt !== "due" || Number(c.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const sortOrder = document.getElementById("partyReportDateSort")?.value || "desc";
+    const custs = computePartyBalances().filter(c => (!effPartyFilt || c.name === effPartyFilt) && (balFilt !== "due" || Number(c.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
     const totOpen = custs.reduce((a, c) => a + Number(c.opening || 0), 0);
     const totBill = custs.reduce((a, c) => a + Number(c.billed || 0), 0);
     const totPaid = custs.reduce((a, c) => a + Number(c.paid || 0), 0);
     const totDue = custs.reduce((a, c) => a + Math.max(0, Number(c.due || 0)), 0);
     const dueCount = custs.filter(c => Number(c.due || 0) > 0.005).length;
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Customers with Due</div><div class="stat-value">${dueCount} / ${custs.length}</div></div><div class="stat-card"><div class="stat-label">Opening Balances</div><div class="stat-value">${fmtINR(totOpen)}</div></div><div class="stat-card"><div class="stat-label">Total Billed (Incl. Opening)</div><div class="stat-value">${fmtINR(totBill)}</div></div><div class="stat-card"><div class="stat-label">Collected</div><div class="stat-value" style="color:var(--success);">${fmtINR(totPaid)}</div></div><div class="stat-card"><div class="stat-label">Total Receivable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totDue)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Customer</th><th>Phone</th><th>Opening</th><th>Total Billed</th><th>Paid</th><th>Receivable Due</th><th>Payment Due Date</th><th>Actions</th></tr></thead><tbody>${buildCustomerReceivableRowsHtml(custs, "rptrec")}</tbody></table>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Customer</th><th>Phone</th><th>Opening</th><th>Total Billed</th><th>Paid</th><th>Receivable Due</th><th>Payment Due Date</th><th>Actions</th></tr></thead><tbody>${buildCustomerReceivableRowsHtml(custs, "rptrec", { dueOnly: balFilt === "due", sortOrder })}</tbody></table>`;
   } else if (activePartyReport === "supplier_payables") {
     const balFilt = document.getElementById("partyReportBalanceFilter")?.value || "due";
-    const supps = computeSupplierBalances().filter(s => (!selectedParty || s.supplier === selectedParty) && (balFilt !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const sortOrder = document.getElementById("partyReportDateSort")?.value || "desc";
+    const supps = computeSupplierBalances().filter(s => (!effPartyFilt || s.supplier === effPartyFilt) && (balFilt !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
     const totOpen = supps.reduce((a, s) => a + Number(s.opening || 0), 0);
     const totPur = supps.reduce((a, s) => a + Number(s.purchased || 0), 0);
     const totPaid = supps.reduce((a, s) => a + Number(s.paid || 0), 0);
     const totDue = supps.reduce((a, s) => a + Math.max(0, Number(s.due || 0)), 0);
     const dueCount = supps.filter(s => Number(s.due || 0) > 0.005).length;
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Suppliers with Due</div><div class="stat-value">${dueCount} / ${supps.length}</div></div><div class="stat-card"><div class="stat-label">Opening Balances</div><div class="stat-value">${fmtINR(totOpen)}</div></div><div class="stat-card"><div class="stat-label">Total Purchased (Incl. Opening)</div><div class="stat-value">${fmtINR(totPur)}</div></div><div class="stat-card"><div class="stat-label">Total Paid Out</div><div class="stat-value" style="color:var(--success);">${fmtINR(totPaid)}</div></div><div class="stat-card"><div class="stat-label">Total Payable Due</div><div class="stat-value" style="color:var(--danger);">${fmtINR(totDue)}</div></div>`;
-    contentEl.innerHTML = `<table><thead><tr><th>Supplier</th><th>Phone</th><th>Total Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Payment Due Date</th><th>Actions</th></tr></thead><tbody>${buildSupplierPayableRowsHtml(supps, "rptpay")}</tbody></table>`;
+    contentEl.innerHTML = `<table><thead><tr><th>Supplier</th><th>Phone</th><th>Total Purchased</th><th>Paid Out</th><th>Payable Due</th><th>Payment Due Date</th><th>Actions</th></tr></thead><tbody>${buildSupplierPayableRowsHtml(supps, "rptpay", { dueOnly: balFilt === "due", sortOrder })}</tbody></table>`;
   }
 }
 
@@ -14038,4 +14119,4 @@ initPinLock();
 </script>
 </body>
 </html>
- 
+
