@@ -1521,7 +1521,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <input type="hidden" id="editPayInId" />
             <div class="form-group"><label for="payInDocNo">Receipt No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payInDocMode" class="doc-mode-sel" onchange="onDocModeChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payInDocPrefix" class="doc-prefix-inp" value="PIN-" placeholder="Prefix" oninput="onDocPrefixChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')" /><input type="text" id="payInDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payInParty">Select Party / Customer *</label><select id="payInParty" onchange="onPayInPartyChange()" required></select></div>
-            <div class="form-group"><label for="payInAmount">Total Amount Received (&#8377;) *</label><input type="number" id="payInAmount" min="0.01" step="0.01" placeholder="Select invoice(s) below" readonly required /></div>
+            <div class="form-group"><label for="payInAmount">Total Amount Received (&#8377;) *</label><input type="number" id="payInAmount" min="0.01" step="0.01" placeholder="Enter amount received" oninput="onPayInManualAmountInput()" required /></div>
             <div class="form-group"><label for="payInMode">Received Into</label><select id="payInMode"></select></div>
             <div class="form-group"><label for="payInDate">Date</label><input type="date" id="payInDate" /></div>
             <div class="form-group" style="grid-column:1 / -1;">
@@ -9765,7 +9765,15 @@ function onPayInPartyChange() {
   const partyBills = state.sales.filter(s =>
     (s.customer || "Walk-in Customer").trim() === party &&
     (Number(s.due || 0) > 0 || editAllocMap[s.id] > 0)
-  );
+  ).sort((a, b) => {
+    const da = resolveDueDateForRecord(a, party) || a.date || "9999-12-31";
+    const db = resolveDueDateForRecord(b, party) || b.date || "9999-12-31";
+    if (da !== db) return da.localeCompare(db);
+    const ia = a.date || "9999-12-31";
+    const ib = b.date || "9999-12-31";
+    if (ia !== ib) return ia.localeCompare(ib);
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
 
   if (!partyBills.length) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending invoices for this party.</td></tr>`;
@@ -9778,18 +9786,60 @@ function onPayInPartyChange() {
     const availBal = Math.max(0, Number(b.due || 0) + oldAlloc);
     const dueDt = resolveDueDateForRecord(b, party);
     const dueDtStr = dueDt ? formatSlashDate(dueDt) : "-";
+    const isOverdue = dueDt && dueDt < TODAY;
     const isChecked = oldAlloc > 0;
     const recVal = isChecked ? oldAlloc.toFixed(2) : "";
     return `<tr data-inv-id="${escapeAttr(b.id)}" data-inv-search="${escapeAttr((b.id + " " + b.date + " " + dueDtStr + " " + Number(b.total || 0).toFixed(2) + " " + availBal.toFixed(2)).toLowerCase())}">
       <td class="select-col" data-label="Select"><input type="checkbox" class="payin-inv-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayInInvoiceRowCheck(this)" /></td>
       <td data-label="Invoice Number"><strong>${escapeHtml(b.id)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(b.date))}</div></td>
-      <td data-label="Due Date">${escapeHtml(dueDtStr)}</td>
+      <td data-label="Due Date">${escapeHtml(dueDtStr)}${isOverdue ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">Overdue</span>` : ""}</td>
       <td data-label="Invoice Amount">${formatPlainINR(b.total || 0)}</td>
       <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
       <td data-label="Received Amount (₹)"><input type="number" class="payin-inv-amt" data-inv-id="${escapeAttr(b.id)}" data-balance="${availBal}" min="0" max="${availBal}" step="0.01" value="${escapeAttr(recVal)}" placeholder="0.00" style="min-width:110px;" oninput="onPayInInvoiceRowAmtInput(this)" /></td>
     </tr>`;
   }).join("");
-  recalcPayInTotalFromInvoices();
+  const typedAmt = parseFloat(document.getElementById("payInAmount")?.value || "0") || 0;
+  if (!editId && typedAmt > 0) {
+    onPayInManualAmountInput();
+  } else {
+    recalcPayInTotalFromInvoices();
+  }
+}
+function onPayInManualAmountInput() {
+  const amtEl = document.getElementById("payInAmount");
+  const entered = Math.round((parseFloat(amtEl?.value || "0") || 0) * 100) / 100;
+  let remaining = Math.max(0, entered);
+  let count = 0;
+  let allocatedTotal = 0;
+
+  document.querySelectorAll("#payInInvoiceListBody tr[data-inv-id]").forEach(tr => {
+    const chk = tr.querySelector(".payin-inv-chk");
+    const inp = tr.querySelector(".payin-inv-amt");
+    if (!chk || !inp) return;
+    const availBal = Math.round((Number(chk.dataset.balance || 0)) * 100) / 100;
+    if (remaining > 0.004 && availBal > 0) {
+      const alloc = Math.round(Math.min(remaining, availBal) * 100) / 100;
+      chk.checked = true;
+      inp.value = alloc.toFixed(2);
+      remaining = Math.round((remaining - alloc) * 100) / 100;
+      count++;
+      allocatedTotal = Math.round((allocatedTotal + alloc) * 100) / 100;
+    } else {
+      chk.checked = false;
+      inp.value = "";
+    }
+  });
+
+  const sumEl = document.getElementById("payInInvSummary");
+  if (sumEl) {
+    if (!count) {
+      sumEl.textContent = "0 selected";
+    } else if (remaining > 0.01) {
+      sumEl.textContent = `${count} selected • ${formatPlainINR(allocatedTotal)} (Excess ${formatPlainINR(remaining)} over due)`;
+    } else {
+      sumEl.textContent = `${count} selected • ${formatPlainINR(allocatedTotal)}`;
+    }
+  }
 }
 function onPayInInvoiceRowCheck(chk) {
   const tr = chk.closest("tr");
