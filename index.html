@@ -498,8 +498,19 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
     position: fixed; bottom: 18px; right: 18px; background: #0f172a; color: #fff;
     padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25); z-index: 250; display: none;
+    max-width: min(540px, calc(100vw - 32px));
   }
-  .toast.show { display: block; }
+  .toast.show { display: flex; align-items: center; gap: 10px; }
+  .toast.toast-sticky {
+    background: #7f1d1d; border: 1.5px solid #ef4444; padding: 12px 16px;
+    box-shadow: 0 12px 28px rgba(127, 29, 29, 0.45);
+  }
+  .toast-close-btn {
+    background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .toast-close-btn:hover { background: rgba(255,255,255,0.3); }
 
   .modal-backdrop {
     position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); z-index: 80;
@@ -4199,10 +4210,27 @@ function scrollToAndFocusForm(formId, focusId) {
   };
   requestAnimationFrame(() => setTimeout(run, 60));
 }
-function showToast(msg) {
+function hideToast() {
   const el = document.getElementById("toast");
-  el.textContent = msg; el.classList.add("show");
-  clearTimeout(showToast._t); showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  if (!el) return;
+  clearTimeout(showToast._t);
+  el.classList.remove("show", "toast-sticky");
+}
+function showToast(msg, opts = {}) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  clearTimeout(showToast._t);
+  const text = String(msg || "");
+  const isSticky = Boolean((opts && opts.sticky) || /^insufficient stock/i.test(text.trim()));
+  if (isSticky) {
+    el.innerHTML = `<span style="flex:1;line-height:1.4;">${escapeHtml(text)}</span><button type="button" class="toast-close-btn" onclick="hideToast()">&times; Close</button>`;
+    el.classList.add("show", "toast-sticky");
+  } else {
+    el.classList.remove("toast-sticky");
+    el.textContent = text;
+    el.classList.add("show");
+    showToast._t = setTimeout(() => el.classList.remove("show"), 2600);
+  }
 }
 
 /* Split / Sequenced Address & Credit Days Helpers */
@@ -8556,6 +8584,87 @@ function renderDocExpandBtn(docKey, count, labelWord = "All") {
   const isExp = expandedDocRows.has(docKey);
   return `<div style="margin-top:4px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 7px;font-size:11px;" onclick="toggleDocExpand('${escapeAttr(docKey)}')">${isExp ? `&#9652; Hide (${count})` : `&#9662; Show ${labelWord} (${count})`}</button></div>`;
 }
+function getSoPoCoverageSummary(so) {
+  const empty = { linkedPos: [], poQtyMap: {}, totalOrdPoQty: 0, totalPoIssuedQty: 0, totalBalancePoQty: 0, pendingPoLines: [] };
+  if (!so || !so.id) return empty;
+  const linkedPos = (state.purchaseOrders || []).filter(po => String(po.sourceSaleOrderId || "").trim() === String(so.id).trim());
+  const poQtyMap = {};
+  linkedPos.forEach(po => {
+    getDocLinesNormalized(po, "buyPrice").forEach(l => {
+      if (l.kind === "service") return;
+      const k = (l.itemId || l.name || "").toLowerCase();
+      if (k) poQtyMap[k] = (poQtyMap[k] || 0) + Number(l.qty || 0);
+    });
+  });
+  const soLines = getDocLinesNormalized(so, "rate");
+  let totalOrdPoQty = 0, totalPoIssuedQty = 0, totalBalancePoQty = 0;
+  const pendingPoLines = [];
+  soLines.forEach(l => {
+    if (l.kind === "service") return;
+    const k = (l.itemId || l.name || "").toLowerCase();
+    const ordQty = Number(l.qty || 0);
+    const issued = Math.min(ordQty, Number(poQtyMap[k] || 0));
+    const bal = Math.max(0, ordQty - issued);
+    totalOrdPoQty += ordQty;
+    totalPoIssuedQty += issued;
+    totalBalancePoQty += bal;
+    if (bal > 0) {
+      const inv = l.itemId ? state.items.find(i => i.id === l.itemId) : null;
+      const rate = inv ? Number(inv.buyPrice || 0) : Number(l.buyPrice || 0);
+      pendingPoLines.push({ itemId: l.itemId, name: l.name, qty: bal, rate, gstRate: l.gstRate || (inv && inv.gstRate) || 0 });
+    }
+  });
+  return { linkedPos, poQtyMap, totalOrdPoQty, totalPoIssuedQty, totalBalancePoQty, pendingPoLines };
+}
+
+function openPoDetailModal(poId) {
+  const po = (state.purchaseOrders || []).find(x => x.id === poId);
+  if (!po) { showToast(`Purchase Order ${poId} not found`); return; }
+  const lines = getDocLinesNormalized(po, "buyPrice");
+  const dueDt = resolveDueDateForRecord(po, po.supplier);
+  document.getElementById("modalTitle").textContent = `Purchase Order: ${po.id}`;
+  document.getElementById("modalBody").innerHTML = `
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;padding:12px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;margin:10px 0 14px;">
+      <div><div style="font-size:11px;color:var(--muted);">PO Number</div><strong>${escapeHtml(po.id)}</strong></div>
+      <div><div style="font-size:11px;color:var(--muted);">PO Date</div><strong>${escapeHtml(formatSlashDate(po.date))}</strong></div>
+      <div><div style="font-size:11px;color:var(--muted);">Due Date</div><strong>${dueDt ? escapeHtml(formatSlashDate(dueDt)) : "On Receipt"}</strong></div>
+      <div><div style="font-size:11px;color:var(--muted);">Supplier</div><strong>${escapeHtml(po.supplier || "-")}</strong></div>
+      <div><div style="font-size:11px;color:var(--muted);">Status</div><span class="badge badge-ok">${escapeHtml(po.status || "Draft")}</span></div>
+      ${po.sourceSaleOrderId ? `<div><div style="font-size:11px;color:var(--muted);">Linked Sale Order</div><strong>${escapeHtml(po.sourceSaleOrderId)}</strong></div>` : ""}
+    </div>
+    <div class="table-wrap" style="margin-bottom:12px;">
+      <table>
+        <thead><tr><th>#</th><th>Item Name</th><th>HSN/SAC</th><th>Qty</th><th>Unit</th><th>Rate</th><th>Disc %</th><th>GST %</th><th>Total</th></tr></thead>
+        <tbody>${lines.map((l, i) => `<tr>
+          <td>${i + 1}</td>
+          <td><strong>${escapeHtml(l.name || "-")}</strong>${l.desc ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(l.desc)}</div>` : ""}</td>
+          <td>${escapeHtml(l.hsn || "-")}</td>
+          <td>${Number(l.qty || 0)}</td>
+          <td>${escapeHtml(l.unit || "PCS")}</td>
+          <td>${fmtINR(l.rate || 0)}</td>
+          <td>${Number(l.discPct || 0)}%</td>
+          <td>${Number(l.gstRate || 0)}%</td>
+          <td><strong>${fmtINR(l.total || l.lineTotal || 0)}</strong></td>
+        </tr>`).join("") || `<tr><td colspan="9" class="empty-state">No items</td></tr>`}</tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:14px;">
+      <div style="font-size:12.5px;color:var(--muted);max-width:460px;">${po.notes ? `<strong>Notes:</strong> ${escapeHtml(po.notes)}` : ""}</div>
+      <div style="min-width:220px;background:var(--surface-alt);border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-size:13px;">
+        <div style="display:flex;justify-content:space-between;"><span>Taxable:</span><strong>${fmtINR(po.taxableTotal ?? po.total)}</strong></div>
+        <div style="display:flex;justify-content:space-between;"><span>GST:</span><strong>${fmtINR(po.gstTotal || 0)}</strong></div>
+        <div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);margin-top:6px;padding-top:6px;font-size:14px;"><span>Grand Total:</span><strong>${fmtINR(po.total || 0)}</strong></div>
+      </div>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-sm" onclick="exportSinglePoPdf('${escapeAttr(po.id)}')">Print / PDF</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="closeModal();startEditPo('${escapeAttr(po.id)}')">Edit PO</button>
+      <button type="button" class="btn btn-primary btn-sm" onclick="closeModal()">Close</button>
+    </div>
+  `;
+  openModal();
+}
+
 function buildDocItemSubRows(lines, leadCols, trailCols, sourceDoc = null, linkField = "") {
   const totalSpan = leadCols + 2 + trailCols;
   const billedMap = {};
@@ -8568,11 +8677,15 @@ function buildDocItemSubRows(lines, leadCols, trailCols, sourceDoc = null, linkF
     });
   }
   const hasInvTrack = Boolean(sourceDoc && linkField);
+  const hasPoTrack = Boolean(sourceDoc && linkField === "sourceOrderId");
+  const poCov = hasPoTrack ? getSoPoCoverageSummary(sourceDoc) : null;
   const rowsHtml = lines.map((ln, idx) => {
     const qty = Number(ln.qty || 0);
     const key = (ln.itemId || ln.name || "").toLowerCase();
     const billed = hasInvTrack ? Math.min(qty, Number(billedMap[key] || 0)) : 0;
     const balQty = hasInvTrack ? Math.max(0, qty - billed) : 0;
+    const poIssued = hasPoTrack && ln.kind !== "service" ? Math.min(qty, Number(poCov.poQtyMap[key] || 0)) : 0;
+    const poBal = hasPoTrack && ln.kind !== "service" ? Math.max(0, qty - poIssued) : 0;
     const stText = balQty === 0 && qty > 0 ? "Invoiced" : (billed > 0 ? "Partial" : "Pending");
     const stCls = stText === "Invoiced" ? "badge-ok" : (stText === "Partial" ? "badge-low" : "badge-out");
     const taxDisc = [ln.discPct > 0 ? `${ln.discPct}% disc` : "", ln.gstRate > 0 ? `${ln.gstRate}% GST` : ""].filter(Boolean).join(" + ") || "-";
@@ -8581,6 +8694,7 @@ function buildDocItemSubRows(lines, leadCols, trailCols, sourceDoc = null, linkF
       <td><strong>${escapeHtml(ln.name)}</strong>${ln.desc ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(ln.desc)}</div>` : ""}</td>
       <td>${qty}</td>
       ${hasInvTrack ? `<td style="color:${balQty > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${balQty}</td>` : ""}
+      ${hasPoTrack ? `<td style="color:var(--primary);font-weight:600;">${poIssued}</td><td style="color:${poBal > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${poBal}</td>` : ""}
       <td>${fmtINR(ln.rate)}</td>
       <td style="font-size:11.5px;color:var(--muted);">${escapeHtml(taxDisc)}</td>
       <td><strong>${fmtINR(ln.total)}</strong></td>
@@ -8591,7 +8705,7 @@ function buildDocItemSubRows(lines, leadCols, trailCols, sourceDoc = null, linkF
   return `<tr class="po-subrow"><td colspan="${totalSpan}" style="padding:8px 12px 12px 26px;background:var(--surface-alt);">
     <div style="border:1px solid var(--border);border-radius:8px;overflow-x:auto;background:var(--surface);">
       <table style="width:100%;margin:0;font-size:12px;">
-        <thead><tr><th style="width:36px;">#</th><th>Item</th><th>Qty</th>${hasInvTrack ? `<th>Balance to Invoice Qty</th>` : ""}<th>Rate</th><th>Disc% / GST%</th><th>Total Amount</th>${hasInvTrack ? `<th>Status</th>` : ""}</tr></thead>
+        <thead><tr><th style="width:36px;">#</th><th>Item</th><th>Qty</th>${hasInvTrack ? `<th>Balance to Invoice Qty</th>` : ""}${hasPoTrack ? `<th>PO Issued Qty</th><th>Balance to PO Qty</th>` : ""}<th>Rate</th><th>Disc% / GST%</th><th>Total Amount</th>${hasInvTrack ? `<th>Status</th>` : ""}</tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
@@ -8809,15 +8923,21 @@ function convertOrderToPo(id) {
   resetPoForm();
   document.getElementById("poSaleOrderRef").value = so.id;
   syncSearchableSelect(document.getElementById("poSaleOrderRef"));
-  const lines = (so.lines && so.lines.length) ? so.lines.filter(l => l.kind !== "service").map(l => {
+  const poCov = getSoPoCoverageSummary(so);
+  const fullLines = (so.lines && so.lines.length) ? so.lines.filter(l => l.kind !== "service").map(l => {
     const inv = state.items.find(i => i.id === l.itemId);
     const rate = inv ? Number(inv.buyPrice || 0) : Number(l.buyPrice || 0);
     return { itemId: l.itemId, qty: l.qty, rate, gstRate: l.gstRate || (inv && inv.gstRate) || 0 };
   }) : (so.itemId ? [{ itemId: so.itemId, qty: so.qty, rate: 0, gstRate: 0 }] : []);
-  if (lines.length) populateMultiLines("po", lines);
+  const linesToFill = (poCov.linkedPos.length > 0 && poCov.pendingPoLines.length > 0) ? poCov.pendingPoLines : fullLines;
+  if (linesToFill.length) populateMultiLines("po", linesToFill);
   document.getElementById("poNotes").value = `Against Sale Order ${so.id} (${so.customer})`;
   switchView("purchase"); switchPurchaseSubtab("orders");
-  showToast(`Pre-filled PO against Sale Order ${so.id}`);
+  if (poCov.linkedPos.length > 0 && poCov.pendingPoLines.length > 0) {
+    showToast(`Pre-filled remaining ${poCov.pendingPoLines.length} item(s) (${poCov.totalBalancePoQty} qty) for PO against ${so.id}`);
+  } else {
+    showToast(`Pre-filled PO against Sale Order ${so.id}`);
+  }
 }
 function deleteSaleOrder(id) { const so = state.saleOrders.find(x => x.id === id); openWarningModal("Warning: Delete Sale Order", `Move sale order ${id} to Trash?`, () => { if (so) moveToTrash("saleOrders", `Sale Order ${so.id}`, so); state.saleOrders = state.saleOrders.filter(x => x.id !== id); syncUpstreamOnSaleOrderDelete(id, so); saveState(); renderAll(); showToast("Sale order moved to Trash"); }); }
 function exportSingleSoCsv(id) { const so = state.saleOrders.find(x => x.id === id); if (!so) return; exportSingleRecordCsv("sale_order_" + so.id, ["Order #", "Date", "Delivery Date", "Customer", "Phone", "Item Summary", "Qty", "Taxable", "GST", "Total", "Status", "Notes"], [so.id, so.date, so.deliveryDate || "-", so.customer, so.phone || "-", so.itemName, so.qty, so.taxableTotal ?? so.total, so.gstTotal || 0, so.total, so.status, so.notes || "-"]); }
@@ -8849,13 +8969,16 @@ function renderSaleOrdersTable() {
   });
   tbody.innerHTML = soList.length ? soList.map(so => {
     const soPend = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
+    const soPo = getSoPoCoverageSummary(so);
     const soDispStatus = (soPend.totalBilled > 0 && soPend.totalPend > 0) ? "Partial" : (soPend.totalOrd > 0 && soPend.totalPend === 0 ? "Invoiced" : so.status);
     const done = soDispStatus === "Invoiced" || soDispStatus === "Challan Sent";
     const dueDt = resolveDueDateForRecord(so, so.customer);
     const lines = getDocLinesNormalized(so, "rate");
     const docKey = "so:" + so.id;
     const isExp = expandedDocRows.has(docKey);
-    const mainRow = `<tr><td><strong>${highlightMatchHtml(so.id, sq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(so.date), sq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), sq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(so.customer, sq)}</td><td>${highlightMatchHtml(so.itemName, sq)} &times; ${so.qty}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done && soDispStatus !== "Partial" ? "badge-ok" : "badge-low"}">${escapeHtml(soDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('so','${escapeAttr(so.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">To PO</button>${so.status !== "Challan Sent" && soDispStatus !== "Invoiced" ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button>` : ""}${soPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice (${soPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`;
+    const poBadgesHtml = soPo.linkedPos.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soPo.linkedPos.map(po => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;" title="View PO ${escapeAttr(po.id)} (${escapeAttr(po.supplier || "")})" onclick="openPoDetailModal('${escapeAttr(po.id)}')">PO: ${escapeHtml(po.id)}</button>`).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>` : "";
+    const toPoLabel = soPo.linkedPos.length ? (soPo.totalBalancePoQty > 0 ? `To PO (Bal: ${soPo.totalBalancePoQty})` : "PO Issued (Full)") : "To PO";
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(so.id, sq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(so.date), sq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), sq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(so.customer, sq)}</td><td>${highlightMatchHtml(so.itemName, sq)} &times; ${so.qty}${poBadgesHtml}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done && soDispStatus !== "Partial" ? "badge-ok" : "badge-low"}">${escapeHtml(soDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('so','${escapeAttr(so.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">${toPoLabel}</button>${so.status !== "Challan Sent" && soDispStatus !== "Invoiced" ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button>` : ""}${soPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice (${soPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2, so, "sourceOrderId") : mainRow;
   }).join("") : `<tr><td colspan="8" class="empty-state">No sale orders yet.</td></tr>`;
   syncTableMultiSelect("saleOrders", "soListCard", "saleOrdersTableBody", "Sale Orders List");
@@ -9194,7 +9317,7 @@ function createSaleFromLines({ customer, phone, lines, taxMode, transportName = 
   for (const ln of lines) {
     const qty = Number(ln.qty || 1), kind = ln.kind || "product";
     const inv = kind === "product" ? state.items.find(i => i.id === ln.itemId) : null;
-    if (kind === "product" && (!inv || Number(inv.stock) < qty)) { showToast(`Insufficient stock for ${ln.name}`); return null; }
+    if (kind === "product" && (!inv || Number(inv.stock) < qty)) { showToast(`Insufficient stock for ${ln.name} (Available: ${inv ? Number(inv.stock || 0) : 0}, Required: ${qty})`, { sticky: true }); return null; }
     const effBuy = getEffectiveItemBuyCost({ kind, id: ln.itemId, name: ln.name, buyPrice: inv ? Number(inv.buyPrice || 0) : 0 }, linkedPoIds);
     enriched.push({ ...ln, kind, hsn: ln.hsn || (inv && inv.hsn) || "", unit: ln.unit || (inv && inv.unit) || "PCS", buyPrice: effBuy, sellPrice: Number(ln.sellPrice ?? ln.rate ?? 0) });
   }
@@ -9258,7 +9381,7 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
       const inv = findInventoryItem(ln.itemId, ln.name);
       if (!inv || Number(inv.stock) < ln.qty) {
         if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = findInventoryItem(ol.itemId, ol.name); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); }
-        showToast(`Insufficient stock for ${ln.name}`); return;
+        showToast(`Insufficient stock for ${ln.name} (Available: ${inv ? Number(inv.stock || 0) : 0}, Required: ${ln.qty})`, { sticky: true }); return;
       }
     }
   }
