@@ -791,6 +791,90 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
     }
   }
   /* Mobile-Only Responsive Enhancements (<= 768px; Desktop untouched) */
+  .mobile-bottom-nav {
+    display: none;
+  }
+  @media (max-width: 780px) {
+    #appShell { padding-bottom: 74px; }
+    .mobile-bottom-nav {
+      display: flex; position: fixed; left: 0; right: 0; bottom: 0; height: 60px;
+      background: var(--surface); border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.08); z-index: 95;
+      justify-content: space-around; align-items: stretch; padding: 4px 4px env(safe-area-inset-bottom, 4px);
+    }
+    .mbn-btn {
+      flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; border: none; background: transparent; color: var(--muted);
+      font-size: 11px; font-weight: 600; cursor: pointer; border-radius: 8px; padding: 4px 2px;
+    }
+    .mbn-btn.active { color: var(--primary); background: var(--primary-soft); font-weight: 700; }
+    .mbn-ico { font-size: 16px; line-height: 1; }
+    .toast { bottom: 72px; }
+    .dash-mobile-tabs {
+      display: flex !important; gap: 6px; margin-bottom: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 4px;
+    }
+    .dash-mob-tab {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      font-size: 12px; font-weight: 700; padding: 7px 6px; border-radius: 7px; cursor: pointer;
+    }
+    .dash-mob-tab.active { background: var(--primary); color: #fff; }
+    /* Clean single-row Vyapar-style mobile topbar */
+    .topbar { flex-wrap: nowrap !important; padding: 8px 10px !important; gap: 8px !important; }
+    .topbar-left { flex: 1 1 auto !important; min-width: 0; gap: 8px !important; }
+    .topbar-left .brand-logo { width: 28px; height: 28px; }
+    .topbar-left .brand-title { font-size: 15px; }
+    #topbarGstinSub { display: none !important; }
+    .menu-btn { height: 34px; padding: 0 10px; font-size: 14px; }
+    .menu-btn span { display: none; }
+    .topbar-actions { width: auto !important; flex-wrap: nowrap !important; flex-shrink: 0; gap: 6px !important; justify-content: flex-end !important; }
+    #sapGlobalDocSearch, #dataAuditBtn, #aiCopilotBtn, #sessionRoleBadge,
+    #exportFormatToggleBtn, #themeToggleBtn, #companySwitchBtn, #lockNowBtn { display: none !important; }
+    #syncStatusPill { font-size: 11px; padding: 4px 8px; white-space: nowrap; }
+    #quickSaleBtn { padding: 5px 10px; font-size: 12px; min-height: 32px; white-space: nowrap; }
+
+    /* Mobile Dashboard Quick Actions */
+    .mob-quick-actions {
+      display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px; margin-bottom: 10px;
+    }
+    .mob-qa-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 3px; padding: 8px 4px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      font-size: 11px; font-weight: 700; cursor: pointer;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .mob-qa-btn:active { transform: scale(0.97); }
+    .mob-qa-btn.mob-qa-primary { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+    .mob-qa-ico { font-size: 15px; line-height: 1.1; }
+
+    /* Keep Time Period, From, and To date selectors always visible & tidy on mobile */
+    #dashPeriodCard { padding: 8px 12px !important; margin-bottom: 10px !important; }
+    #dashPeriodCard #dashPeriod { max-width: none !important; flex: 1 1 140px; }
+    #dashPeriodCard #dashFromDate,
+    #dashPeriodCard #dashToDate { max-width: none !important; flex: 1 1 125px; }
+    #dashErpPipelineStrip { width: 100%; overflow-x: auto; flex-wrap: nowrap !important; padding-bottom: 2px; }
+
+    #view-dashboard .page-desc { display: none; }
+    #view-dashboard .dash-desk-only-btn { display: none !important; }
+    #view-dashboard[data-mob-tab="overview"] .mob-quick-actions { display: grid !important; }
+    #view-dashboard:not([data-mob-tab="overview"]) .mob-quick-actions { display: none !important; }
+    #view-dashboard[data-mob-tab="overview"] #dashboardGraphCard,
+    #view-dashboard[data-mob-tab="overview"] #dashLowStockCard,
+    #view-dashboard[data-mob-tab="overview"] #dashRecentBillsCard,
+    #view-dashboard[data-mob-tab="overview"] #dashDeadStockCard { display: none !important; }
+    #view-dashboard[data-mob-tab="graphs"] #dashPeriodCard,
+    #view-dashboard[data-mob-tab="graphs"] #dashboardStats,
+    #view-dashboard[data-mob-tab="graphs"] #dashLowStockCard,
+    #view-dashboard[data-mob-tab="graphs"] #dashRecentBillsCard,
+    #view-dashboard[data-mob-tab="graphs"] #dashDeadStockCard,
+    #view-dashboard[data-mob-tab="graphs"] #dashPriorityQueueCard { display: none !important; }
+    #view-dashboard[data-mob-tab="alerts"] #dashPeriodCard,
+    #view-dashboard[data-mob-tab="alerts"] #dashboardStats,
+    #view-dashboard[data-mob-tab="alerts"] #dashboardGraphCard,
+    #view-dashboard[data-mob-tab="alerts"] #dashPriorityQueueCard { display: none !important; }
+  }
   @media (max-width: 768px) {
     html, body { overflow-x: hidden; max-width: 100vw; }
     .topbar { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
@@ -802,12 +886,51 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
     .page-header > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
     .section-head { flex-direction: column; align-items: flex-start !important; gap: 8px; }
     .section-head > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 6px; }
-    .subtabs, .pill-bar { flex-wrap: wrap; gap: 6px; }
-    .subtab-btn, .pill-btn { padding: 7px 10px; font-size: 12.5px; }
+    .subtabs, .pill-bar {
+      flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none; gap: 6px; padding-bottom: 4px;
+    }
+    .subtabs::-webkit-scrollbar, .pill-bar::-webkit-scrollbar { display: none; }
+    .subtab-btn, .pill-btn { flex-shrink: 0; white-space: nowrap; padding: 7px 11px; font-size: 12.5px; }
     .btn { min-height: 36px; padding: 7px 11px; }
     .btn-sm { min-height: 32px; padding: 5px 9px; font-size: 12px; }
     .table-wrap, .auto-top-scroll, #expensesTopScroll { -webkit-overflow-scrolling: touch; }
-    .card .table-wrap { max-height: 62vh; }
+    .card .table-wrap { max-height: none; overflow-x: visible; }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) { border-collapse: separate; border-spacing: 0; width: 100%; }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > thead {
+      position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr:not(.po-subrow):not(.doc-sub-row) {
+      display: block; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr:not(.po-subrow):not(.doc-sub-row) > td {
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+      padding: 5px 0; border-bottom: 1px dashed var(--border); text-align: right; white-space: normal !important;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr:not(.po-subrow):not(.doc-sub-row) > td:last-child {
+      border-bottom: none; justify-content: flex-start; flex-wrap: wrap; text-align: left; padding-top: 8px; gap: 6px;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr:not(.po-subrow):not(.doc-sub-row) > td.select-col {
+      justify-content: flex-start; border-bottom: none; padding-bottom: 2px;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr:not(.po-subrow):not(.doc-sub-row) > td[data-label]:not(.select-col)::before {
+      content: attr(data-label); font-size: 11.5px; font-weight: 600; color: var(--muted); text-align: left; flex-shrink: 0;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr.po-subrow,
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr.doc-sub-row {
+      display: block; margin-top: -6px; margin-bottom: 10px; border-radius: 0 0 12px 12px;
+      border: 1px solid var(--border); border-top: none; background: var(--surface-alt); padding: 6px 8px;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr.po-subrow > td:not(.select-col),
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr.doc-sub-row > td {
+      display: block; width: 100%; padding: 4px 2px !important; border: none;
+    }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr.po-subrow > td.select-col { display: none; }
+    .card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet) > tbody > tr .empty-state {
+      display: block; text-align: center; border-bottom: none; padding: 14px 8px;
+    }
     .modal-backdrop { padding: 8px !important; align-items: flex-end; }
     .modal { width: 100% !important; max-width: 100% !important; max-height: 92vh !important; padding: 12px !important; border-radius: 12px; }
     .kpi-grid, .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
@@ -819,7 +942,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
     .doc-no-wrap select.doc-mode-sel { width: 92px; }
     .doc-no-wrap input.doc-prefix-inp { min-width: 85px; flex: 1 1 85px; }
     .doc-no-wrap input[type="text"]:not(.doc-prefix-inp) { min-width: 120px; flex: 1.5 1 120px; }
-    .kpi-grid, .dash-kpi-grid { grid-template-columns: 1fr !important; }
+    .kpi-grid, .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 8px !important; }
+    .kpi-card, .stat-card { padding: 10px !important; }
+    .kpi-value, .stat-value { font-size: 15.5px !important; }
   }
 
 </style>
@@ -921,7 +1046,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
     </div>
 
     <!-- DASHBOARD -->
-    <section id="view-dashboard" class="view active">
+    <section id="view-dashboard" class="view active" data-mob-tab="overview">
       <div class="page-header">
         <div>
           <h1 class="page-title">Dashboard</h1>
@@ -929,13 +1054,34 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="btn btn-primary" onclick="openSaleSubtab('invoice')">+ Sale Invoice</button>
-          <button class="btn btn-secondary" onclick="exportDashboardCsv()">Download CSV</button>
-          <button class="btn btn-secondary" onclick="printBlock('view-dashboard')">Download PDF</button>
-          <button class="btn btn-secondary" onclick="switchView('reports')">Open Reports</button>
+          <button class="btn btn-secondary dash-desk-only-btn" onclick="exportDashboardCsv()">Download CSV</button>
+          <button class="btn btn-secondary dash-desk-only-btn" onclick="printBlock('view-dashboard')">Download PDF</button>
+          <button class="btn btn-secondary dash-desk-only-btn" onclick="switchView('reports')">Open Reports</button>
         </div>
       </div>
 
-      <div class="card" style="padding:10px 14px;margin-bottom:12px;">
+      <div class="dash-mobile-tabs" id="dashMobileTabs" style="display:none;">
+        <button type="button" class="dash-mob-tab active" data-dashtab="overview" onclick="setMobileDashTab('overview')">Overview</button>
+        <button type="button" class="dash-mob-tab" data-dashtab="graphs" onclick="setMobileDashTab('graphs')">Graphs</button>
+        <button type="button" class="dash-mob-tab" data-dashtab="alerts" onclick="setMobileDashTab('alerts')">Alerts &amp; Recent</button>
+      </div>
+
+      <div class="mob-quick-actions" id="mobQuickActions" style="display:none;">
+        <button type="button" class="mob-qa-btn mob-qa-primary" onclick="openSaleSubtab('invoice')">
+          <span class="mob-qa-ico">&#10133;</span><span>+ Sale</span>
+        </button>
+        <button type="button" class="mob-qa-btn" onclick="switchView('purchase'); switchPurchaseSubtab('bills');">
+          <span class="mob-qa-ico">&#128722;</span><span>+ Purchase</span>
+        </button>
+        <button type="button" class="mob-qa-btn" onclick="openSaleSubtab('paymentin')">
+          <span class="mob-qa-ico">&#128176;</span><span>Payment In</span>
+        </button>
+        <button type="button" class="mob-qa-btn" onclick="switchView('expense')">
+          <span class="mob-qa-ico">&#128184;</span><span>+ Expense</span>
+        </button>
+      </div>
+
+      <div class="card" id="dashPeriodCard" style="padding:10px 14px;margin-bottom:12px;">
         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:space-between;">
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <label for="dashPeriod" style="font-size:12px;font-weight:700;">Time Period:</label>
@@ -1375,10 +1521,36 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <input type="hidden" id="editPayInId" />
             <div class="form-group"><label for="payInDocNo">Receipt No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payInDocMode" class="doc-mode-sel" onchange="onDocModeChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payInDocPrefix" class="doc-prefix-inp" value="PIN-" placeholder="Prefix" oninput="onDocPrefixChange('payInDocNo','payInDocMode','payInDocPrefix','paymentIns')" /><input type="text" id="payInDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payInParty">Select Party / Customer *</label><select id="payInParty" onchange="onPayInPartyChange()" required></select></div>
-            <div class="form-group"><label for="payInInvoiceSelect">Against Invoice *</label><select id="payInInvoiceSelect" onchange="onPayInInvoiceChange()" required></select></div>
-            <div class="form-group"><label for="payInAmount">Amount Received (&#8377;) *</label><input type="number" id="payInAmount" min="0.01" step="0.01" required /></div>
+            <div class="form-group"><label for="payInAmount">Total Amount Received (&#8377;) *</label><input type="number" id="payInAmount" min="0.01" step="0.01" placeholder="Select invoice(s) below" readonly required /></div>
             <div class="form-group"><label for="payInMode">Received Into</label><select id="payInMode"></select></div>
             <div class="form-group"><label for="payInDate">Date</label><input type="date" id="payInDate" /></div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label style="margin:0;font-weight:700;">Against Invoice(s) * <span style="font-weight:500;color:var(--muted);font-size:11.5px;">(Select one or more; Received Amount defaults to Balance and is editable for partial receipts)</span></label>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input type="search" id="payInInvSearch" placeholder="Search invoice # or date..." style="max-width:210px;padding:4px 8px;font-size:12px;" oninput="filterPayInInvoiceRows()" />
+                  <span id="payInInvSummary" class="badge badge-ok" style="font-size:11.5px;">0 selected</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="clearPayInInvoiceSelections()">Clear</button>
+                </div>
+              </div>
+              <div class="table-wrap" style="max-height:280px;overflow:auto;border:1px solid var(--border);border-radius:10px;">
+                <table id="payInInvoiceTable" style="margin:0;">
+                  <thead>
+                    <tr>
+                      <th style="width:42px;">Select</th>
+                      <th>Invoice Number</th>
+                      <th>Due Date</th>
+                      <th>Invoice Amount</th>
+                      <th>Balance Amount</th>
+                      <th style="min-width:140px;">Received Amount (&#8377;)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="payInInvoiceListBody">
+                    <tr><td colspan="6" class="empty-state">Select a Party / Customer to view pending invoices.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="payInNote">Note / Reference (Optional)</label><textarea rows="1" class="auto-grow" id="payInNote" placeholder="UPI ref, cheque no., or settlement note"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-success" id="savePayInBtn">Save Payment In</button>
@@ -2899,6 +3071,13 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
 <div id="chartTooltip" class="chart-tooltip"></div>
 <div id="printArea" style="display:none;"></div>
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Quick Navigation">
+  <button type="button" class="mbn-btn active" data-mbn="dashboard" onclick="switchView('dashboard')"><span class="mbn-ico">&#127968;</span><span>Home</span></button>
+  <button type="button" class="mbn-btn" data-mbn="sale" onclick="switchView('sale')"><span class="mbn-ico">&#129534;</span><span>Sale</span></button>
+  <button type="button" class="mbn-btn" data-mbn="items" onclick="switchView('items')"><span class="mbn-ico">&#128230;</span><span>Items</span></button>
+  <button type="button" class="mbn-btn" data-mbn="parties" onclick="switchView('parties')"><span class="mbn-ico">&#128101;</span><span>Parties</span></button>
+  <button type="button" class="mbn-btn" data-mbn="menu" onclick="openDrawer()"><span class="mbn-ico">&#9776;</span><span>Menu</span></button>
+</nav>
 <div class="toast" id="toast"></div>
 
 <!-- Full-Screen Mobile Add/Edit Item Sheet (Mobile <= 768px) -->
@@ -5141,7 +5320,7 @@ function printErpHtml(erpHtml, title = "Full Page Print Preview (A4)") {
 /* Cash & Bank Sync Engine */
 function getDirectSalePaid(s) {
   const totalPaid = Number(s.paid || 0);
-  const linkedIn = (state.paymentIns || []).filter(pi => pi.invoiceId === s.id).reduce((sum, pi) => sum + Number(pi.amount || 0), 0);
+  const linkedIn = (state.paymentIns || []).reduce((sum, pi) => sum + getPayInAllocations(pi).filter(a => a.invoiceId === s.id).reduce((s2, a) => s2 + a.amount, 0), 0);
   return Math.max(0, Number((totalPaid - linkedIn).toFixed(2)));
 }
 function getDirectPurchasePaid(p) {
@@ -5187,7 +5366,7 @@ function getBankLedgerBreakdown(bankId) {
   });
   (state.paymentIns || []).forEach(pi => {
     if (pi.mode === "bank:" + bankId && Number(pi.amount || 0) > 0) {
-      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (pi.invoiceId ? " (" + pi.invoiceId + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
+      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (getPayInInvoiceIds(pi).length ? " (" + getPayInInvoiceIds(pi).join(", ") + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
     }
   });
   state.purchases.forEach(p => {
@@ -5448,6 +5627,9 @@ function switchView(viewName, skipHistory = false) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   const el = document.getElementById("view-" + viewName);
   if (el) el.classList.add("active");
+  document.querySelectorAll("#mobileBottomNav .mbn-btn").forEach(b => {
+    b.classList.toggle("active", b.dataset.mbn === viewName);
+  });
   renderAll();
   enhanceAllWideTableScrolls();
   if (viewName === "reports" && !entryAuditDismissedSession && collectEntryErrorIssues().length > 0) { setTimeout(() => openEntryErrorsAuditModal(true), 120); }
@@ -5786,7 +5968,7 @@ function openDocumentFlowModal(docType, docId) {
     const due = Math.max(0, Number(s.total || 0) - Number(s.paid || 0));
     addNode("6. Sale Invoice", s.id, s.date, s.customer, s.total, due <= 0 ? "Paid" : "Due " + formatPlainINR(due), due <= 0 ? "badge-ok" : "badge-out", `modalBackdrop.classList.remove('open');startEditSale('${escapeAttr(s.id)}')`);
   });
-  (state.paymentIns || []).filter(pi => saleSet.has(pi.invoiceId)).forEach(pi => {
+  (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).some(id => saleSet.has(id))).forEach(pi => {
     addNode("6b. Payment In", pi.id, pi.date, pi.party, pi.amount, describeMode(pi.mode), "badge-ok", `modalBackdrop.classList.remove('open');startEditPayIn('${escapeAttr(pi.id)}')`);
   });
 
@@ -6301,6 +6483,7 @@ function exportDashboardGraphCsv() {
 
 function onDashboardPeriodChange() {
   const p = document.getElementById("dashPeriod")?.value || "all";
+  document.getElementById("dashPeriodCard")?.setAttribute("data-period", p);
   const fromEl = document.getElementById("dashFromDate");
   const toEl = document.getElementById("dashToDate");
   if (!fromEl || !toEl) return;
@@ -6317,6 +6500,7 @@ function onDashboardPeriodChange() {
 function onDashboardCustomDateChange() {
   const sel = document.getElementById("dashPeriod");
   if (sel) sel.value = "custom";
+  document.getElementById("dashPeriodCard")?.setAttribute("data-period", "custom");
   renderDashboard();
 }
 
@@ -8251,13 +8435,13 @@ function recalcMobileItemSheetTotals() {
     lineTotal = afterDisc;
   }
   const subEl = document.getElementById("misSubtotalVal");
-  if (subEl) subEl.textContent = fmtINR(gross);
+  if (subEl) subEl.textContent = formatPlainINR(gross);
   const daEl = document.getElementById("misDiscAmt");
   if (daEl && document.activeElement !== daEl) daEl.value = discAmt.toFixed(2);
   const gaEl = document.getElementById("misGstAmt");
   if (gaEl) gaEl.value = gstAmt.toFixed(2);
   const totEl = document.getElementById("misLineTotalVal");
-  if (totEl) totEl.textContent = fmtINR(lineTotal);
+  if (totEl) totEl.textContent = formatPlainINR(lineTotal);
 }
 
 function onMisDiscAmtChange() {
@@ -8990,7 +9174,7 @@ function renderSaleOrdersTable() {
     const isExp = expandedDocRows.has(docKey);
     const poBadgesHtml = soPo.linkedPos.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soPo.linkedPos.map(po => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;" title="View PO ${escapeAttr(po.id)} (${escapeAttr(po.supplier || "")})" onclick="openPoDetailModal('${escapeAttr(po.id)}')">PO: ${escapeHtml(po.id)}</button>`).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>` : "";
     const toPoLabel = soPo.linkedPos.length ? (soPo.totalBalancePoQty > 0 ? `To PO (Bal: ${soPo.totalBalancePoQty})` : "PO Issued (Full)") : "To PO";
-    const mainRow = `<tr><td><strong>${highlightMatchHtml(so.id, sq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(so.date), sq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), sq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(so.customer, sq)}</td><td>${highlightMatchHtml(so.itemName, sq)} &times; ${so.qty}${poBadgesHtml}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done && soDispStatus !== "Partial" ? "badge-ok" : "badge-low"}">${escapeHtml(soDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('so','${escapeAttr(so.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">${toPoLabel}</button>${so.status !== "Challan Sent" && soDispStatus !== "Invoiced" ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button>` : ""}${soPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice (${soPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${so.id}')">Delete</button></td></tr>`;
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(so.id, sq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(so.date), sq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), sq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(so.customer, sq)}</td><td>${highlightMatchHtml(so.itemName, sq)} &times; ${so.qty}${poBadgesHtml}</td><td><strong>${fmtINR(so.total)}</strong></td><td><span class="badge ${done && soDispStatus !== "Partial" ? "badge-ok" : "badge-low"}">${escapeHtml(soDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleSoCsv('${so.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoExcel('${so.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleSoPdf('${so.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('so','${so.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('so','${escapeAttr(so.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditSo('${so.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="convertOrderToPo('${so.id}')">${toPoLabel}</button>${so.status !== "Challan Sent" && soDispStatus !== "Invoiced" ? `<button class="btn btn-secondary btn-sm" onclick="convertOrderToChallan('${so.id}')">To Challan</button>` : ""}${soPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertOrderToInvoice('${so.id}')">To Invoice (${soPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteSaleOrder('${escapeAttr(so.id)}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2, so, "sourceOrderId") : mainRow;
   }).join("") : `<tr><td colspan="8" class="empty-state">No sale orders yet.</td></tr>`;
   syncTableMultiSelect("saleOrders", "soListCard", "saleOrdersTableBody", "Sale Orders List");
@@ -9438,14 +9622,22 @@ function resetSaleForm() { document.getElementById("editSaleId").value = ""; ["s
 function deleteSale(billId) {
   const bill = state.sales.find(b => b.id === billId); if (!bill) return;
   if (bill.locked) { showToast(`Invoice ${bill.id} is Locked. Unlock it in Owner Mode first.`); return; }
-  const linked = (state.paymentIns || []).filter(pi => pi.invoiceId === billId);
-  const extraWarn = linked.length ? ` Also removes ${linked.length} linked Payment In entry(s).` : "";
+  const linked = (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).includes(billId));
+  const extraWarn = linked.length ? ` Also updates/removes ${linked.length} linked Payment In entry(s).` : "";
   openWarningModal("Warning: Delete Sale Invoice", `Move bill ${bill.id} to Trash? Stock quantities will be restored.${extraWarn}`, () => {
     (bill.lines || []).forEach(ln => { if (ln.kind !== "service") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock || 0) + Number(ln.qty || 0); } });
     syncSerialsOnSale(bill.serials, false);
     moveToTrash("sales", `Invoice ${bill.id} (${bill.customer})`, bill);
     state.sales = state.sales.filter(b => b.id !== billId);
-    if (linked.length) state.paymentIns = state.paymentIns.filter(pi => pi.invoiceId !== billId);
+    if (linked.length) {
+      state.paymentIns = (state.paymentIns || []).map(pi => {
+        const prevAllocs = getPayInAllocations(pi);
+        const allocs = prevAllocs.filter(a => a.invoiceId !== billId);
+        if (!allocs.length) return null;
+        if (allocs.length === prevAllocs.length) return pi;
+        return { ...pi, invoiceId: allocs.map(a => a.invoiceId).join(", "), allocations: allocs, amount: allocs.reduce((s, a) => s + a.amount, 0) };
+      }).filter(Boolean);
+    }
     syncUpstreamOnSaleDelete(billId, bill);
     saveState(); renderAll(); showToast("Moved " + bill.id + " to Trash");
   });
@@ -9528,34 +9720,271 @@ function renderSaleInvoicesTable() {
 }
 
 /* 5. Payment In */
-function renderPayInPartySelect() { const parties = [...new Set(state.sales.map(s => (s.customer || "Walk-in Customer").trim()).filter(Boolean))]; const sel = document.getElementById("payInParty"); const prev = sel.value; sel.innerHTML = parties.length ? [`<option value="">-- Select Party --</option>`].concat(parties.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`)).join("") : `<option value="">No party invoices yet</option>`; if (prev && parties.includes(prev)) sel.value = prev; onPayInPartyChange(); }
-function onPayInPartyChange() { const party = document.getElementById("payInParty").value; const invSel = document.getElementById("payInInvoiceSelect"); const editId = document.getElementById("editPayInId").value; const editingRec = editId ? (state.paymentIns || []).find(x => x.id === editId) : null; const partyBills = state.sales.filter(s => (s.customer || "Walk-in Customer").trim() === party && (Number(s.due || 0) > 0 || (editingRec && editingRec.invoiceId === s.id))); invSel.innerHTML = partyBills.length ? partyBills.map(b => `<option value="${escapeAttr(b.id)}" data-due="${Number(b.due || 0)}">${escapeHtml(b.id)} (${escapeHtml(b.date)}) — Due: ${formatPlainINR(b.due || 0)}${resolveDueDateForRecord(b, party) ? " (Due Dt: " + formatSlashDate(resolveDueDateForRecord(b, party)) + ")" : ""}</option>`).join("") : `<option value="">No pending invoices for this party</option>`; onPayInInvoiceChange(); }
-function onPayInInvoiceChange() { if (document.getElementById("editPayInId").value) return; const opt = document.getElementById("payInInvoiceSelect").selectedOptions[0]; if (opt && opt.dataset.due !== undefined) document.getElementById("payInAmount").value = Number(opt.dataset.due || 0); }
+function getPayInAllocations(pi) {
+  if (!pi) return [];
+  if (Array.isArray(pi.allocations) && pi.allocations.length) {
+    return pi.allocations.map(a => ({ invoiceId: a.invoiceId, amount: Number(a.amount || 0) })).filter(a => a.invoiceId && a.amount > 0);
+  }
+  return pi.invoiceId ? [{ invoiceId: pi.invoiceId, amount: Number(pi.amount || 0) }] : [];
+}
+function getPayInInvoiceIds(pi) {
+  return getPayInAllocations(pi).map(a => a.invoiceId);
+}
+function getPayInInvoiceLabel(pi) {
+  const allocs = getPayInAllocations(pi);
+  if (!allocs.length) return pi?.invoiceId || "-";
+  if (allocs.length === 1) return allocs[0].invoiceId;
+  return allocs.map(a => `${a.invoiceId} (${formatPlainINR(a.amount)})`).join(", ");
+}
+function renderPayInPartySelect() {
+  const parties = [...new Set(state.sales.map(s => (s.customer || "Walk-in Customer").trim()).filter(Boolean))];
+  const sel = document.getElementById("payInParty");
+  const prev = sel.value;
+  sel.innerHTML = parties.length
+    ? [`<option value="">-- Select Party --</option>`].concat(parties.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`)).join("")
+    : `<option value="">No party invoices yet</option>`;
+  if (prev && parties.includes(prev)) sel.value = prev;
+  onPayInPartyChange();
+}
+function onPayInPartyChange() {
+  const party = document.getElementById("payInParty").value;
+  const tbody = document.getElementById("payInInvoiceListBody");
+  const searchEl = document.getElementById("payInInvSearch");
+  if (searchEl) searchEl.value = "";
+  const editId = document.getElementById("editPayInId").value;
+  const editingRec = editId ? (state.paymentIns || []).find(x => x.id === editId) : null;
+  const editAllocMap = {};
+  if (editingRec) getPayInAllocations(editingRec).forEach(a => { editAllocMap[a.invoiceId] = Number(a.amount || 0); });
+
+  if (!party) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Select a Party / Customer to view pending invoices.</td></tr>`;
+    recalcPayInTotalFromInvoices();
+    return;
+  }
+
+  const partyBills = state.sales.filter(s =>
+    (s.customer || "Walk-in Customer").trim() === party &&
+    (Number(s.due || 0) > 0 || editAllocMap[s.id] > 0)
+  );
+
+  if (!partyBills.length) {
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending invoices for this party.</td></tr>`;
+    recalcPayInTotalFromInvoices();
+    return;
+  }
+
+  tbody.innerHTML = partyBills.map(b => {
+    const oldAlloc = editAllocMap[b.id] || 0;
+    const availBal = Math.max(0, Number(b.due || 0) + oldAlloc);
+    const dueDt = resolveDueDateForRecord(b, party);
+    const dueDtStr = dueDt ? formatSlashDate(dueDt) : "-";
+    const isChecked = oldAlloc > 0;
+    const recVal = isChecked ? oldAlloc.toFixed(2) : "";
+    return `<tr data-inv-id="${escapeAttr(b.id)}" data-inv-search="${escapeAttr((b.id + " " + b.date + " " + dueDtStr + " " + Number(b.total || 0).toFixed(2) + " " + availBal.toFixed(2)).toLowerCase())}">
+      <td class="select-col" data-label="Select"><input type="checkbox" class="payin-inv-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayInInvoiceRowCheck(this)" /></td>
+      <td data-label="Invoice Number"><strong>${escapeHtml(b.id)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(b.date))}</div></td>
+      <td data-label="Due Date">${escapeHtml(dueDtStr)}</td>
+      <td data-label="Invoice Amount">${formatPlainINR(b.total || 0)}</td>
+      <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
+      <td data-label="Received Amount (₹)"><input type="number" class="payin-inv-amt" data-inv-id="${escapeAttr(b.id)}" data-balance="${availBal}" min="0" max="${availBal}" step="0.01" value="${escapeAttr(recVal)}" placeholder="0.00" style="min-width:110px;" oninput="onPayInInvoiceRowAmtInput(this)" /></td>
+    </tr>`;
+  }).join("");
+  recalcPayInTotalFromInvoices();
+}
+function onPayInInvoiceRowCheck(chk) {
+  const tr = chk.closest("tr");
+  const amtInp = tr ? tr.querySelector(".payin-inv-amt") : null;
+  if (amtInp) {
+    if (chk.checked) {
+      const bal = Number(chk.dataset.balance || 0);
+      if (!parseFloat(amtInp.value)) amtInp.value = bal.toFixed(2);
+    } else {
+      amtInp.value = "";
+    }
+  }
+  recalcPayInTotalFromInvoices();
+}
+function onPayInInvoiceRowAmtInput(inp) {
+  const tr = inp.closest("tr");
+  const chk = tr ? tr.querySelector(".payin-inv-chk") : null;
+  const val = parseFloat(inp.value);
+  if (chk) chk.checked = !isNaN(val) && val > 0;
+  recalcPayInTotalFromInvoices();
+}
+function filterPayInInvoiceRows() {
+  const q = (document.getElementById("payInInvSearch")?.value || "").trim().toLowerCase();
+  document.querySelectorAll("#payInInvoiceListBody tr[data-inv-id]").forEach(tr => {
+    const hay = tr.dataset.invSearch || "";
+    tr.style.display = (!q || hay.includes(q)) ? "" : "none";
+  });
+}
+function clearPayInInvoiceSelections() {
+  document.querySelectorAll("#payInInvoiceListBody .payin-inv-chk").forEach(chk => { chk.checked = false; });
+  document.querySelectorAll("#payInInvoiceListBody .payin-inv-amt").forEach(inp => { inp.value = ""; });
+  recalcPayInTotalFromInvoices();
+}
+function recalcPayInTotalFromInvoices() {
+  let count = 0;
+  let total = 0;
+  document.querySelectorAll("#payInInvoiceListBody tr[data-inv-id]").forEach(tr => {
+    const chk = tr.querySelector(".payin-inv-chk");
+    const inp = tr.querySelector(".payin-inv-amt");
+    if (chk && chk.checked) {
+      const v = parseFloat(inp?.value || "0") || 0;
+      if (v > 0) { count++; total += v; }
+    }
+  });
+  const amtEl = document.getElementById("payInAmount");
+  if (amtEl) amtEl.value = total > 0 ? total.toFixed(2) : "";
+  const sumEl = document.getElementById("payInInvSummary");
+  if (sumEl) sumEl.textContent = count ? `${count} selected • ${formatPlainINR(total)}` : "0 selected";
+}
 document.getElementById("paymentInForm").addEventListener("submit", e => {
-  e.preventDefault(); const editId = document.getElementById("editPayInId").value; const docNo = resolveDocNo("payInDocNo", editId, "PIN-", "paymentIns"); if (!docNo) return; const party = document.getElementById("payInParty").value; const invoiceId = document.getElementById("payInInvoiceSelect").value; const amount = parseFloat(document.getElementById("payInAmount").value) || 0; const mode = document.getElementById("payInMode").value || "Cash"; const date = document.getElementById("payInDate").value || TODAY; const note = document.getElementById("payInNote").value.trim();
-  if (!party || !invoiceId || amount <= 0) { showToast("Select party, invoice, and valid amount"); return; }
-  const bill = state.sales.find(b => b.id === invoiceId); if (!bill) { showToast("Invoice not found"); return; }
+  e.preventDefault();
+  const editId = document.getElementById("editPayInId").value;
+  const docNo = resolveDocNo("payInDocNo", editId, "PIN-", "paymentIns");
+  if (!docNo) return;
+  const party = document.getElementById("payInParty").value;
+  const mode = document.getElementById("payInMode").value || "Cash";
+  const date = document.getElementById("payInDate").value || TODAY;
+  const note = document.getElementById("payInNote").value.trim();
+
+  const allocations = [];
+  document.querySelectorAll("#payInInvoiceListBody tr[data-inv-id]").forEach(tr => {
+    const chk = tr.querySelector(".payin-inv-chk");
+    const inp = tr.querySelector(".payin-inv-amt");
+    if (chk && chk.checked) {
+      const amt = parseFloat(inp?.value || "0") || 0;
+      if (amt > 0) allocations.push({ invoiceId: tr.dataset.invId, amount: amt });
+    }
+  });
+
+  const totalAmount = allocations.reduce((s, a) => s + a.amount, 0);
+  if (!party || !allocations.length || totalAmount <= 0) {
+    showToast("Select party, at least one invoice, and a valid received amount");
+    return;
+  }
+
   if (!Array.isArray(state.paymentIns)) state.paymentIns = [];
-  if (editId) { const oldPi = state.paymentIns.find(x => x.id === editId); if (oldPi) { const oldBill = state.sales.find(b => b.id === oldPi.invoiceId); if (oldBill) { oldBill.paid = Math.max(0, Number(oldBill.paid || 0) - Number(oldPi.amount || 0)); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } }
-  if (amount > Number(bill.due || 0) + 0.01) { if (editId) { const oldPi = state.paymentIns.find(x => x.id === editId); if (oldPi) { const oldBill = state.sales.find(b => b.id === oldPi.invoiceId); if (oldBill) { oldBill.paid = Number(oldBill.paid || 0) + Number(oldPi.amount || 0); oldBill.due = Math.max(0, Number(oldBill.total || 0) - Number(oldBill.paid || 0)); } } } showToast("Amount exceeds invoice due (" + formatPlainINR(bill.due) + ")"); return; }
-  bill.paid = Number(bill.paid || 0) + amount; bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
-  const rec = { id: docNo, date, party, invoiceId, amount, mode, note };
-  if (editId) { const idx = state.paymentIns.findIndex(x => x.id === editId); if (idx !== -1) state.paymentIns[idx] = rec; showToast("Payment In updated"); } else { state.paymentIns.push(rec); logActivity("Payment In", `${rec.id} ${formatPlainINR(amount)} (${party})`); showToast(`Received ${formatPlainINR(amount)} against ${invoiceId}`); }
+  const oldPi = editId ? state.paymentIns.find(x => x.id === editId) : null;
+  const oldAllocs = oldPi ? getPayInAllocations(oldPi) : [];
+
+  oldAllocs.forEach(a => {
+    const ob = state.sales.find(b => b.id === a.invoiceId);
+    if (ob) {
+      ob.paid = Math.max(0, Number(ob.paid || 0) - a.amount);
+      ob.due = Math.max(0, Number(ob.total || 0) - Number(ob.paid || 0));
+    }
+  });
+
+  for (const a of allocations) {
+    const bill = state.sales.find(b => b.id === a.invoiceId);
+    if (!bill) {
+      oldAllocs.forEach(oa => { const ob = state.sales.find(b => b.id === oa.invoiceId); if (ob) { ob.paid = Number(ob.paid || 0) + oa.amount; ob.due = Math.max(0, Number(ob.total || 0) - Number(ob.paid || 0)); } });
+      showToast("Invoice " + a.invoiceId + " not found");
+      return;
+    }
+    if (a.amount > Number(bill.due || 0) + 0.01) {
+      oldAllocs.forEach(oa => { const ob = state.sales.find(b => b.id === oa.invoiceId); if (ob) { ob.paid = Number(ob.paid || 0) + oa.amount; ob.due = Math.max(0, Number(ob.total || 0) - Number(ob.paid || 0)); } });
+      showToast(`Amount for ${a.invoiceId} exceeds balance due (${formatPlainINR(bill.due)})`);
+      return;
+    }
+  }
+
+  allocations.forEach(a => {
+    const bill = state.sales.find(b => b.id === a.invoiceId);
+    if (bill) {
+      bill.paid = Number(bill.paid || 0) + a.amount;
+      bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+    }
+  });
+
+  const rec = {
+    id: docNo,
+    date,
+    party,
+    invoiceId: allocations.map(a => a.invoiceId).join(", "),
+    allocations,
+    amount: totalAmount,
+    mode,
+    note
+  };
+
+  if (editId) {
+    const idx = state.paymentIns.findIndex(x => x.id === editId);
+    if (idx !== -1) state.paymentIns[idx] = rec;
+    showToast("Payment In updated");
+  } else {
+    state.paymentIns.push(rec);
+    logActivity("Payment In", `${rec.id} ${formatPlainINR(totalAmount)} (${party})`);
+    showToast(`Received ${formatPlainINR(totalAmount)} against ${allocations.length} invoice(s)`);
+  }
   saveState(); resetPayInForm(); renderAll();
 });
-function resetPayInForm() { document.getElementById("editPayInId").value = ""; document.getElementById("paymentInForm").reset(); resetDocNoField("payInDocNo", "payInDocMode", "PIN-", "paymentIns"); document.getElementById("payInDate").value = TODAY; document.getElementById("payInFormTitle").textContent = "Record Payment In (Against Party Invoice)"; document.getElementById("savePayInBtn").textContent = "Save Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "none"; renderPayInPartySelect(); }
-function startEditPayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; document.getElementById("editPayInId").value = pi.id; setDocNoForEdit("payInDocNo", "payInDocMode", pi.id); document.getElementById("payInParty").value = pi.party; onPayInPartyChange(); document.getElementById("payInInvoiceSelect").value = pi.invoiceId; document.getElementById("payInAmount").value = pi.amount; document.getElementById("payInMode").value = pi.mode || "Cash"; document.getElementById("payInDate").value = pi.date; document.getElementById("payInNote").value = pi.note || ""; document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id; document.getElementById("savePayInBtn").textContent = "Update Payment In"; document.getElementById("cancelPayInEditBtn").style.display = "inline-flex"; openSaleSubtab("paymentin"); initAllSearchableControls(); scrollToAndFocusForm("paymentInForm", "payInDocNo"); }
-function deletePayIn(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; openWarningModal("Warning: Delete Payment In", `Delete receipt ${pi.id}? Invoice due balance will increase.`, () => { const bill = state.sales.find(b => b.id === pi.invoiceId); if (bill) { bill.paid = Math.max(0, Number(bill.paid || 0) - Number(pi.amount || 0)); bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0)); } state.paymentIns = state.paymentIns.filter(x => x.id !== id); saveState(); renderAll(); showToast("Payment In deleted"); }); }
-function exportSinglePayInCsv(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; exportSingleRecordCsv("payment_in_" + pi.id, ["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], [pi.id, pi.date, pi.party, pi.invoiceId, describeMode(pi.mode), pi.amount, pi.note || "-"]); }
-function exportSinglePayInExcel(id) { const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return; const p = state.profile || DEFAULT_PROFILE; downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Payment In Receipt ${escapeHtml(pi.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td>${escapeHtml(pi.id)}</td><td>${escapeHtml(pi.date)}</td><td>${escapeHtml(pi.party)}</td><td>${escapeHtml(pi.invoiceId)}</td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${pi.amount}</td><td>${escapeHtml(pi.note || "-")}</td></tr></tbody></table>`, `resaledesk-payment-in-${pi.id}.xls`); }
+function resetPayInForm() {
+  document.getElementById("editPayInId").value = "";
+  document.getElementById("paymentInForm").reset();
+  resetDocNoField("payInDocNo", "payInDocMode", "PIN-", "paymentIns");
+  document.getElementById("payInDate").value = TODAY;
+  document.getElementById("payInFormTitle").textContent = "Record Payment In (Against Party Invoice)";
+  document.getElementById("savePayInBtn").textContent = "Save Payment In";
+  document.getElementById("cancelPayInEditBtn").style.display = "none";
+  renderPayInPartySelect();
+}
+function startEditPayIn(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id);
+  if (!pi) return;
+  document.getElementById("editPayInId").value = pi.id;
+  setDocNoForEdit("payInDocNo", "payInDocMode", pi.id);
+  document.getElementById("payInParty").value = pi.party;
+  onPayInPartyChange();
+  document.getElementById("payInMode").value = pi.mode || "Cash";
+  document.getElementById("payInDate").value = pi.date;
+  document.getElementById("payInNote").value = pi.note || "";
+  document.getElementById("payInFormTitle").textContent = "Edit Payment In " + pi.id;
+  document.getElementById("savePayInBtn").textContent = "Update Payment In";
+  document.getElementById("cancelPayInEditBtn").style.display = "inline-flex";
+  openSaleSubtab("paymentin");
+  initAllSearchableControls();
+  scrollToAndFocusForm("paymentInForm", "payInDocNo");
+}
+function deletePayIn(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id);
+  if (!pi) return;
+  openWarningModal("Warning: Delete Payment In", `Delete receipt ${pi.id}? Invoice due balance will increase.`, () => {
+    getPayInAllocations(pi).forEach(a => {
+      const bill = state.sales.find(b => b.id === a.invoiceId);
+      if (bill) {
+        bill.paid = Math.max(0, Number(bill.paid || 0) - a.amount);
+        bill.due = Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0));
+      }
+    });
+    state.paymentIns = state.paymentIns.filter(x => x.id !== id);
+    saveState(); renderAll(); showToast("Payment In deleted");
+  });
+}
+function exportSinglePayInCsv(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
+  exportSingleRecordCsv("payment_in_" + pi.id, ["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], [pi.id, pi.date, pi.party, getPayInInvoiceLabel(pi), describeMode(pi.mode), pi.amount, pi.note || "-"]);
+}
+function exportSinglePayInExcel(id) {
+  const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
+  const p = state.profile || DEFAULT_PROFILE;
+  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Payment In Receipt ${escapeHtml(pi.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td>${escapeHtml(pi.id)}</td><td>${escapeHtml(pi.date)}</td><td>${escapeHtml(pi.party)}</td><td>${escapeHtml(getPayInInvoiceLabel(pi))}</td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${pi.amount}</td><td>${escapeHtml(pi.note || "-")}</td></tr></tbody></table>`, `resaledesk-payment-in-${pi.id}.xls`);
+}
 function exportSinglePayInPdf(id) {
   const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
+  const allocs = getPayInAllocations(pi);
+  const invSummary = getPayInInvoiceLabel(pi);
+  const pdfRows = allocs.length
+    ? allocs.map((a, idx) => [String(idx + 1), "Payment Received against Invoice", a.invoiceId, describeMode(pi.mode), formatPlainINR(a.amount)])
+    : [["1", "Payment Received against Invoice", pi.invoiceId || "-", describeMode(pi.mode), formatPlainINR(pi.amount)]];
   printErpHtml(buildErpPrintDocument({
     docType: "PAYMENT RECEIPT", docSubTitle: "Official Payment In Voucher", docNo: pi.id, docDate: pi.date,
-    extraMeta: [["Against Invoice", pi.invoiceId], ["Received Into", describeMode(pi.mode)]],
+    extraMeta: [["Against Invoice(s)", invSummary], ["Received Into", describeMode(pi.mode)]],
     partyTitle: "Received With Thanks From", partyName: pi.party,
     columns: ["#", "Particulars", "Reference Invoice", "Payment Mode", "Amount Received"],
-    rows: [["1", "Payment Received against Invoice", pi.invoiceId, describeMode(pi.mode), formatPlainINR(pi.amount)]],
+    rows: pdfRows,
     summaryRows: [["Total Received", formatPlainINR(pi.amount), true]], grandTotal: pi.amount, notes: pi.note, terms: pi.terms, stdTerms: pi.stdTerms
   }));
 }
@@ -9630,16 +10059,20 @@ function renderPaymentInsTable() {
   const q = (document.getElementById("payInListSearch")?.value || "").trim();
   const list = sortDocsSequentialDesc(state.paymentIns || []).filter(pi => {
     if (pinCustFilt && String(pi.party || "").trim() !== pinCustFilt) return false;
-    const matchedInv = (state.sales || []).find(s => s.id === pi.invoiceId);
-    const invDueDt = matchedInv ? resolveDueDateForRecord(matchedInv, pi.party) : "";
-    const dueStr = invDueDt ? formatSlashDate(invDueDt) : "-";
-    return !q || matchesCaseInsensitiveTokens(`${pi.id || ""} ${pi.date || ""} ${pi.party || ""} ${pi.invoiceId || ""} ${dueStr} ${describeMode(pi.mode)} ${pi.note || ""} ${Number(pi.amount || 0).toFixed(2)}`, q);
+    const allocs = getPayInAllocations(pi);
+    const invLabel = getPayInInvoiceLabel(pi);
+    const dueDates = allocs.map(a => { const m = (state.sales || []).find(s => s.id === a.invoiceId); const dt = m ? resolveDueDateForRecord(m, pi.party) : ""; return dt ? formatSlashDate(dt) : ""; }).filter(Boolean);
+    const dueStr = dueDates.length ? [...new Set(dueDates)].join(", ") : "-";
+    return !q || matchesCaseInsensitiveTokens(`${pi.id || ""} ${pi.date || ""} ${pi.party || ""} ${invLabel} ${dueStr} ${describeMode(pi.mode)} ${pi.note || ""} ${Number(pi.amount || 0).toFixed(2)}`, q);
   });
   tbody.innerHTML = list.length ? list.map(pi => {
-    const matchedInv = (state.sales || []).find(s => s.id === pi.invoiceId);
-    const invDueDt = matchedInv ? resolveDueDateForRecord(matchedInv, pi.party) : "";
-    const dueStr = invDueDt ? formatSlashDate(invDueDt) : "-";
-    return `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td><span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId, q)}</span></td><td>${highlightMatchHtml(dueStr, q)}</td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(formatPlainINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`;
+    const allocs = getPayInAllocations(pi);
+    const dueDates = allocs.map(a => { const m = (state.sales || []).find(s => s.id === a.invoiceId); const dt = m ? resolveDueDateForRecord(m, pi.party) : ""; return dt ? formatSlashDate(dt) : ""; }).filter(Boolean);
+    const dueStr = dueDates.length ? [...new Set(dueDates)].join(", ") : "-";
+    const invBadges = allocs.length
+      ? allocs.map(a => `<span class="badge badge-ok" style="margin:1px 2px;">${highlightMatchHtml(a.invoiceId, q)}${allocs.length > 1 ? " (" + escapeHtml(formatPlainINR(a.amount)) + ")" : ""}</span>`).join(" ")
+      : `<span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId || "-", q)}</span>`;
+    return `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td>${invBadges}</td><td>${highlightMatchHtml(dueStr, q)}</td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(formatPlainINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`;
   }).join("") : `<tr><td colspan="9" class="empty-state">No Payment In entries matching your filter.</td></tr>`;
   if (typeof syncTableMultiSelect === "function") syncTableMultiSelect("paymentIns", "payInHistoryCard", "paymentInsTableBody", "Payment In Log");
 }
@@ -11449,7 +11882,7 @@ function getCashLedgerBreakdown() {
   });
   (state.paymentIns || []).forEach(pi => {
     if ((!pi.mode || pi.mode === "Cash") && Number(pi.amount || 0) > 0) {
-      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (pi.invoiceId ? " (" + pi.invoiceId + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
+      entries.push({ date: pi.date, type: "Payment In", ref: pi.id + (getPayInInvoiceIds(pi).length ? " (" + getPayInInvoiceIds(pi).join(", ") + ")" : ""), party: pi.party || "-", inAmt: Number(pi.amount || 0), outAmt: 0 });
     }
   });
   state.purchases.forEach(p => {
@@ -11862,13 +12295,17 @@ function extractRefFromNotes(notes, prefixRegex) {
   const m = String(notes || "").match(prefixRegex);
   return m ? m[1] : "";
 }
+function getQuoteRefForSo(so) {
+  if (!so) return "";
+  return so.sourceQuoteId || extractRefFromNotes(so.notes, /From\s+([A-Za-z0-9\-\/]+)/i);
+}
 
 function buildLinkedDocumentChains() {
   const usedQuotes = new Set(), usedSos = new Set(), usedChallans = new Set(), usedBills = new Set(), usedPos = new Set(), usedPurs = new Set();
   const chains = [];
 
   const getSoRefForPo = (po) => po.sourceSaleOrderId || extractRefFromNotes(po.notes, /Against Sale Order\s+([A-Za-z0-9\-\/]+)/i);
-  const getQuoteRefForSo = (so) => so.sourceQuoteId || extractRefFromNotes(so.notes, /From\s+(QT-[A-Za-z0-9\-]+)/i);
+  // uses global getQuoteRefForSo
 
   // 1. Start from Quotations
   state.quotations.forEach(qt => {
@@ -11879,7 +12316,7 @@ function buildLinkedDocumentChains() {
     const linkedBills = state.sales.filter(b => b.sourceQuoteId === qt.id || qt.linkedInvoiceId === b.id || linkedSos.some(so => b.sourceOrderId === so.id || so.linkedInvoiceId === b.id) || linkedDcs.some(dc => b.sourceChallanId === dc.id || dc.linkedInvoiceId === b.id));
     const linkedPos = state.purchaseOrders.filter(po => linkedSos.some(so => getSoRefForPo(po) === so.id));
     const linkedPurs = state.purchases.filter(p => linkedPos.some(po => p.sourcePoId === po.id || po.linkedPurchaseId === p.id) || linkedSos.some(so => p.sourceSaleOrderId === so.id));
-    const linkedPayIns = (state.paymentIns || []).filter(pi => linkedBills.some(b => b.id === pi.invoiceId));
+    const linkedPayIns = (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).some(id => linkedBills.some(b => b.id === id)));
     const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => payOutLinksBill(po, p.id)));
     const linkedCns = (state.creditNotes || []).filter(cn => linkedBills.some(b => b.id === cn.invoiceRef));
 
@@ -11900,7 +12337,7 @@ function buildLinkedDocumentChains() {
     const linkedBills = state.sales.filter(b => b.sourceOrderId === so.id || so.linkedInvoiceId === b.id || linkedDcs.some(dc => b.sourceChallanId === dc.id || dc.linkedInvoiceId === b.id));
     const linkedPos = state.purchaseOrders.filter(po => getSoRefForPo(po) === so.id);
     const linkedPurs = state.purchases.filter(p => p.sourceSaleOrderId === so.id || linkedPos.some(po => p.sourcePoId === po.id || po.linkedPurchaseId === p.id));
-    const linkedPayIns = (state.paymentIns || []).filter(pi => linkedBills.some(b => b.id === pi.invoiceId));
+    const linkedPayIns = (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).some(id => linkedBills.some(b => b.id === id)));
     const linkedPayOuts = state.paymentOuts.filter(po => linkedPurs.some(p => payOutLinksBill(po, p.id)));
     const linkedCns = (state.creditNotes || []).filter(cn => linkedBills.some(b => b.id === cn.invoiceRef));
 
@@ -11917,7 +12354,7 @@ function buildLinkedDocumentChains() {
     if (usedChallans.has(dc.id) || !inDateRange(dc.date)) return;
     usedChallans.add(dc.id);
     const linkedBills = state.sales.filter(b => b.sourceChallanId === dc.id || dc.linkedInvoiceId === b.id);
-    const linkedPayIns = (state.paymentIns || []).filter(pi => linkedBills.some(b => b.id === pi.invoiceId));
+    const linkedPayIns = (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).some(id => linkedBills.some(b => b.id === id)));
     const linkedCns = (state.creditNotes || []).filter(cn => linkedBills.some(b => b.id === cn.invoiceRef));
     linkedBills.forEach(x => usedBills.add(x.id));
     chains.push({ startType: "Delivery Challan", startDate: dc.date, party: dc.customer, quotes: [], saleOrders: [], challans: [dc], bills: linkedBills, purchaseOrders: [], purchases: [], paymentIns: linkedPayIns, paymentOuts: [], creditNotes: linkedCns });
@@ -11927,7 +12364,7 @@ function buildLinkedDocumentChains() {
   state.sales.forEach(b => {
     if (usedBills.has(b.id) || !inDateRange(b.date)) return;
     usedBills.add(b.id);
-    const linkedPayIns = (state.paymentIns || []).filter(pi => pi.invoiceId === b.id);
+    const linkedPayIns = (state.paymentIns || []).filter(pi => getPayInInvoiceIds(pi).includes(b.id));
     const linkedCns = (state.creditNotes || []).filter(cn => cn.invoiceRef === b.id);
     chains.push({ startType: "Direct Sale Bill", startDate: b.date, party: b.customer, quotes: [], saleOrders: [], challans: [], bills: [b], purchaseOrders: [], purchases: [], paymentIns: linkedPayIns, paymentOuts: [], creditNotes: linkedCns });
   });
@@ -12932,7 +13369,7 @@ function exportRawDataCsv(key) {
   else if (key === "quotations") downloadRowsAsCsv([["Quote #", "Date", "Customer", "Phone", "Item", "Qty", "Rate", "Total", "Status"], ...state.quotations.map(q => [q.id, q.date, q.customer, q.phone || "", q.itemName, q.qty, q.rate, q.total, q.status])], "quotations");
   else if (key === "saleOrders") downloadRowsAsCsv([["Order #", "Date", "Customer", "Phone", "Item", "Qty", "Rate", "Total", "Status"], ...state.saleOrders.map(o => [o.id, o.date, o.customer, o.phone || "", o.itemName, o.qty, o.rate, o.total, o.status])], "sale_orders");
   else if (key === "challans") downloadRowsAsCsv([["Challan #", "Date", "Customer", "Purpose", "Item", "Qty", "Rate", "Total", "Status"], ...state.challans.map(c => [c.id, c.date, c.customer, c.purpose, c.itemName, c.qty, c.rate, c.total, c.status])], "delivery_challans");
-  else if (key === "paymentIns") downloadRowsAsCsv([["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], ...(state.paymentIns || []).map(p => [p.id, p.date, p.party, p.invoiceId, describeMode(p.mode), p.amount, p.note || ""])], "payment_ins");
+  else if (key === "paymentIns") downloadRowsAsCsv([["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], ...(state.paymentIns || []).map(p => [p.id, p.date, p.party, getPayInInvoiceLabel(p), describeMode(p.mode), p.amount, p.note || ""])], "payment_ins");
   else if (key === "purchases") downloadRowsAsCsv([["Bill #", "Date", "Terms (Days)", "Payable Due Date", "Supplier", "Item", "Qty", "Buy Price", "Total", "Paid", "Due", "Mode"], ...state.purchases.map(p => [p.id, p.date, p.paymentTermsDays || 0, p.dueDate || "", p.supplier, p.itemName, p.qty, p.buyPrice, p.total, p.paid || 0, p.due ?? Math.max(0, (p.total || 0) - (p.paid || 0)), describeMode(p.mode)])], "purchases");
   else if (key === "paymentOuts") downloadRowsAsCsv([["Receipt #", "Date", "Supplier", "Bill #", "Mode", "Amount", "Note"], ...state.paymentOuts.map(p => [p.id, p.date, p.supplier, p.billId || "", describeMode(p.mode), p.amount, p.note || ""])], "payment_outs");
   else if (key === "purchaseReturns") downloadRowsAsCsv([["Return #", "Date", "Supplier", "Item", "Qty", "Rate", "Total"], ...state.purchaseReturns.map(p => [p.id, p.date, p.supplier, p.itemName, p.qty, p.rate, p.total])], "purchase_returns");
@@ -12964,7 +13401,7 @@ function exportRawDataExcel(key) {
     const rowsHtml = state.challans.map(c => `<tr><td>${escapeHtml(c.id)}</td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)}</td><td>${c.qty}</td><td>${c.total}</td><td>${escapeHtml(c.status)}</td></tr>`).join("");
     downloadHtmlAsExcel(`<table border="1"><thead><tr><th>Challan #</th><th>Date</th><th>Customer</th><th>Purpose</th><th>Item</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `resaledesk-challans-${TODAY}.xls`);
   } else if (key === "paymentIns") {
-    const rowsHtml = (state.paymentIns || []).map(p => `<tr><td>${escapeHtml(p.id)}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.party)}</td><td>${escapeHtml(p.invoiceId)}</td><td>${escapeHtml(describeMode(p.mode))}</td><td>${p.amount}</td><td>${escapeHtml(p.note || "-")}</td></tr>`).join("");
+    const rowsHtml = (state.paymentIns || []).map(p => `<tr><td>${escapeHtml(p.id)}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.party)}</td><td>${escapeHtml(getPayInInvoiceLabel(p))}</td><td>${escapeHtml(describeMode(p.mode))}</td><td>${p.amount}</td><td>${escapeHtml(p.note || "-")}</td></tr>`).join("");
     downloadHtmlAsExcel(`<table border="1"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `resaledesk-payment-ins-${TODAY}.xls`);
   }
 }
@@ -13513,6 +13950,28 @@ function renderAll() {
   renderDashboard();
   renderAiSection();
   initAllSearchableControls();
+  applyMobileTableLabels();
+}
+function setMobileDashTab(tab) {
+  const sec = document.getElementById("view-dashboard");
+  if (sec) sec.setAttribute("data-mob-tab", tab || "overview");
+  document.querySelectorAll("#dashMobileTabs .dash-mob-tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.dashtab === (tab || "overview"));
+  });
+  if (tab === "graphs" && typeof renderDashboardGraph === "function") renderDashboardGraph();
+}
+function applyMobileTableLabels() {
+  document.querySelectorAll(".card .table-wrap > table:not(.erp-linked-table):not(.erp-a4-sheet)").forEach(tbl => {
+    const ths = [...tbl.querySelectorAll(":scope > thead > tr > th")].map(th => th.innerText.replace(/\s+/g, " ").trim());
+    if (!ths.length) return;
+    tbl.querySelectorAll(":scope > tbody > tr:not(.po-subrow):not(.doc-sub-row)").forEach(tr => {
+      [...tr.children].forEach((td, i) => {
+        if (td.tagName === "TD" && !td.classList.contains("select-col") && !td.classList.contains("empty-state") && ths[i]) {
+          td.setAttribute("data-label", ths[i]);
+        }
+      });
+    });
+  });
 }
 
 /* WhatsApp, Credit Alert, SKU Quick Add, Reorder PO, Dead Stock, Priority Queue, Theme, Backup, Shortcuts */
@@ -14317,4 +14776,3 @@ initPinLock();
 </script>
 </body>
 </html>
- 
