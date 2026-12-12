@@ -1928,10 +1928,36 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <input type="hidden" id="editPayOutId" />
             <div class="form-group"><label for="payOutDocNo">Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="payOutDocMode" class="doc-mode-sel" onchange="onDocModeChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="payOutDocPrefix" class="doc-prefix-inp" value="POUT-" placeholder="Prefix" oninput="onDocPrefixChange('payOutDocNo','payOutDocMode','payOutDocPrefix','paymentOuts')" /><input type="text" id="payOutDocNo" readonly required /></div></div>
             <div class="form-group"><label for="payOutSupplier">Select Supplier *</label><select id="payOutSupplier" onchange="onPayOutSupplierChange()" required></select></div>
-            <div class="form-group"><label for="payOutBillTrigger">Against Purchase Bill(s) *</label><select id="payOutBillSelect" multiple style="display:none;"></select><div class="ss-wrap" id="payOutBillMultiWrap"><button type="button" class="ss-trigger" id="payOutBillTrigger" onclick="togglePayOutBillDropdown(event)">-- Select Pending Purchase Bill(s) --</button><div class="ss-dropdown" id="payOutBillDropdown"><div class="ss-search-box"><input type="text" class="ss-search-input" id="payOutBillSearch" placeholder="Type to search bills (case-insensitive)..." oninput="renderPayOutBillOptions()" /></div><div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border);background:var(--surface-alt);font-size:11px;gap:6px;"><div style="display:flex;gap:6px;"><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="selectAllPayOutBills(true)">Select All</button><button type="button" class="btn btn-secondary btn-sm" style="padding:2px 8px;font-size:11px;" onclick="selectAllPayOutBills(false)">Clear</button></div><span id="payOutBillSelMeta" style="color:var(--muted);font-weight:600;">0 selected</span></div><div class="ss-list" id="payOutBillList"></div></div></div></div>
-            <div class="form-group"><label for="payOutAmount">Amount Paid (&#8377;) *</label><input type="number" id="payOutAmount" min="0.01" step="0.01" required /></div>
+            <div class="form-group"><label for="payOutAmount">Total Amount Paid (&#8377;) *</label><input type="number" id="payOutAmount" min="0.01" step="0.01" placeholder="Enter amount paid" oninput="onPayOutManualAmountInput()" required /></div>
             <div class="form-group"><label for="payOutMode">Paid From</label><select id="payOutMode"></select></div>
             <div class="form-group"><label for="payOutDate">Date</label><input type="date" id="payOutDate" /></div>
+            <div class="form-group" style="grid-column:1 / -1;">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <label style="margin:0;font-weight:700;">Against Purchase Bill(s) <span style="font-weight:500;color:var(--muted);font-size:11.5px;">(Enter Total Paid to auto-match overdue bills first, or select bills &amp; edit Paid Amount)</span></label>
+                <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+                  <input type="search" id="payOutBillSearch" placeholder="Search bill # or date..." style="max-width:210px;padding:4px 8px;font-size:12px;" oninput="filterPayOutBillRows()" />
+                  <span id="payOutBillSelMeta" class="badge badge-ok" style="font-size:11.5px;">0 selected</span>
+                  <button type="button" class="btn btn-secondary btn-sm" onclick="clearPayOutBillSelections()">Clear</button>
+                </div>
+              </div>
+              <div class="table-wrap" style="max-height:280px;overflow:auto;border:1px solid var(--border);border-radius:10px;">
+                <table id="payOutBillTable" style="margin:0;">
+                  <thead>
+                    <tr>
+                      <th style="width:42px;">Select</th>
+                      <th>Bill Number</th>
+                      <th>Due Date</th>
+                      <th>Bill Amount</th>
+                      <th>Balance Amount</th>
+                      <th style="min-width:140px;">Paid Amount (&#8377;)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="payOutBillListBody">
+                    <tr><td colspan="6" class="empty-state">Select a Supplier to view pending bills.</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="payOutNote">Note / Reference</label><textarea rows="1" class="auto-grow" id="payOutNote" placeholder="NEFT/UPI ref, cheque no., or settlement note"></textarea></div>
             <div class="form-group" style="flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-success" id="savePayOutBtn">Save Payment Out</button>
@@ -4965,7 +4991,9 @@ function buildErpPrintDocument(payload) {
   const spacerRowHtml = columns.length ? `<tr style="height:${spacerHeight}px;">${columns.map(() => `<td>&nbsp;</td>`).join("")}</tr>` : "";
 
   let totalRowHtml = "";
-  if (columns.length >= 4 && (totalQty !== null || grandTotal !== null)) {
+  if (Array.isArray(payload.customTotalCells) && payload.customTotalCells.length) {
+    totalRowHtml = `<tr class="erp-total-row">${payload.customTotalCells.map(v => `<td>${escapeHtml(String(v ?? ""))}</td>`).join("")}</tr>`;
+  } else if (columns.length >= 4 && (totalQty !== null || grandTotal !== null)) {
     const cells = columns.map((c, idx) => {
       if (idx === 1) return "Total";
       if (c.toLowerCase().includes("qty") || c.toLowerCase().includes("quantity")) return totalQty !== null ? String(Number(Number(totalQty).toFixed(3))) : "";
@@ -5051,8 +5079,9 @@ function buildErpPrintDocument(payload) {
               </div>
             </div>
 
-            <div class="erp-grid-3">
-              <div>
+            ${(() => {
+              const isPayPrint = Boolean(payload.isPaymentPrint || /^(PAYMENT RECEIPT|PAYMENT VOUCHER|Payment In|Payment Out)/i.test(String(docType || "")));
+              const partyColHtml = `<div>
                 <div class="erp-subhead">${escapeHtml(partyTitle)}</div>
                 <div class="erp-cell">
                   <div style="font-weight:800;font-size:12px;">${escapeHtml(partyName || "Walk-in / General")}</div>
@@ -5063,35 +5092,58 @@ function buildErpPrintDocument(payload) {
                     ${resolvedGstin ? `<div>GSTIN Number: <strong>${escapeHtml(resolvedGstin)}</strong></div>` : ""}
                   </div>
                 </div>
-              </div>
-              <div style="border-left:1.5px solid #1e293b;">
-                <div class="erp-subhead">Ship To</div>
-                <div class="erp-cell">
-                  <div style="font-weight:800;font-size:12px;">${escapeHtml(payload.shipToName || partyName || "-")}</div>
-                  <div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(payload.shipToAddress || resolvedAddr || "-")}</div>
+              </div>`;
+              if (isPayPrint) {
+                const detTitle = payload.detailsTitle || (/RECEIPT/i.test(String(docType || "")) ? "Payment Receipt Details" : "Payment Voucher Details");
+                const noLbl = payload.noLabel || (/RECEIPT/i.test(String(docType || "")) ? "Payment Receipt No." : "Payment Voucher No.");
+                return `<div class="erp-grid-2">
+                  ${partyColHtml}
+                  <div style="border-left:1.5px solid #1e293b;">
+                    <div class="erp-subhead">${escapeHtml(detTitle)}</div>
+                    <div class="erp-cell" style="font-size:11px;">
+                      <div>${escapeHtml(noLbl)}: <strong>${escapeHtml(docNo || "-")}</strong></div>
+                      <div>Date: <strong>${escapeHtml(docDate || "-")}</strong></div>
+                    </div>
+                  </div>
+                </div>`;
+              }
+              return `<div class="erp-grid-3">
+                ${partyColHtml}
+                <div style="border-left:1.5px solid #1e293b;">
+                  <div class="erp-subhead">Ship To</div>
+                  <div class="erp-cell">
+                    <div style="font-weight:800;font-size:12px;">${escapeHtml(payload.shipToName || partyName || "-")}</div>
+                    <div style="font-size:11px;color:#334155;margin-top:2px;">${escapeHtml(payload.shipToAddress || resolvedAddr || "-")}</div>
+                  </div>
                 </div>
-              </div>
-              <div style="border-left:1.5px solid #1e293b;">
-                <div class="erp-subhead">Bill Details</div>
-                <div class="erp-cell" style="font-size:11px;">${billDetailsHtml}${poMetaHtml}</div>
-              </div>
-            </div>
+                <div style="border-left:1.5px solid #1e293b;">
+                  <div class="erp-subhead">Bill Details</div>
+                  <div class="erp-cell" style="font-size:11px;">${billDetailsHtml}${poMetaHtml}</div>
+                </div>
+              </div>`;
+            })()}
           </td></tr>
         </thead>
 
         <tbody>
           <tr><td class="erp-shell-td">
-            <div class="erp-grid-2">
-              <div class="erp-cell" style="font-size:10.5px;">
-                <div style="font-weight:700;color:#334155;margin-bottom:2px;">Transportation Details:</div>
-                <div>Transport Name: <strong>${escapeHtml(transportName || "-")}</strong></div>
-                <div>Vehicle / LR No.: <strong>${escapeHtml(vehicleNo || "-")}</strong></div>
-              </div>
-              <div class="erp-cell" style="font-size:10.5px;">
-                <div>Delivery Date: <strong>${escapeHtml(deliveryDate || "-")}</strong></div>
-                ${notes ? `<div>Remarks: <strong>${escapeHtml(notes)}</strong></div>` : `<div>Freight: <strong>As Applicable</strong></div>`}
-              </div>
-            </div>
+            ${(() => {
+              const isPayPrint = Boolean(payload.isPaymentPrint || /^(PAYMENT RECEIPT|PAYMENT VOUCHER|Payment In|Payment Out)/i.test(String(docType || "")));
+              if (isPayPrint || payload.hideTransport) {
+                return notes ? `<div style="border:1.5px solid #1e293b;border-top:none;padding:5px 8px;font-size:10.5px;"><strong>Remarks:</strong> ${escapeHtml(notes)}</div>` : "";
+              }
+              return `<div class="erp-grid-2">
+                <div class="erp-cell" style="font-size:10.5px;">
+                  <div style="font-weight:700;color:#334155;margin-bottom:2px;">Transportation Details:</div>
+                  <div>Transport Name: <strong>${escapeHtml(transportName || "-")}</strong></div>
+                  <div>Vehicle / LR No.: <strong>${escapeHtml(vehicleNo || "-")}</strong></div>
+                </div>
+                <div class="erp-cell" style="font-size:10.5px;">
+                  <div>Delivery Date: <strong>${escapeHtml(deliveryDate || "-")}</strong></div>
+                  ${notes ? `<div>Remarks: <strong>${escapeHtml(notes)}</strong></div>` : `<div>Freight: <strong>As Applicable</strong></div>`}
+                </div>
+              </div>`;
+            })()}
 
             <div class="erp-table-wrap">
               <table class="erp-table" style="height:100%;">
@@ -5125,7 +5177,7 @@ function buildErpPrintDocument(payload) {
                 </div>
               </div>
 
-              ${(payload.hideTerms || /^(Expense|Payment Out|Payment In)\b/i.test(String(docType || ""))) ? "" : `<div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
+              ${(payload.hideTerms || payload.isPaymentPrint || /^(Expense|Payment Out|Payment In|PAYMENT RECEIPT|PAYMENT VOUCHER)\b/i.test(String(docType || ""))) ? "" : `<div class="erp-terms-box">${/^((Standard )?Terms)/i.test(resolvedTerms) ? "" : "<strong>Terms &amp; Conditions:</strong> "}${escapeHtml(resolvedTerms)}</div>
               <div class="erp-terms-box" style="background:#ffffff;"><strong>Standard Terms &amp; Conditions:</strong> ${escapeHtml(resolvedStdTerms)}</div>`}
             </div>
           </td></tr>
@@ -10025,17 +10077,32 @@ function exportSinglePayInExcel(id) {
 function exportSinglePayInPdf(id) {
   const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
   const allocs = getPayInAllocations(pi);
-  const invSummary = getPayInInvoiceLabel(pi);
+  let sumInvAmt = 0;
+  let sumPaidAmt = 0;
+  let sumBalAmt = 0;
   const pdfRows = allocs.length
-    ? allocs.map((a, idx) => [String(idx + 1), "Payment Received against Invoice", a.invoiceId, describeMode(pi.mode), formatPlainINR(a.amount)])
-    : [["1", "Payment Received against Invoice", pi.invoiceId || "-", describeMode(pi.mode), formatPlainINR(pi.amount)]];
+    ? allocs.map((a, idx) => {
+        const inv = (state.sales || []).find(s => s.id === a.invoiceId);
+        const invAmt = inv ? Number(inv.total || 0) : Number(a.amount || 0);
+        const balAmt = inv ? Math.max(0, Number(inv.due !== undefined ? inv.due : (Number(inv.total || 0) - Number(inv.paid || 0)))) : 0;
+        sumInvAmt += invAmt;
+        sumPaidAmt += Number(a.amount || 0);
+        sumBalAmt += balAmt;
+        const invLabel = inv && inv.date ? `${a.invoiceId} (${formatSlashDate(inv.date)})` : a.invoiceId;
+        return [String(idx + 1), invLabel, describeMode(pi.mode), formatPlainINR(invAmt), formatPlainINR(a.amount), formatPlainINR(balAmt)];
+      })
+    : [["1", pi.invoiceId || "-", describeMode(pi.mode), formatPlainINR(pi.amount), formatPlainINR(pi.amount), formatPlainINR(0)]];
+  const customTotals = allocs.length
+    ? ["", "Total", "", formatPlainINR(sumInvAmt), formatPlainINR(sumPaidAmt), formatPlainINR(sumBalAmt)]
+    : ["", "Total", "", formatPlainINR(pi.amount), formatPlainINR(pi.amount), formatPlainINR(0)];
   printErpHtml(buildErpPrintDocument({
-    docType: "PAYMENT RECEIPT", docSubTitle: "Official Payment In Voucher", docNo: pi.id, docDate: pi.date,
-    extraMeta: [["Against Invoice(s)", invSummary], ["Received Into", describeMode(pi.mode)]],
-    partyTitle: "Received With Thanks From", partyName: pi.party,
-    columns: ["#", "Particulars", "Reference Invoice", "Payment Mode", "Amount Received"],
-    rows: pdfRows,
-    summaryRows: [["Total Received", formatPlainINR(pi.amount), true]], grandTotal: pi.amount, notes: pi.note, terms: pi.terms, stdTerms: pi.stdTerms
+    docType: "PAYMENT RECEIPT", docSubTitle: "Official Payment In Receipt", docNo: pi.id, docDate: pi.date,
+    isPaymentPrint: true, hideTerms: true, hideTransport: true,
+    detailsTitle: "Payment Receipt Details", noLabel: "Payment Receipt No.",
+    partyTitle: "Received With Thanks From", partyName: pi.party, paymentMode: describeMode(pi.mode),
+    columns: ["#", "Invoice #", "Payment Mode", "Invoice Amount", "Paid Amount", "Balance"],
+    rows: pdfRows, customTotalCells: customTotals,
+    summaryRows: [["Total Received", formatPlainINR(pi.amount), true]], grandTotal: pi.amount, notes: pi.note
   }));
 }
 function renderPaymentInsTable() {
@@ -10355,13 +10422,24 @@ function renderPayOutSupplierSelect() {
   onPayOutSupplierChange();
 }
 
-function onPayOutSupplierChange(preserveSelection = false) {
+function onPayOutSupplierChange() {
   const supplier = document.getElementById("payOutSupplier").value;
+  const tbody = document.getElementById("payOutBillListBody");
+  const searchEl = document.getElementById("payOutBillSearch");
+  if (searchEl) searchEl.value = "";
   const editId = document.getElementById("editPayOutId").value;
-  const editingRec = editId ? state.paymentOuts.find(x => x.id === editId) : null;
+  const editingRec = editId ? (state.paymentOuts || []).find(x => x.id === editId) : null;
   const editAllocMap = {};
   if (editingRec) {
     getPayOutAllocations(editingRec).forEach(a => { editAllocMap[a.billId] = (editAllocMap[a.billId] || 0) + Number(a.amount || 0); });
+  }
+
+  if (!supplier) {
+    payOutAvailableBills = [];
+    selectedPayOutBillIds = [];
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Select a Supplier to view pending bills.</td></tr>`;
+    recalcPayOutTotalFromBills();
+    return;
   }
 
   const billItems = state.purchases.filter(p => {
@@ -10394,143 +10472,152 @@ function onPayOutSupplierChange(preserveSelection = false) {
     return { bill: po, availDue, dueDt: resolveDueDateForRecord(po, supplier), isPo: true };
   });
 
-  payOutAvailableBills = [...billItems, ...poItems];
-
-  if (preserveSelection) {
-    const validSet = new Set(payOutAvailableBills.map(x => x.bill.id));
-    selectedPayOutBillIds = selectedPayOutBillIds.filter(id => validSet.has(id));
-  } else {
-    selectedPayOutBillIds = [];
-    if (!editId) document.getElementById("payOutAmount").value = "";
-  }
-
-  const searchEl = document.getElementById("payOutBillSearch");
-  if (searchEl) searchEl.value = "";
-  renderPayOutBillOptions();
-  updatePayOutBillTrigger();
-}
-
-function renderPayOutBillOptions() {
-  const listEl = document.getElementById("payOutBillList");
-  if (!listEl) return;
-  const query = (document.getElementById("payOutBillSearch")?.value || "").trim();
-  const filtered = payOutAvailableBills.filter(item => {
-    if (!query) return true;
-    const label = `${item.bill.id} ${item.bill.date} ${formatPlainINR(item.availDue)} ${item.dueDt ? formatSlashDate(item.dueDt) : ""}`;
-    return matchesCaseInsensitiveTokens(label, query);
+  payOutAvailableBills = [...billItems, ...poItems].sort((a, b) => {
+    const da = a.dueDt || a.bill.date || "9999-12-31";
+    const db = b.dueDt || b.bill.date || "9999-12-31";
+    if (da !== db) return da.localeCompare(db);
+    const ia = a.bill.date || "9999-12-31";
+    const ib = b.bill.date || "9999-12-31";
+    if (ia !== ib) return ia.localeCompare(ib);
+    return String(a.bill.id || "").localeCompare(String(b.bill.id || ""));
   });
 
   if (!payOutAvailableBills.length) {
-    listEl.innerHTML = `<div class="ss-empty">No pending bills for this supplier</div>`;
-  } else if (!filtered.length) {
-    listEl.innerHTML = `<div class="ss-empty">No matching pending bills</div>`;
-  } else {
-    listEl.innerHTML = filtered.map(item => {
+    selectedPayOutBillIds = [];
+    if (tbody) tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending bills for this supplier (you can still record an Advance / Proforma payment).</td></tr>`;
+    recalcPayOutTotalFromBills(Boolean(editId));
+    return;
+  }
+
+  if (tbody) {
+    tbody.innerHTML = payOutAvailableBills.map(item => {
       const b = item.bill;
-      const checked = selectedPayOutBillIds.includes(b.id);
-      const dueStr = item.dueDt ? ` · Due Dt: ${formatSlashDate(item.dueDt)}` : "";
-      return `<label class="ss-opt ${checked ? "ss-opt-selected" : ""}" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;">
-        <span style="display:flex;align-items:center;gap:8px;min-width:0;">
-          <input type="checkbox" ${checked ? "checked" : ""} onchange="togglePayOutBillSelection('${escapeAttr(b.id)}', this.checked)" style="width:15px;height:15px;accent-color:var(--primary);cursor:pointer;flex:0 0 auto;" />
-          <span style="overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(b.id)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""} <span class="ss-sub-meta">(${escapeHtml(b.date)}${escapeHtml(dueStr)})</span></span>
-        </span>
-        <span style="font-weight:700;white-space:nowrap;font-size:12px;">${formatPlainINR(item.availDue)}</span>
-      </label>`;
+      const oldAlloc = editAllocMap[b.id] || 0;
+      const availBal = item.availDue;
+      const dueDt = item.dueDt;
+      const dueDtStr = dueDt ? formatSlashDate(dueDt) : "-";
+      const isOverdue = dueDt && dueDt < TODAY;
+      const isChecked = oldAlloc > 0;
+      const paidVal = isChecked ? oldAlloc.toFixed(2) : "";
+      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-bill-search="${escapeAttr((b.id + " " + b.date + " " + dueDtStr + " " + Number(b.total || 0).toFixed(2) + " " + availBal.toFixed(2)).toLowerCase())}">
+        <td class="select-col" data-label="Select"><input type="checkbox" class="payout-bill-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayOutBillRowCheck(this)" /></td>
+        <td data-label="Bill Number"><strong>${escapeHtml(b.id)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(b.date))}</div></td>
+        <td data-label="Due Date">${escapeHtml(dueDtStr)}${isOverdue ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">Overdue</span>` : ""}</td>
+        <td data-label="Bill Amount">${formatPlainINR(b.total || 0)}</td>
+        <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
+        <td data-label="Paid Amount (₹)"><input type="number" class="payout-bill-amt" data-bill-id="${escapeAttr(b.id)}" data-balance="${availBal}" min="0" max="${availBal}" step="0.01" value="${escapeAttr(paidVal)}" placeholder="0.00" style="min-width:110px;" oninput="onPayOutBillRowAmtInput(this)" /></td>
+      </tr>`;
     }).join("");
   }
 
+  const typedAmt = parseFloat(document.getElementById("payOutAmount")?.value || "0") || 0;
+  if (!editId && typedAmt > 0) {
+    onPayOutManualAmountInput();
+  } else {
+    recalcPayOutTotalFromBills(Boolean(editId));
+  }
+}
+
+function onPayOutBillRowCheck(chk) {
+  const tr = chk.closest("tr");
+  const amtInp = tr ? tr.querySelector(".payout-bill-amt") : null;
+  if (amtInp) {
+    if (chk.checked) {
+      const bal = Number(chk.dataset.balance || 0);
+      if (!parseFloat(amtInp.value)) amtInp.value = bal.toFixed(2);
+    } else {
+      amtInp.value = "";
+    }
+  }
+  recalcPayOutTotalFromBills();
+}
+
+function onPayOutBillRowAmtInput(inp) {
+  const tr = inp.closest("tr");
+  const chk = tr ? tr.querySelector(".payout-bill-chk") : null;
+  const val = parseFloat(inp.value);
+  if (chk) chk.checked = !isNaN(val) && val > 0;
+  recalcPayOutTotalFromBills();
+}
+
+function filterPayOutBillRows() {
+  const q = (document.getElementById("payOutBillSearch")?.value || "").trim().toLowerCase();
+  document.querySelectorAll("#payOutBillListBody tr[data-bill-id]").forEach(tr => {
+    const hay = tr.dataset.billSearch || "";
+    tr.style.display = (!q || hay.includes(q)) ? "" : "none";
+  });
+}
+
+function clearPayOutBillSelections() {
+  document.querySelectorAll("#payOutBillListBody .payout-bill-chk").forEach(chk => { chk.checked = false; });
+  document.querySelectorAll("#payOutBillListBody .payout-bill-amt").forEach(inp => { inp.value = ""; });
+  recalcPayOutTotalFromBills();
+}
+
+function recalcPayOutTotalFromBills(preserveAmtIfEmpty = false) {
+  let count = 0;
+  let total = 0;
+  const selIds = [];
+  document.querySelectorAll("#payOutBillListBody tr[data-bill-id]").forEach(tr => {
+    const chk = tr.querySelector(".payout-bill-chk");
+    const inp = tr.querySelector(".payout-bill-amt");
+    if (chk && chk.checked) {
+      const v = parseFloat(inp?.value || "0") || 0;
+      if (v > 0) {
+        count++;
+        total = Math.round((total + v) * 100) / 100;
+        selIds.push(tr.dataset.billId);
+      }
+    }
+  });
+  selectedPayOutBillIds = selIds;
+  const amtEl = document.getElementById("payOutAmount");
+  if (amtEl && !(preserveAmtIfEmpty && !count)) {
+    amtEl.value = total > 0 ? total.toFixed(2) : "";
+  }
+  const metaEl = document.getElementById("payOutBillSelMeta");
+  if (metaEl) metaEl.textContent = count ? `${count} selected • ${formatPlainINR(total)}` : "0 selected";
+}
+
+function onPayOutManualAmountInput() {
+  const amtEl = document.getElementById("payOutAmount");
+  const entered = Math.round((parseFloat(amtEl?.value || "0") || 0) * 100) / 100;
+  let remaining = Math.max(0, entered);
+  let count = 0;
+  let allocatedTotal = 0;
+  const selIds = [];
+
+  document.querySelectorAll("#payOutBillListBody tr[data-bill-id]").forEach(tr => {
+    const chk = tr.querySelector(".payout-bill-chk");
+    const inp = tr.querySelector(".payout-bill-amt");
+    if (!chk || !inp) return;
+    const availBal = Math.round((Number(chk.dataset.balance || 0)) * 100) / 100;
+    if (remaining > 0.004 && availBal > 0) {
+      const alloc = Math.round(Math.min(remaining, availBal) * 100) / 100;
+      chk.checked = true;
+      inp.value = alloc.toFixed(2);
+      remaining = Math.round((remaining - alloc) * 100) / 100;
+      count++;
+      allocatedTotal = Math.round((allocatedTotal + alloc) * 100) / 100;
+      selIds.push(tr.dataset.billId);
+    } else {
+      chk.checked = false;
+      inp.value = "";
+    }
+  });
+  selectedPayOutBillIds = selIds;
+
   const metaEl = document.getElementById("payOutBillSelMeta");
   if (metaEl) {
-    const totalSel = getSelectedPayOutBillsTotal();
-    metaEl.textContent = `${selectedPayOutBillIds.length} selected${selectedPayOutBillIds.length ? " · " + formatPlainINR(totalSel) : ""}`;
+    if (!count) {
+      metaEl.textContent = "0 selected";
+    } else if (remaining > 0.01) {
+      metaEl.textContent = `${count} selected • ${formatPlainINR(allocatedTotal)} (Excess ${formatPlainINR(remaining)} over due)`;
+    } else {
+      metaEl.textContent = `${count} selected • ${formatPlainINR(allocatedTotal)}`;
+    }
   }
 }
-
-function getSelectedPayOutBillsTotal() {
-  return Number(payOutAvailableBills
-    .filter(x => selectedPayOutBillIds.includes(x.bill.id))
-    .reduce((sum, x) => sum + Number(x.availDue || 0), 0)
-    .toFixed(2));
-}
-
-function updatePayOutBillTrigger() {
-  const trig = document.getElementById("payOutBillTrigger");
-  if (!trig) return;
-  const selItems = payOutAvailableBills.filter(x => selectedPayOutBillIds.includes(x.bill.id));
-  if (!payOutAvailableBills.length) {
-    trig.textContent = "-- Advance / Proforma Payment (No pending bill) --";
-    trig.classList.remove("has-value");
-  } else if (!selItems.length) {
-    trig.textContent = `-- Select Pending Purchase Bill(s) (${payOutAvailableBills.length} pending) --`;
-    trig.classList.remove("has-value");
-  } else if (selItems.length === 1) {
-    const x = selItems[0];
-    trig.textContent = `${x.bill.id} (${x.bill.date}) — Due: ${formatPlainINR(x.availDue)}`;
-    trig.classList.add("has-value");
-  } else {
-    const totalSel = getSelectedPayOutBillsTotal();
-    const idPreview = selItems.length <= 3 ? ` (${selItems.map(x => x.bill.id).join(", ")})` : "";
-    trig.textContent = `${selItems.length} bills selected${idPreview} — Total: ${formatPlainINR(totalSel)}`;
-    trig.classList.add("has-value");
-  }
-  const hiddenSel = document.getElementById("payOutBillSelect");
-  if (hiddenSel) {
-    hiddenSel.innerHTML = selItems.map(x => `<option value="${escapeAttr(x.bill.id)}" selected>${escapeHtml(x.bill.id)}</option>`).join("");
-  }
-}
-
-function togglePayOutBillDropdown(e) {
-  if (e) e.stopPropagation();
-  const dd = document.getElementById("payOutBillDropdown");
-  if (!dd) return;
-  const willOpen = !dd.classList.contains("open");
-  document.querySelectorAll(".ss-dropdown.open").forEach(el => el.classList.remove("open"));
-  if (willOpen) {
-    dd.classList.add("open");
-    setTimeout(() => { const inp = document.getElementById("payOutBillSearch"); if (inp) inp.focus(); }, 20);
-  }
-}
-
-function togglePayOutBillSelection(billId, isChecked) {
-  if (isChecked) {
-    if (!selectedPayOutBillIds.includes(billId)) selectedPayOutBillIds.push(billId);
-  } else {
-    selectedPayOutBillIds = selectedPayOutBillIds.filter(id => id !== billId);
-  }
-  onPayOutBillChange();
-}
-
-function selectAllPayOutBills(selectAll) {
-  if (selectAll) {
-    const query = (document.getElementById("payOutBillSearch")?.value || "").trim();
-    const targets = payOutAvailableBills.filter(item => {
-      if (!query) return true;
-      const label = `${item.bill.id} ${item.bill.date} ${formatPlainINR(item.availDue)} ${item.dueDt ? formatSlashDate(item.dueDt) : ""}`;
-      return matchesCaseInsensitiveTokens(label, query);
-    });
-    targets.forEach(item => {
-      if (!selectedPayOutBillIds.includes(item.bill.id)) selectedPayOutBillIds.push(item.bill.id);
-    });
-  } else {
-    selectedPayOutBillIds = [];
-  }
-  onPayOutBillChange();
-}
-
-function onPayOutBillChange() {
-  const totalSel = getSelectedPayOutBillsTotal();
-  document.getElementById("payOutAmount").value = selectedPayOutBillIds.length ? totalSel : "";
-  renderPayOutBillOptions();
-  updatePayOutBillTrigger();
-}
-
-document.addEventListener("click", e => {
-  const wrap = document.getElementById("payOutBillMultiWrap");
-  const dd = document.getElementById("payOutBillDropdown");
-  if (wrap && dd && dd.classList.contains("open") && !wrap.contains(e.target)) {
-    dd.classList.remove("open");
-  }
-});
 
 function getPartyOpeningSide(pm) {
   const op = Number(pm.openingBalance || 0);
@@ -10586,7 +10673,15 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     return;
   }
 
-  const selectedItems = payOutAvailableBills.filter(x => selectedPayOutBillIds.includes(x.bill.id));
+  const rowAllocations = [];
+  document.querySelectorAll("#payOutBillListBody tr[data-bill-id]").forEach(tr => {
+    const chk = tr.querySelector(".payout-bill-chk");
+    const inp = tr.querySelector(".payout-bill-amt");
+    if (chk && chk.checked) {
+      const amt = parseFloat(inp?.value || "0") || 0;
+      if (amt > 0) rowAllocations.push({ billId: tr.dataset.billId, amount: Number(amt.toFixed(2)), isPo: tr.dataset.isPo === "1" });
+    }
+  });
 
   let oldAllocBackup = [];
   if (editId) {
@@ -10604,36 +10699,35 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
   }
 
   const billAllocations = [];
-  if (selectedItems.length) {
-    const totalCurrentDue = Number(selectedItems.reduce((sum, item) => sum + Number(item.availDue || 0), 0).toFixed(2));
-    if (amount > totalCurrentDue + 0.01) {
-      if (editId && oldAllocBackup.length) {
-        oldAllocBackup.forEach(a => {
-          const oldBill = state.purchases.find(p => p.id === a.billId);
-          if (oldBill) {
-            oldBill.paid = Number((Number(oldBill.paid || 0) + Number(a.amount || 0)).toFixed(2));
-            oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
-          }
-        });
-      }
-      showToast("Amount exceeds selected bills/POs due (" + formatPlainINR(totalCurrentDue) + ")");
-      return;
-    }
-    let remaining = amount;
-    selectedItems.forEach(item => {
-      if (remaining <= 0.0001) return;
-      const bill = item.bill;
-      const currentDue = Number(item.availDue || 0);
-      if (currentDue <= 0.0001) return;
-      const alloc = Number(Math.min(remaining, currentDue).toFixed(2));
-      if (alloc > 0) {
-        if (!item.isPo) {
-          bill.paid = Number((Number(bill.paid || 0) + alloc).toFixed(2));
-          bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+  if (rowAllocations.length) {
+    for (const a of rowAllocations) {
+      const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
+      const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
+      const maxDue = bill
+        ? (item && item.isPo ? item.availDue : Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2))))
+        : a.amount;
+      if (a.amount > maxDue + 0.01) {
+        if (editId && oldAllocBackup.length) {
+          oldAllocBackup.forEach(oa => {
+            const oldBill = state.purchases.find(p => p.id === oa.billId);
+            if (oldBill) {
+              oldBill.paid = Number((Number(oldBill.paid || 0) + Number(oa.amount || 0)).toFixed(2));
+              oldBill.due = Math.max(0, Number((Number(oldBill.total || 0) - Number(oldBill.paid || 0)).toFixed(2)));
+            }
+          });
         }
-        billAllocations.push({ billId: bill.id, amount: alloc, isPo: Boolean(item.isPo) });
-        remaining = Number((remaining - alloc).toFixed(2));
+        showToast(`Paid amount for ${a.billId} exceeds balance due (${formatPlainINR(maxDue)})`);
+        return;
       }
+    }
+    rowAllocations.forEach(a => {
+      const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
+      const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
+      if (bill && !a.isPo) {
+        bill.paid = Number((Number(bill.paid || 0) + a.amount).toFixed(2));
+        bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+      }
+      billAllocations.push(a);
     });
   }
 
@@ -10682,7 +10776,7 @@ function startEditPayOut(id) {
   setDocNoForEdit("payOutDocNo", "payOutDocMode", po.id);
   document.getElementById("payOutSupplier").value = po.supplier;
   selectedPayOutBillIds = getPayOutAllocations(po).map(a => a.billId);
-  onPayOutSupplierChange(true);
+  onPayOutSupplierChange();
   document.getElementById("payOutAmount").value = po.amount;
   document.getElementById("payOutMode").value = po.mode || "Cash";
   document.getElementById("payOutDate").value = po.date;
@@ -10712,6 +10806,38 @@ function deletePayOut(id) {
     state.paymentOuts = state.paymentOuts.filter(x => x.id !== id);
     saveState(); renderAll(); showToast("Payment out deleted");
   });
+}
+
+function exportSinglePayOutPdf(id) {
+  const po = (state.paymentOuts || []).find(x => x.id === id); if (!po) return;
+  const allocs = getPayOutAllocations(po);
+  let sumBillAmt = 0;
+  let sumPaidAmt = 0;
+  let sumBalAmt = 0;
+  const pdfRows = allocs.length
+    ? allocs.map((a, idx) => {
+        const bill = (state.purchases || []).find(p => p.id === a.billId) || (state.purchaseOrders || []).find(o => o.id === a.billId);
+        const billAmt = bill ? Number(bill.total || 0) : Number(a.amount || 0);
+        const balAmt = bill ? (bill.due !== undefined ? Math.max(0, Number(bill.due)) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0))) : 0;
+        sumBillAmt += billAmt;
+        sumPaidAmt += Number(a.amount || 0);
+        sumBalAmt += balAmt;
+        const billLabel = bill && bill.date ? `${a.billId} (${formatSlashDate(bill.date)})` : a.billId;
+        return [String(idx + 1), billLabel, describeMode(po.mode), formatPlainINR(billAmt), formatPlainINR(a.amount), formatPlainINR(balAmt)];
+      })
+    : [["1", "Advance / Proforma Payment", describeMode(po.mode), "-", formatPlainINR(po.amount), "-"]];
+  const customTotals = allocs.length
+    ? ["", "Total", "", formatPlainINR(sumBillAmt), formatPlainINR(sumPaidAmt), formatPlainINR(sumBalAmt)]
+    : ["", "Total", "", "-", formatPlainINR(po.amount), "-"];
+  printErpHtml(buildErpPrintDocument({
+    docType: "PAYMENT VOUCHER", docSubTitle: "Official Payment Out Voucher", docNo: po.id, docDate: po.date,
+    isPaymentPrint: true, hideTerms: true, hideTransport: true,
+    detailsTitle: "Payment Voucher Details", noLabel: "Payment Voucher No.",
+    partyTitle: "Paid To", partyName: po.supplier, paymentMode: describeMode(po.mode),
+    columns: ["#", "Bill #", "Payment Mode", "Bill Amount", "Paid Amount", "Balance"],
+    rows: pdfRows, customTotalCells: customTotals,
+    summaryRows: [["Total Paid", formatPlainINR(po.amount), true]], grandTotal: po.amount, notes: po.note
+  }));
 }
 
 function renderPaymentOutAndSuppliers() {
@@ -10794,7 +10920,7 @@ function renderPaymentOutAndSuppliers() {
           ? dueDateList.map(d => d === "On Receipt" ? `<span style="color:var(--muted);">On Receipt</span>` : escapeHtml(formatSlashDate(d))).join(", ")
           : "-";
         const expandHtml = allocs.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, allocs.length)}</div>` : "";
-        const mainRow = `<tr><td><strong>${escapeHtml(po.id || "-")}</strong></td><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Payment Out ${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
+        const mainRow = `<tr><td><strong>${escapeHtml(po.id || "-")}</strong></td><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayOutPdf('${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
         if (allocs.length > 1 && isExp) {
           const subRows = allocs.map(a => {
             const b = state.purchases.find(p => p.id === a.billId);
