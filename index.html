@@ -10538,24 +10538,22 @@ function onPayOutSupplierChange() {
     return { bill: b, availDue, dueDt: resolveDueDateForRecord(b, supplier), isPo: false };
   });
 
-  const poItems = (state.purchaseOrders || []).filter(po => {
-    if ((po.supplier || "").trim() !== supplier) return false;
+  const poItems = (state.purchaseOrders || []).filter(po => (po.supplier || "").trim() === supplier).map(po => {
     const paidAgainstPo = (state.paymentOuts || []).reduce((sum, pOut) => {
       if (editId && pOut.id === editId) return sum;
       const alloc = getPayOutAllocations(pOut).find(a => a.billId === po.id);
       return sum + (alloc ? Number(alloc.amount || 0) : 0);
     }, 0);
-    const availDue = Number((Math.max(0, Number(po.total || 0) - paidAgainstPo) + (editAllocMap[po.id] || 0)).toFixed(2));
-    return availDue > 0.005 || Boolean(editAllocMap[po.id]);
-  }).map(po => {
-    const paidAgainstPo = (state.paymentOuts || []).reduce((sum, pOut) => {
-      if (editId && pOut.id === editId) return sum;
-      const alloc = getPayOutAllocations(pOut).find(a => a.billId === po.id);
-      return sum + (alloc ? Number(alloc.amount || 0) : 0);
-    }, 0);
-    const availDue = Number((Math.max(0, Number(po.total || 0) - paidAgainstPo) + (editAllocMap[po.id] || 0)).toFixed(2));
+    const linkedPurchaseSet = new Set([
+      ...(Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : []),
+      ...(po.linkedPurchaseId ? [po.linkedPurchaseId] : [])
+    ]);
+    const billedAgainstPo = (state.purchases || [])
+      .filter(p => p.sourcePoId === po.id || linkedPurchaseSet.has(p.id))
+      .reduce((sum, p) => sum + Number(p.total || 0), 0);
+    const availDue = Number((Math.max(0, Number(po.total || 0) - paidAgainstPo - billedAgainstPo) + (editAllocMap[po.id] || 0)).toFixed(2));
     return { bill: po, availDue, dueDt: resolveDueDateForRecord(po, supplier), isPo: true };
-  });
+  }).filter(x => x.availDue > 0.005 || Boolean(editAllocMap[x.bill.id]));
 
   payOutAvailableBills = [...billItems, ...poItems].sort((a, b) => {
     const da = a.dueDt || a.bill.date || "9999-12-31";
@@ -10584,9 +10582,13 @@ function onPayOutSupplierChange() {
       const isOverdue = dueDt && dueDt < TODAY;
       const isChecked = oldAlloc > 0;
       const paidVal = isChecked ? oldAlloc.toFixed(2) : "";
-      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-bill-search="${escapeAttr((b.id + " " + b.date + " " + dueDtStr + " " + Number(b.total || 0).toFixed(2) + " " + availBal.toFixed(2)).toLowerCase())}">
+      const suppInvText = !item.isPo && b.supplierInvoiceNo ? `Supp Inv: ${b.supplierInvoiceNo}${b.supplierInvoiceDate ? " (" + formatSlashDate(b.supplierInvoiceDate) + ")" : ""}` : "";
+      const poRefText = !item.isPo && b.sourcePoId ? `PO: ${b.sourcePoId}` : "";
+      const subMetaParts = [formatSlashDate(b.date), suppInvText, poRefText].filter(Boolean);
+      const searchStr = [b.id, b.date, formatSlashDate(b.date), dueDtStr, b.supplierInvoiceNo || "", b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : "", b.sourcePoId || "", Number(b.total || 0).toFixed(2), availBal.toFixed(2)].join(" ").toLowerCase();
+      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-bill-search="${escapeAttr(searchStr)}">
         <td class="select-col" data-label="Select"><input type="checkbox" class="payout-bill-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayOutBillRowCheck(this)" /></td>
-        <td data-label="Bill Number"><strong>${escapeHtml(b.id)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(b.date))}</div></td>
+        <td data-label="Bill Number"><strong>${escapeHtml(b.id)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(subMetaParts.join(" • "))}</div></td>
         <td data-label="Due Date">${escapeHtml(dueDtStr)}${isOverdue ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">Overdue</span>` : ""}</td>
         <td data-label="Bill Amount">${formatPlainINR(b.total || 0)}</td>
         <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
@@ -10907,7 +10909,8 @@ function exportSinglePayOutPdf(id) {
         sumBillAmt += billAmt;
         sumPaidAmt += Number(a.amount || 0);
         sumBalAmt += balAmt;
-        const billLabel = bill && bill.date ? `${a.billId} (${formatSlashDate(bill.date)})` : a.billId;
+        const suppInvSuffix = bill && bill.supplierInvoiceNo ? ` • Supp Inv: ${bill.supplierInvoiceNo}${bill.supplierInvoiceDate ? " (" + formatSlashDate(bill.supplierInvoiceDate) + ")" : ""}` : "";
+        const billLabel = (bill && bill.date ? `${a.billId} (${formatSlashDate(bill.date)})` : a.billId) + suppInvSuffix;
         return [String(idx + 1), billLabel, describeMode(po.mode), formatPlainINR(billAmt), formatPlainINR(a.amount), formatPlainINR(balAmt)];
       })
     : [["1", "Advance / Proforma Payment", describeMode(po.mode), "-", formatPlainINR(po.amount), "-"]];
@@ -10972,7 +10975,8 @@ function renderPaymentOutAndSuppliers() {
             const bDueHtml = bDue <= 0.005
               ? `<span style="color:var(--success);">Paid</span>`
               : (bDueDate ? `<span style="${bOverdue ? "color:var(--danger);font-weight:700;" : ""}">${escapeHtml(formatSlashDate(bDueDate))}</span>${bOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}` : `<span style="color:var(--muted);">On Receipt</span>`);
-            return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
+            const suppInvBadge = b.supplierInvoiceNo ? ` <span style="color:var(--muted);font-size:11px;">• Supp Inv: ${escapeHtml(b.supplierInvoiceNo)}</span>` : "";
+            return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span>${suppInvBadge}</td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
           }).join("");
           return mainRow + subRows;
         }
@@ -10995,7 +10999,12 @@ function renderPaymentOutAndSuppliers() {
         const docKey = "pout:" + po.id;
         const isExp = expandedDocRows.has(docKey);
         const billsHtml = allocs.length
-          ? allocs.map(a => `<span class="badge badge-ok" title="Allocated: ${formatPlainINR(a.amount)}">${escapeHtml(a.billId)}</span>`).join(" ")
+          ? allocs.map(a => {
+              const b = state.purchases.find(p => p.id === a.billId);
+              const label = b && b.supplierInvoiceNo ? `${a.billId} (${b.supplierInvoiceNo})` : a.billId;
+              const tip = `Allocated: ${formatPlainINR(a.amount)}${b && b.supplierInvoiceNo ? " | Supp Inv: " + b.supplierInvoiceNo : ""}`;
+              return `<span class="badge badge-ok" title="${escapeAttr(tip)}">${escapeHtml(label)}</span>`;
+            }).join(" ")
           : (po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-");
         const dueDateList = [...new Set(allocs.map(a => {
           const b = state.purchases.find(p => p.id === a.billId);
@@ -11011,7 +11020,8 @@ function renderPaymentOutAndSuppliers() {
             const b = state.purchases.find(p => p.id === a.billId);
             const bDueDt = b ? resolveDueDateForRecord(b, po.supplier) : "";
             const bDueStr = b ? (bDueDt ? formatSlashDate(bDueDt) : "On Receipt") : "-";
-            return `<tr class="doc-sub-row"><td></td><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${b ? "(" + escapeHtml(b.date) + ")" : ""}</td><td><span class="badge badge-ok">${escapeHtml(a.billId)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
+            const bSuppInv = b && b.supplierInvoiceNo ? ` • Supp Inv: ${escapeHtml(b.supplierInvoiceNo)}` : "";
+            return `<tr class="doc-sub-row"><td></td><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${b ? "(" + escapeHtml(b.date) + ")" : ""}${bSuppInv}</td><td><span class="badge badge-ok">${escapeHtml(a.billId)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
           }).join("");
           return mainRow + subRows;
         }
