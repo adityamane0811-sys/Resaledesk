@@ -2066,6 +2066,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <div class="section-head">
             <div class="card-title">Payment Out Log</div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <input type="search" id="payOutLogSearch" class="table-search-input" placeholder="Search voucher, supplier, bill #, mode, note, amount..." oninput="renderPaymentOutAndSuppliers()" style="min-width:210px;max-width:270px;" />
               <select id="payOutLogSupplierFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
               <input type="file" id="importPayOutCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayOutCsvTemplate()">CSV Template</button>
@@ -11079,7 +11080,21 @@ function renderPaymentOutAndSuppliers() {
     if (poutSupFilt && pNames.includes(poutSupFilt)) poutSupSel.value = poutSupFilt; else { poutSupSel.value = ""; poutSupFilt = ""; }
     if (typeof syncSearchableSelect === "function") syncSearchableSelect(poutSupSel);
   }
-  const filteredPayOuts = sortDocsSequentialDesc(state.paymentOuts).filter(po => !poutSupFilt || String(po.supplier || "").trim() === poutSupFilt);
+  const poutSearch = (document.getElementById("payOutLogSearch")?.value || "").trim();
+  const filteredPayOuts = sortDocsSequentialDesc(state.paymentOuts).filter(po => {
+    if (poutSupFilt && String(po.supplier || "").trim() !== poutSupFilt) return false;
+    if (!poutSearch) return true;
+    const allocs = getPayOutAllocations(po);
+    const billTokens = allocs.length
+      ? allocs.map(a => {
+          const b = state.purchases.find(p => p.id === a.billId);
+          const dueDt = b ? (resolveDueDateForRecord(b, po.supplier) || "On Receipt") : "";
+          return `${a.billId} ${b && b.supplierInvoiceNo ? b.supplierInvoiceNo : ""} ${b && b.sourcePoId ? b.sourcePoId : ""} ${dueDt !== "On Receipt" && dueDt ? formatSlashDate(dueDt) : dueDt}`;
+        }).join(" ")
+      : (po.billId || "Advance / Proforma");
+    const hay = `${po.id || ""} ${po.date || ""} ${formatSlashDate(po.date)} ${po.supplier || ""} ${billTokens} ${describeMode(po.mode)} ${po.note || ""} ${Number(po.amount || 0).toFixed(2)}`;
+    return matchesCaseInsensitiveTokens(hay, poutSearch);
+  });
   document.getElementById("paymentOutTableBody").innerHTML = filteredPayOuts.length
     ? filteredPayOuts.map(po => {
         const allocs = getPayOutAllocations(po);
@@ -11216,7 +11231,7 @@ document.getElementById("poForm").addEventListener("submit", e => {
   saveState(); resetPoForm(); renderAll();
 });
 function resetPoForm() { document.getElementById("editPoId").value = ""; if (document.getElementById("poSourceLinkBadge")) document.getElementById("poSourceLinkBadge").textContent = "Direct Purchase Order (or pull pending items against a Sale Order)"; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); fillShipTo("poShip", null); document.getElementById("poDate").value = TODAY; document.getElementById("poPaymentTermsDays").value = 0; updateDocDuePreview("po"); document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
-function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); if (document.getElementById("poStatus")) { document.getElementById("poStatus").value = (po.status === "Draft") ? "Draft" : "Sent"; } document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : true; fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); scrollToAndFocusForm("poForm", "poDocNo"); }
+function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; switchView("purchase"); switchPurchaseSubtab("orders"); document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); if (document.getElementById("poStatus")) { document.getElementById("poStatus").value = (po.status === "Draft") ? "Draft" : "Sent"; } document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : true; fillShipTo("poShip", po); document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); scrollToAndFocusForm("poFormTitle", "poDocNo"); }
 function getLastSoldRateForPartyItem(customerName, itemId, itemName) {
   const cust = String(customerName || "").trim().toLowerCase();
   if (!cust) return null;
