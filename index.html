@@ -9244,9 +9244,90 @@ function convertOrderToChallan(id) {
 }
 function convertOrderToInvoice(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
-  const lines = (so.lines && so.lines.length) ? so.lines : [{ kind: "product", itemId: so.itemId, name: so.itemName, qty: so.qty, sellPrice: so.rate, gstRate: 0, taxAmt: 0, lineTotal: so.total }];
-  const bill = createSaleFromLines({ customer: so.customer, phone: so.phone, lines, taxMode: so.taxMode || "none", terms: so.terms || STANDARD_TERMS.saleTerms, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "" });
-  if (!bill) return; if (!["Challan Sent", "Invoiced"].includes(so.status)) so.prevStatus = so.status; so.status = "Invoiced"; so.linkedInvoiceId = bill.id; saveState(); renderAll(); openBillModal(bill.id);
+  const allLines = getDocLinesNormalized(so, "rate");
+  const billedMap = {};
+  state.sales.filter(b => b.sourceOrderId === so.id).forEach(b => {
+    getDocLinesNormalized(b, "sellPrice").forEach(l => {
+      const k = (l.itemId || l.name || "").toLowerCase();
+      billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+    });
+  });
+  const pendingLines = [];
+  allLines.forEach(l => {
+    const k = (l.itemId || l.name || "").toLowerCase();
+    const billed = Math.min(Number(l.qty || 0), Number(billedMap[k] || 0));
+    if (billed > 0) billedMap[k] = Number(billedMap[k] || 0) - billed;
+    const remQty = Math.max(0, Number(l.qty || 0) - billed);
+    if (remQty > 0) {
+      pendingLines.push({ ...l, qty: remQty, sellPrice: Number(l.sellPrice ?? l.rate ?? 0) });
+    }
+  });
+  if (!pendingLines.length) { showToast("All items in this Sale Order are already invoiced"); return; }
+
+  const inStockLines = [];
+  const skippedOutOfStock = [];
+  pendingLines.forEach(ln => {
+    const kind = ln.kind || "product";
+    if (kind !== "product") { inStockLines.push(ln); return; }
+    const inv = findInventoryItem(ln.itemId, ln.name);
+    const avail = inv ? Math.max(0, Number(inv.stock || 0)) : 0;
+    if (avail <= 0) {
+      skippedOutOfStock.push(`${ln.name} (Avail: 0, Req: ${ln.qty})`);
+    } else if (avail < Number(ln.qty || 0)) {
+      inStockLines.push({ ...ln, qty: avail });
+      skippedOutOfStock.push(`${ln.name} (In stock: ${avail}/${ln.qty})`);
+    } else {
+      inStockLines.push(ln);
+    }
+  });
+
+  if (!inStockLines.length) {
+    showToast(`Insufficient stock for ${skippedOutOfStock[0] || "all pending items"}`, { sticky: true });
+    return;
+  }
+
+  // Fast 1-click full conversion when all items are pending and 100% in stock
+  if (!skippedOutOfStock.length && pendingLines.length === allLines.length && pendingLines.every((l, idx) => Number(l.qty) === Number(allLines[idx].qty))) {
+    const bill = createSaleFromLines({ customer: so.customer, phone: so.phone, lines: pendingLines, taxMode: so.taxMode || "none", terms: so.terms || STANDARD_TERMS.saleTerms, sourceOrderId: so.id, sourceQuoteId: so.sourceQuoteId || "" });
+    if (!bill) return;
+    if (!["Challan Sent", "Invoiced"].includes(so.status)) so.prevStatus = so.status;
+    so.status = "Invoiced";
+    so.linkedInvoiceId = bill.id;
+    saveState(); renderAll(); openBillModal(bill.id);
+    return;
+  }
+
+  // Partial / in-stock conversion: pre-fill Sale Invoice form with only available in-stock items
+  resetSaleForm();
+  if (document.getElementById("saleSourceOrderId")) document.getElementById("saleSourceOrderId").value = so.id;
+  if (document.getElementById("saleSourceQuoteId")) document.getElementById("saleSourceQuoteId").value = so.sourceQuoteId || "";
+  renderSaleSourceLinkSelects();
+  document.getElementById("saleCustomer").value = so.customer || "";
+  document.getElementById("salePhone").value = so.phone || "";
+  document.getElementById("saleTaxMode").value = so.taxMode || (Number(so.gstTotal || 0) > 0 ? "add" : "none");
+  if (document.getElementById("salePaymentTermsDays")) {
+    document.getElementById("salePaymentTermsDays").value = so.paymentTermsDays || 0;
+    updateSaleDueDatePreview();
+  }
+  if (document.getElementById("saleRoundOff")) {
+    document.getElementById("saleRoundOff").checked = so.autoRoundOff !== undefined ? Boolean(so.autoRoundOff) : true;
+  }
+  fillShipTo("saleShip", so);
+  if (document.getElementById("saleTerms")) document.getElementById("saleTerms").value = so.terms || STANDARD_TERMS.saleTerms;
+  if (document.getElementById("saleStdTerms")) document.getElementById("saleStdTerms").value = so.stdTerms || BILLING_STANDARD_TERMS;
+  saleLinesContainer.innerHTML = "";
+  inStockLines.forEach(l => addSaleRow(l));
+  recalcSaleSummary();
+  const badge = document.getElementById("saleSourceLinkBadge");
+  if (badge) {
+    badge.innerHTML = `Partial Invoice from Sale Order <strong>${escapeHtml(so.id)}</strong> (${escapeHtml(so.customer || "")})${skippedOutOfStock.length ? " — skipped out-of-stock: " + escapeHtml(skippedOutOfStock.join(", ")) : ""}`;
+  }
+  openSaleSubtab("invoice");
+  initAllSearchableControls();
+  scrollToAndFocusForm("saleFormTitle", "saleDocNo");
+  showToast(skippedOutOfStock.length
+    ? `Loaded ${inStockLines.length} in-stock item(s) from ${so.id}. Skipped out-of-stock: ${skippedOutOfStock.join(", ")}`
+    : `Loaded ${inStockLines.length} pending item(s) from ${so.id}`, { sticky: skippedOutOfStock.length > 0 });
 }
 function convertOrderToPo(id) {
   const so = state.saleOrders.find(x => x.id === id); if (!so) return;
