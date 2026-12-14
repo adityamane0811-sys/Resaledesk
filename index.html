@@ -5187,6 +5187,8 @@ function buildErpPrintDocument(payload) {
                     ${resolvedPhone ? `<div>Contact No: <strong>${escapeHtml(resolvedPhone)}</strong></div>` : ""}
                     ${resolvedState ? `<div>State: <strong>${escapeHtml(resolvedState)}</strong></div>` : ""}
                     ${resolvedGstin ? `<div>GSTIN Number: <strong>${escapeHtml(resolvedGstin)}</strong></div>` : ""}
+                    ${payload.supplierRefNo ? `<div style="margin-top:3px;">Supplier Ref No.: <strong>${escapeHtml(payload.supplierRefNo)}</strong></div>` : ""}
+                    ${payload.supplierRefDate ? `<div>Supplier Ref Date: <strong>${escapeHtml(payload.supplierRefDate)}</strong></div>` : ""}
                   </div>
                 </div>
               </div>`;
@@ -5269,7 +5271,7 @@ function buildErpPrintDocument(payload) {
                 </div>
                 <div class="erp-cell" style="font-size:10.5px;">
                   <div>Delivery Date: <strong>${escapeHtml(deliveryDate || "-")}</strong></div>
-                  ${notes ? `<div>Remarks: <strong>${escapeHtml(notes)}</strong></div>` : `<div>Freight: <strong>As Applicable</strong></div>`}
+                  ${notes ? `<div>Remarks: <strong>${escapeHtml(notes)}</strong></div>` : ""}
                 </div>
               </div>`;
             })()}
@@ -11975,7 +11977,7 @@ function exportSinglePoPdf(id) {
   const poPrintNotes = String(po.notes || "").replace(/^\s*Against Sale Order\s+[^\n]*(?:\n|$)/i, "").trim();
   printErpHtml(buildErpPrintDocument({
     docType: "Purchase Order", docSubTitle: activePrintCopyLabel, docNo: po.id, docDate: po.date, paymentTermsDays: po.paymentTermsDays || 0, dueDate: po.dueDate || "",
-    extraMeta: [...(po.supplierRefNo ? [["Supplier Ref No.", po.supplierRefNo]] : []), ...(po.supplierRefDate ? [["Supplier Ref Date", formatSlashDate(po.supplierRefDate)]] : []), ["Status", po.status]], showBillToCompany: true, partyTitle: "Order To (Supplier)", partyName: po.supplier, shipToName: po.shipToName || (state.profile || DEFAULT_PROFILE).name || "Ayodhya Enterprises", shipToAddress: po.shipToAddress || (state.profile || DEFAULT_PROFILE).address || "",
+    extraMeta: [["Status", po.status]], supplierRefNo: po.supplierRefNo || "", supplierRefDate: po.supplierRefDate ? formatSlashDate(po.supplierRefDate) : "", showBillToCompany: true, partyTitle: "Order To (Supplier)", partyName: po.supplier, shipToName: po.shipToName || (state.profile || DEFAULT_PROFILE).name || "Ayodhya Enterprises", shipToAddress: po.shipToAddress || (state.profile || DEFAULT_PROFILE).address || "",
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: po.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
     summaryRows: buildSummaryRowsWithRoundOff(po.taxableTotal ?? po.total, po.roundOff, po.total), notes: poPrintNotes, hideTerms: true
