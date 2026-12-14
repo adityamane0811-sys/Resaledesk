@@ -11159,65 +11159,98 @@ function openAutoMatchPayOutsModal() {
     return;
   }
 
-  pendingAutoMatchPayOuts = matches;
-  const rowsHtml = matches.map(m => {
+  pendingAutoMatchPayOuts = matches.map(m => ({ ...m, linked: false }));
+  const rowsHtml = pendingAutoMatchPayOuts.map((m, idx) => {
     const billsLabel = m.chosen.map(c => {
       const bNo = c.bill.supplierInvoiceNo || c.bill.id;
       const entryTxt = c.bill.supplierInvoiceNo ? ` (Entry: ${c.bill.id})` : "";
       return `${escapeHtml(bNo)}${escapeHtml(entryTxt)} — ${formatPlainINR(c.amount)}`;
     }).join("<br>");
-    return `<tr>
+    return `<tr data-auto-match-idx="${idx}">
       <td><strong>${escapeHtml(m.po.id)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(m.po.date))}</div></td>
       <td>${escapeHtml(m.po.supplier)}</td>
       <td><strong>${formatPlainINR(m.po.amount)}</strong></td>
       <td>${billsLabel}</td>
       <td><span class="badge badge-ok">${escapeHtml(m.matchReason)}</span></td>
+      <td id="autoMatchActionCell_${idx}"><button type="button" class="btn btn-primary btn-sm" onclick="applySingleAutoMatchPayOut(${idx})">Confirm &amp; Link</button></td>
     </tr>`;
   }).join("");
 
-  modalTitle.textContent = `Auto-Match Purchase Bills (${matches.length} Advance / Proforma)`;
+  modalTitle.textContent = `Auto-Match Purchase Bills (${pendingAutoMatchPayOuts.length} Advance / Proforma)`;
   modalBody.innerHTML = `
     <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
       Only unlinked <strong>Advance / Proforma</strong> entries are shown below. All previously linked entries remain untouched.
     </p>
     <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
       <table>
-        <thead><tr><th>Voucher #</th><th>Supplier</th><th>Paid Amt</th><th>Matched Purchase Bill(s)</th><th>Match Type</th></tr></thead>
+        <thead><tr><th>Voucher #</th><th>Supplier</th><th>Paid Amt</th><th>Matched Purchase Bill(s)</th><th>Match Type</th><th>Action</th></tr></thead>
         <tbody>${rowsHtml}</tbody>
       </table>
     </div>
     <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
-      <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Cancel</button>
-      <button type="button" class="btn btn-primary" onclick="applyAutoMatchPayOuts()">Confirm &amp; Link ${matches.length} Entry(s)</button>
+      <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Close</button>
+      <button type="button" class="btn btn-primary" id="autoMatchLinkAllBtn" onclick="applyAutoMatchPayOuts()">Confirm &amp; Link ${pendingAutoMatchPayOuts.length} Entry(s)</button>
     </div>
   `;
   modalBackdrop.classList.add("open");
+}
+
+function linkSingleAutoMatchItem(m) {
+  if (!m || m.linked) return false;
+  const po = (state.paymentOuts || []).find(x => x.id === m.po.id);
+  if (!po) return false;
+  const realAllocs = getPayOutAllocations(po).filter(a => a.billId && a.billId !== "Advance / Proforma");
+  if (realAllocs.length > 0) return false; // safety: never overwrite existing selections
+  const billAllocations = [];
+  m.chosen.forEach(c => {
+    const bill = (state.purchases || []).find(p => p.id === c.bill.id);
+    if (bill) {
+      bill.paid = Number((Number(bill.paid || 0) + c.amount).toFixed(2));
+      bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+      billAllocations.push({ billId: bill.id, amount: c.amount, isPo: false });
+    }
+  });
+  if (!billAllocations.length) return false;
+  const billIds = billAllocations.map(a => a.billId);
+  po.billAllocations = billAllocations;
+  po.billIds = billIds;
+  po.billId = billIds.join(", ");
+  m.linked = true;
+  return true;
+}
+
+function applySingleAutoMatchPayOut(idx) {
+  const m = pendingAutoMatchPayOuts[idx];
+  if (!m || m.linked) return;
+  if (!linkSingleAutoMatchItem(m)) {
+    showToast("Entry is already linked or matching bill not found.");
+    return;
+  }
+  const cell = document.getElementById(`autoMatchActionCell_${idx}`);
+  if (cell) cell.innerHTML = `<span class="badge badge-ok">Linked &#10003;</span>`;
+  const remCount = pendingAutoMatchPayOuts.filter(x => !x.linked).length;
+  modalTitle.textContent = remCount > 0
+    ? `Auto-Match Purchase Bills (${remCount} Remaining)`
+    : "Auto-Match Purchase Bills (All Linked)";
+  const allBtn = document.getElementById("autoMatchLinkAllBtn");
+  if (allBtn) {
+    if (remCount > 0) {
+      allBtn.textContent = `Confirm & Link ${remCount} Entry(s)`;
+    } else {
+      allBtn.disabled = true;
+      allBtn.textContent = "All Entries Linked";
+    }
+  }
+  saveState();
+  renderAll();
+  showToast(`Linked Voucher ${m.po.id} (${m.po.supplier})`);
 }
 
 function applyAutoMatchPayOuts() {
   if (!pendingAutoMatchPayOuts.length) return;
   let updatedCount = 0;
   pendingAutoMatchPayOuts.forEach(m => {
-    const po = (state.paymentOuts || []).find(x => x.id === m.po.id);
-    if (!po) return;
-    const realAllocs = getPayOutAllocations(po).filter(a => a.billId && a.billId !== "Advance / Proforma");
-    if (realAllocs.length > 0) return; // safety: never overwrite existing selections
-    const billAllocations = [];
-    m.chosen.forEach(c => {
-      const bill = (state.purchases || []).find(p => p.id === c.bill.id);
-      if (bill) {
-        bill.paid = Number((Number(bill.paid || 0) + c.amount).toFixed(2));
-        bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
-        billAllocations.push({ billId: bill.id, amount: c.amount, isPo: false });
-      }
-    });
-    if (billAllocations.length) {
-      const billIds = billAllocations.map(a => a.billId);
-      po.billAllocations = billAllocations;
-      po.billIds = billIds;
-      po.billId = billIds.join(", ");
-      updatedCount++;
-    }
+    if (linkSingleAutoMatchItem(m)) updatedCount++;
   });
   pendingAutoMatchPayOuts = [];
   modalBackdrop.classList.remove("open");
