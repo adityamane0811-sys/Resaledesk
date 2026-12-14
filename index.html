@@ -2071,6 +2071,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <input type="file" id="importPayOutCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayOutCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayOutCsvInput').click()">Import CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoMatchPayOutsModal()">Auto-Match Bills</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','csv','payment_out_log')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','pdf','Payment Out Log')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('paymentOutLogCard','print','Payment Out Log')">All Print</button>
@@ -11031,9 +11032,27 @@ function startEditPayOut(id) {
   document.getElementById("editPayOutId").value = po.id;
   setDocNoForEdit("payOutDocNo", "payOutDocMode", po.id);
   document.getElementById("payOutSupplier").value = po.supplier;
-  selectedPayOutBillIds = getPayOutAllocations(po).map(a => a.billId);
+  const realAllocs = getPayOutAllocations(po).filter(a => a.billId && a.billId !== "Advance / Proforma");
+  selectedPayOutBillIds = realAllocs.map(a => a.billId);
   onPayOutSupplierChange();
   document.getElementById("payOutAmount").value = po.amount;
+  if (!realAllocs.length && Number(po.amount || 0) > 0 && typeof payOutAvailableBills !== "undefined" && payOutAvailableBills.length) {
+    const targetAmt = Number(po.amount || 0);
+    const exactMatch = payOutAvailableBills.find(item => !item.isPo && Math.abs(Number(item.availDue || 0) - targetAmt) < 0.01 && (!po.date || !item.bill.date || item.bill.date <= po.date))
+      || payOutAvailableBills.find(item => Math.abs(Number(item.availDue || 0) - targetAmt) < 0.01);
+    if (exactMatch) {
+      document.querySelectorAll("#payOutBillListBody tr[data-bill-id]").forEach(tr => {
+        const chk = tr.querySelector(".payout-bill-chk");
+        const inp = tr.querySelector(".payout-bill-amt");
+        const isHit = tr.dataset.billId === exactMatch.bill.id;
+        if (chk) chk.checked = isHit;
+        if (inp) inp.value = isHit ? targetAmt.toFixed(2) : "";
+      });
+      recalcPayOutTotalFromBills(true);
+    } else if (typeof onPayOutManualAmountInput === "function") {
+      onPayOutManualAmountInput();
+    }
+  }
   document.getElementById("payOutMode").value = po.mode || "Cash";
   document.getElementById("payOutDate").value = po.date;
   document.getElementById("payOutNote").value = po.note || "";
@@ -11046,6 +11065,165 @@ function startEditPayOut(id) {
   enhanceAllWideTableScrolls();
   scrollToAndFocusForm("paymentOutForm", "payOutDocNo");
   if (typeof updateDataAuditBadge === "function") updateDataAuditBadge();
+}
+
+let pendingAutoMatchPayOuts = [];
+
+function openAutoMatchPayOutsModal() {
+  const unlinked = (state.paymentOuts || [])
+    .filter(po => {
+      const realAllocs = getPayOutAllocations(po).filter(a => a.billId && a.billId !== "Advance / Proforma");
+      return realAllocs.length === 0 && Number(po.amount || 0) > 0;
+    })
+    .slice()
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+  if (!unlinked.length) {
+    showToast("No Advance / Proforma entries found to match.");
+    return;
+  }
+
+  const simDue = {};
+  (state.purchases || []).forEach(p => {
+    const bal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
+    simDue[p.id] = Math.max(0, Number(bal.toFixed(2)));
+  });
+
+  const matches = [];
+  unlinked.forEach(po => {
+    const sup = String(po.supplier || "").trim();
+    const payAmt = Number(po.amount || 0);
+    if (!sup || payAmt <= 0) return;
+
+    const candBills = (state.purchases || [])
+      .filter(p => (p.supplier || "").trim() === sup && (simDue[p.id] || 0) > 0.005)
+      .sort((a, b) => {
+        const da = resolveDueDateForRecord(a, sup) || a.date || "9999-12-31";
+        const db = resolveDueDateForRecord(b, sup) || b.date || "9999-12-31";
+        if (da !== db) return da.localeCompare(db);
+        return String(a.date || "").localeCompare(String(b.date || ""));
+      });
+    if (!candBills.length) return;
+
+    const noteLower = String(po.note || "").toLowerCase();
+    let chosen = [];
+    let matchReason = "";
+
+    // 1. Check if Note mentions a Supplier Invoice No. or Bill Entry ID
+    const noteHit = noteLower ? candBills.find(p => {
+      const sInv = String(p.supplierInvoiceNo || "").trim().toLowerCase();
+      const pid = String(p.id || "").trim().toLowerCase();
+      return (sInv.length >= 2 && noteLower.includes(sInv)) || (pid.length >= 2 && noteLower.includes(pid));
+    }) : null;
+    if (noteHit && simDue[noteHit.id] + 0.01 >= payAmt) {
+      chosen = [{ bill: noteHit, amount: Number(Math.min(payAmt, simDue[noteHit.id]).toFixed(2)) }];
+      matchReason = "Note Ref";
+    }
+
+    // 2. Exact balance match (preferring bill date <= payment date)
+    if (!chosen.length) {
+      const exactHit = candBills.find(p => Math.abs(simDue[p.id] - payAmt) < 0.01 && (!po.date || !p.date || p.date <= po.date))
+        || candBills.find(p => Math.abs(simDue[p.id] - payAmt) < 0.01);
+      if (exactHit) {
+        chosen = [{ bill: exactHit, amount: Number(payAmt.toFixed(2)) }];
+        matchReason = "Exact Amount";
+      }
+    }
+
+    // 3. Oldest / Overdue-first FIFO across pending bills
+    if (!chosen.length) {
+      let rem = payAmt;
+      const fifoList = [];
+      for (const p of candBills) {
+        if (rem <= 0.005) break;
+        const take = Number(Math.min(rem, simDue[p.id]).toFixed(2));
+        if (take > 0) {
+          fifoList.push({ bill: p, amount: take });
+          rem = Number((rem - take).toFixed(2));
+        }
+      }
+      if (fifoList.length && rem <= 0.01) {
+        chosen = fifoList;
+        matchReason = fifoList.length === 1 ? "Oldest Pending Bill" : `FIFO (${fifoList.length} bills)`;
+      }
+    }
+
+    if (chosen.length) {
+      chosen.forEach(c => { simDue[c.bill.id] = Math.max(0, Number((simDue[c.bill.id] - c.amount).toFixed(2))); });
+      matches.push({ po, chosen, matchReason });
+    }
+  });
+
+  if (!matches.length) {
+    showToast("No matching pending Purchase Bills found for Advance / Proforma entries.");
+    return;
+  }
+
+  pendingAutoMatchPayOuts = matches;
+  const rowsHtml = matches.map(m => {
+    const billsLabel = m.chosen.map(c => {
+      const bNo = c.bill.supplierInvoiceNo || c.bill.id;
+      const entryTxt = c.bill.supplierInvoiceNo ? ` (Entry: ${c.bill.id})` : "";
+      return `${escapeHtml(bNo)}${escapeHtml(entryTxt)} — ${formatPlainINR(c.amount)}`;
+    }).join("<br>");
+    return `<tr>
+      <td><strong>${escapeHtml(m.po.id)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(m.po.date))}</div></td>
+      <td>${escapeHtml(m.po.supplier)}</td>
+      <td><strong>${formatPlainINR(m.po.amount)}</strong></td>
+      <td>${billsLabel}</td>
+      <td><span class="badge badge-ok">${escapeHtml(m.matchReason)}</span></td>
+    </tr>`;
+  }).join("");
+
+  modalTitle.textContent = `Auto-Match Purchase Bills (${matches.length} Advance / Proforma)`;
+  modalBody.innerHTML = `
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+      Only unlinked <strong>Advance / Proforma</strong> entries are shown below. All previously linked entries remain untouched.
+    </p>
+    <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Voucher #</th><th>Supplier</th><th>Paid Amt</th><th>Matched Purchase Bill(s)</th><th>Match Type</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Cancel</button>
+      <button type="button" class="btn btn-primary" onclick="applyAutoMatchPayOuts()">Confirm &amp; Link ${matches.length} Entry(s)</button>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
+function applyAutoMatchPayOuts() {
+  if (!pendingAutoMatchPayOuts.length) return;
+  let updatedCount = 0;
+  pendingAutoMatchPayOuts.forEach(m => {
+    const po = (state.paymentOuts || []).find(x => x.id === m.po.id);
+    if (!po) return;
+    const realAllocs = getPayOutAllocations(po).filter(a => a.billId && a.billId !== "Advance / Proforma");
+    if (realAllocs.length > 0) return; // safety: never overwrite existing selections
+    const billAllocations = [];
+    m.chosen.forEach(c => {
+      const bill = (state.purchases || []).find(p => p.id === c.bill.id);
+      if (bill) {
+        bill.paid = Number((Number(bill.paid || 0) + c.amount).toFixed(2));
+        bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
+        billAllocations.push({ billId: bill.id, amount: c.amount, isPo: false });
+      }
+    });
+    if (billAllocations.length) {
+      const billIds = billAllocations.map(a => a.billId);
+      po.billAllocations = billAllocations;
+      po.billIds = billIds;
+      po.billId = billIds.join(", ");
+      updatedCount++;
+    }
+  });
+  pendingAutoMatchPayOuts = [];
+  modalBackdrop.classList.remove("open");
+  saveState();
+  renderAll();
+  showToast(`Linked ${updatedCount} Payment Out entry(s) to Purchase Bills`);
 }
 
 function deletePayOut(id) {
