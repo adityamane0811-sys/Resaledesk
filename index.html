@@ -1663,6 +1663,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <input type="file" id="importPayInCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPayInCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayInCsvInput').click()">Import CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoMatchPayInsModal()">Auto-Match Invoices</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','csv','payment_in_log')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('paymentIns')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','pdf','Payment In Log')">All PDF</button>
@@ -10369,6 +10370,186 @@ function exportSinglePayInPdf(id) {
     summaryRows: [["Total Received", formatPlainINR(pi.amount), true]], grandTotal: pi.amount, notes: pi.note
   }));
 }
+let pendingAutoMatchPayIns = [];
+
+function openAutoMatchPayInsModal() {
+  const saleIdSet = new Set((state.sales || []).map(s => s.id));
+  const unlinked = (state.paymentIns || [])
+    .filter(pi => {
+      const realAllocs = getPayInAllocations(pi).filter(a => a.invoiceId && a.invoiceId !== "On Account" && saleIdSet.has(a.invoiceId));
+      return realAllocs.length === 0 && Number(pi.amount || 0) > 0;
+    })
+    .slice()
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+  if (!unlinked.length) {
+    showToast("No On Account / unlinked Payment In entries found to match.");
+    return;
+  }
+
+  const simDue = {};
+  (state.sales || []).forEach(s => {
+    const bal = s.due !== undefined ? Number(s.due) : Math.max(0, Number(s.total || 0) - Number(s.paid || 0));
+    simDue[s.id] = Math.max(0, Number(bal.toFixed(2)));
+  });
+
+  const matches = [];
+  unlinked.forEach(pi => {
+    const cust = String(pi.party || "").trim();
+    const payAmt = Number(pi.amount || 0);
+    if (!cust || payAmt <= 0) return;
+
+    const candInvs = (state.sales || [])
+      .filter(s => (s.customer || "Walk-in Customer").trim() === cust && (simDue[s.id] || 0) > 0.005)
+      .sort((a, b) => {
+        const da = resolveDueDateForRecord(a, cust) || a.date || "9999-12-31";
+        const db = resolveDueDateForRecord(b, cust) || b.date || "9999-12-31";
+        if (da !== db) return da.localeCompare(db);
+        return String(a.date || "").localeCompare(String(b.date || ""));
+      });
+    if (!candInvs.length) return;
+
+    const noteLower = String(pi.note || "").toLowerCase();
+    let chosen = [];
+    let matchReason = "";
+
+    const noteHit = noteLower ? candInvs.find(s => {
+      const sid = String(s.id || "").trim().toLowerCase();
+      return sid.length >= 2 && noteLower.includes(sid);
+    }) : null;
+    if (noteHit && simDue[noteHit.id] + 0.01 >= payAmt) {
+      chosen = [{ inv: noteHit, amount: Number(Math.min(payAmt, simDue[noteHit.id]).toFixed(2)) }];
+      matchReason = "Note Ref";
+    }
+
+    if (!chosen.length) {
+      const exactHit = candInvs.find(s => Math.abs(simDue[s.id] - payAmt) < 0.01 && (!pi.date || !s.date || s.date <= pi.date))
+        || candInvs.find(s => Math.abs(simDue[s.id] - payAmt) < 0.01);
+      if (exactHit) {
+        chosen = [{ inv: exactHit, amount: Number(payAmt.toFixed(2)) }];
+        matchReason = "Exact Amount";
+      }
+    }
+
+    if (!chosen.length) {
+      let rem = payAmt;
+      const fifoList = [];
+      for (const s of candInvs) {
+        if (rem <= 0.005) break;
+        const take = Number(Math.min(rem, simDue[s.id]).toFixed(2));
+        if (take > 0) {
+          fifoList.push({ inv: s, amount: take });
+          rem = Number((rem - take).toFixed(2));
+        }
+      }
+      if (fifoList.length && rem <= 0.01) {
+        chosen = fifoList;
+        matchReason = fifoList.length === 1 ? "Oldest Pending Invoice" : `FIFO (${fifoList.length} invoices)`;
+      }
+    }
+
+    if (chosen.length) {
+      chosen.forEach(c => { simDue[c.inv.id] = Math.max(0, Number((simDue[c.inv.id] - c.amount).toFixed(2))); });
+      matches.push({ pi, chosen, matchReason });
+    }
+  });
+
+  if (!matches.length) {
+    showToast("No matching unpaid Sale Invoices found for On Account receipts.");
+    return;
+  }
+
+  pendingAutoMatchPayIns = matches.map(m => ({ ...m, linked: false }));
+  const rowsHtml = pendingAutoMatchPayIns.map((m, idx) => {
+    const invLabel = m.chosen.map(c => `${escapeHtml(c.inv.id)} (${escapeHtml(formatSlashDate(c.inv.date))}) — ${formatPlainINR(c.amount)}`).join("<br>");
+    return `<tr data-auto-match-in-idx="${idx}">
+      <td><strong>${escapeHtml(m.pi.id)}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(m.pi.date))}</div></td>
+      <td>${escapeHtml(m.pi.party)}</td>
+      <td><strong>${formatPlainINR(m.pi.amount)}</strong></td>
+      <td>${invLabel}</td>
+      <td><span class="badge badge-ok">${escapeHtml(m.matchReason)}</span></td>
+      <td id="autoMatchInActionCell_${idx}"><button type="button" class="btn btn-primary btn-sm" onclick="applySingleAutoMatchPayIn(${idx})">Confirm &amp; Link</button></td>
+    </tr>`;
+  }).join("");
+
+  modalTitle.textContent = `Auto-Match Sale Invoices (${pendingAutoMatchPayIns.length} On Account)`;
+  modalBody.innerHTML = `
+    <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">
+      Only unlinked <strong>On Account</strong> receipts are shown below. All previously linked receipts remain untouched.
+    </p>
+    <div class="table-wrap" style="max-height:360px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Receipt #</th><th>Customer</th><th>Received Amt</th><th>Matched Sale Invoice(s)</th><th>Match Type</th><th>Action</th></tr></thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Close</button>
+      <button type="button" class="btn btn-primary" id="autoMatchInLinkAllBtn" onclick="applyAutoMatchPayIns()">Confirm &amp; Link ${pendingAutoMatchPayIns.length} Entry(s)</button>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
+function linkSingleAutoMatchPayInItem(m) {
+  if (!m || m.linked) return false;
+  const pi = (state.paymentIns || []).find(x => x.id === m.pi.id);
+  if (!pi) return false;
+  const saleIdSet = new Set((state.sales || []).map(s => s.id));
+  const realAllocs = getPayInAllocations(pi).filter(a => a.invoiceId && a.invoiceId !== "On Account" && saleIdSet.has(a.invoiceId));
+  if (realAllocs.length > 0) return false;
+  const allocations = [];
+  m.chosen.forEach(c => {
+    const inv = (state.sales || []).find(s => s.id === c.inv.id);
+    if (inv) {
+      inv.paid = Number((Number(inv.paid || 0) + c.amount).toFixed(2));
+      inv.due = Math.max(0, Number((Number(inv.total || 0) - Number(inv.paid || 0)).toFixed(2)));
+      allocations.push({ invoiceId: inv.id, amount: c.amount });
+    }
+  });
+  if (!allocations.length) return false;
+  pi.allocations = allocations;
+  pi.invoiceId = allocations.map(a => a.invoiceId).join(", ");
+  m.linked = true;
+  return true;
+}
+
+function applySingleAutoMatchPayIn(idx) {
+  const m = pendingAutoMatchPayIns[idx];
+  if (!m || m.linked) return;
+  if (!linkSingleAutoMatchPayInItem(m)) {
+    showToast("Receipt is already linked or matching invoice not found.");
+    return;
+  }
+  const cell = document.getElementById(`autoMatchInActionCell_${idx}`);
+  if (cell) cell.innerHTML = `<span class="badge badge-ok">Linked &#10003;</span>`;
+  const remCount = pendingAutoMatchPayIns.filter(x => !x.linked).length;
+  modalTitle.textContent = remCount > 0
+    ? `Auto-Match Sale Invoices (${remCount} Remaining)`
+    : "Auto-Match Sale Invoices (All Linked)";
+  const allBtn = document.getElementById("autoMatchInLinkAllBtn");
+  if (allBtn) {
+    if (remCount > 0) allBtn.textContent = `Confirm & Link ${remCount} Entry(s)`;
+    else { allBtn.disabled = true; allBtn.textContent = "All Entries Linked"; }
+  }
+  saveState();
+  renderAll();
+  showToast(`Linked Receipt ${m.pi.id} (${m.pi.party})`);
+}
+
+function applyAutoMatchPayIns() {
+  if (!pendingAutoMatchPayIns.length) return;
+  let updatedCount = 0;
+  pendingAutoMatchPayIns.forEach(m => {
+    if (linkSingleAutoMatchPayInItem(m)) updatedCount++;
+  });
+  pendingAutoMatchPayIns = [];
+  modalBackdrop.classList.remove("open");
+  saveState();
+  renderAll();
+  showToast(`Linked ${updatedCount} Payment In receipt(s) to Sale Invoices`);
+}
+
 function renderPaymentInsTable() {
   const cbBody = document.getElementById("customerBalancesPayInBody");
   if (cbBody) {
@@ -12736,6 +12917,21 @@ function computePartyBalances() {
     if (map[k] && !cn.invoiceRef) {
       map[k].billed = Math.max(0, map[k].billed - Number(cn.total || 0));
       map[k].due = Math.max(0, map[k].due - Number(cn.total || 0));
+    }
+  });
+  const saleIdSet = new Set((state.sales || []).map(s => s.id));
+  (state.paymentIns || []).forEach(pi => {
+    const k = (pi.party || "Walk-in Customer").trim();
+    if (!k) return;
+    const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+    const realLinkedAmt = allocs
+      .filter(a => a.invoiceId && a.invoiceId !== "On Account" && saleIdSet.has(a.invoiceId))
+      .reduce((sum, a) => sum + Number(a.amount || 0), 0);
+    const unlinkedAmt = Number(Math.max(0, Number(pi.amount || 0) - realLinkedAmt).toFixed(2));
+    if (unlinkedAmt > 0.005) {
+      if (!map[k]) map[k] = { name: k, phone: "", opening: 0, billed: 0, paid: 0, due: 0 };
+      map[k].paid = Number((map[k].paid + unlinkedAmt).toFixed(2));
+      map[k].due = Math.max(0, Number((map[k].due - unlinkedAmt).toFixed(2)));
     }
   });
   return Object.values(map);
