@@ -10100,7 +10100,7 @@ function onPayInPartyChange() {
 
   tbody.innerHTML = partyBills.map(b => {
     const oldAlloc = editAllocMap[b.id] || 0;
-    const availBal = Math.max(0, Number(b.due || 0) + oldAlloc);
+    const availBal = Math.min(Number(b.total || 0), Math.max(0, Number(b.due || 0) + oldAlloc));
     const dueDt = resolveDueDateForRecord(b, party);
     const dueDtStr = dueDt ? formatSlashDate(dueDt) : "-";
     const isOverdue = dueDt && dueDt < TODAY;
@@ -12897,7 +12897,28 @@ function renderCashBank() {
 }
 
 /* Parties Ledger + WhatsApp Due Reminders */
+function syncSalePaidFromPaymentIns() {
+  const linkedMap = {};
+  (state.paymentIns || []).forEach(pi => {
+    getPayInAllocations(pi).forEach(a => {
+      if (a.invoiceId && a.invoiceId !== "On Account") {
+        linkedMap[a.invoiceId] = Number(((linkedMap[a.invoiceId] || 0) + Number(a.amount || 0)).toFixed(2));
+      }
+    });
+  });
+  (state.sales || []).forEach(s => {
+    const linkedAmt = Number(linkedMap[s.id] || 0);
+    const total = Number(s.total || 0);
+    const curPaid = Number(s.paid || 0);
+    if (linkedAmt > curPaid + 0.005 || curPaid > total + 0.005 || s.due === undefined) {
+      s.paid = Math.min(total, Math.max(curPaid, linkedAmt));
+    }
+    s.due = Math.max(0, Number((total - Number(s.paid || 0)).toFixed(2)));
+  });
+}
+
 function computePartyBalances() {
+  syncSalePaidFromPaymentIns();
   const map = {};
   (state.partiesMaster || []).forEach(pm => {
     if (getPartyOpeningSide(pm) === "receivable") {
@@ -14884,6 +14905,7 @@ function renderAll() {
   injectWindowNavControls();
   renderSaleSourceLinkSelects();
   syncItemBuyPricesFromPurchases();
+  syncSalePaidFromPaymentIns();
   refreshAllAutoDocNumbers(); initStandardTermsFields(); updateCompanyHeader();
   renderItemDropdowns(); renderProductsTable(); renderServicesTable(); renderCategoriesTable(); renderUnitsTable(); renderWarrantyLookup();
   renderSaleCatalogSelects(); renderQuotationsTable(); renderSaleOrdersTable(); renderChallansTable(); renderSaleInvoicesTable(); renderPaymentInsTable(); renderCreditNotesTable();
