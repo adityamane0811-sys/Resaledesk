@@ -5187,8 +5187,6 @@ function buildErpPrintDocument(payload) {
                     ${resolvedPhone ? `<div>Contact No: <strong>${escapeHtml(resolvedPhone)}</strong></div>` : ""}
                     ${resolvedState ? `<div>State: <strong>${escapeHtml(resolvedState)}</strong></div>` : ""}
                     ${resolvedGstin ? `<div>GSTIN Number: <strong>${escapeHtml(resolvedGstin)}</strong></div>` : ""}
-                    ${payload.supplierRefNo ? `<div style="margin-top:3px;">Supplier Ref No.: <strong>${escapeHtml(payload.supplierRefNo)}</strong></div>` : ""}
-                    ${payload.supplierRefDate ? `<div>Supplier Ref Date: <strong>${escapeHtml(payload.supplierRefDate)}</strong></div>` : ""}
                   </div>
                 </div>
               </div>`;
@@ -5233,9 +5231,14 @@ function buildErpPrintDocument(payload) {
                     </div>
                   </div>
                   <div style="border-left:1.5px solid #1e293b;">
-                    <div class="erp-subhead">Bill Details</div>
+                    <div class="erp-subhead">PO Details</div>
                     <div class="erp-cell" style="font-size:11px;">${billDetailsHtml}${poMetaHtml}</div>
                   </div>
+                </div>
+                <div style="border-bottom:1.5px solid #1e293b;padding:5px 8px;font-size:11px;display:flex;gap:24px;flex-wrap:wrap;align-items:center;">
+                  <div><strong>Supplier Reference Details:</strong></div>
+                  <div>Supplier Ref No.: <strong>${escapeHtml(payload.supplierRefNo || "-")}</strong></div>
+                  <div>Supplier Ref Date: <strong>${escapeHtml(payload.supplierRefDate || "-")}</strong></div>
                 </div>`;
               }
               return `<div class="erp-grid-3">
