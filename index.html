@@ -6670,7 +6670,31 @@ function getDashboardPendingSummary() {
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
     return q.status === "Open" || (p.totalBilled > 0 && p.totalPend > 0);
   });
-  const pendQuotesVal = pendQuotes.reduce((sum, q) => sum + Number(q.total || 0), 0);
+  const pendQuotesVal = pendQuotes.reduce((sum, q) => {
+    const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
+    if (p.totalBilled <= 0) return sum + Number(q.total || 0);
+    const docLines = getDocLinesNormalized(q, "rate");
+    const billedMap = {};
+    state.sales.filter(b => b.sourceQuoteId === q.id).forEach(b => {
+      getDocLinesNormalized(b, "sellPrice").forEach(l => {
+        const k = (l.itemId || l.name || "").toLowerCase();
+        billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+      });
+    });
+    let qtPendVal = 0;
+    docLines.forEach(l => {
+      const k = (l.itemId || l.name || "").toLowerCase();
+      const ord = Number(l.qty || 0);
+      const bil = Math.min(ord, Number(billedMap[k] || 0));
+      if (bil > 0) billedMap[k] = Number(billedMap[k] || 0) - bil;
+      const rem = Math.max(0, ord - bil);
+      if (rem > 0 && ord > 0) {
+        const lineTot = Number(l.lineTotal || (ord * Number(l.rate ?? l.sellPrice ?? 0)));
+        qtPendVal += lineTot * (rem / ord);
+      }
+    });
+    return sum + qtPendVal;
+  }, 0);
 
   const pendSos = (state.saleOrders || []).filter(so => {
     if (!inDashboardDateRange(so.date)) return false;
@@ -6679,8 +6703,28 @@ function getDashboardPendingSummary() {
   });
   const pendSosVal = pendSos.reduce((sum, so) => {
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
-    const ratio = p.totalOrd > 0 ? (p.totalPend / p.totalOrd) : 1;
-    return sum + Number(so.total || 0) * ratio;
+    if (p.totalBilled <= 0) return sum + Number(so.total || 0);
+    const docLines = getDocLinesNormalized(so, "rate");
+    const billedMap = {};
+    state.sales.filter(b => b.sourceOrderId === so.id).forEach(b => {
+      getDocLinesNormalized(b, "sellPrice").forEach(l => {
+        const k = (l.itemId || l.name || "").toLowerCase();
+        billedMap[k] = (billedMap[k] || 0) + Number(l.qty || 0);
+      });
+    });
+    let soPendVal = 0;
+    docLines.forEach(l => {
+      const k = (l.itemId || l.name || "").toLowerCase();
+      const ord = Number(l.qty || 0);
+      const bil = Math.min(ord, Number(billedMap[k] || 0));
+      if (bil > 0) billedMap[k] = Number(billedMap[k] || 0) - bil;
+      const rem = Math.max(0, ord - bil);
+      if (rem > 0 && ord > 0) {
+        const lineTot = Number(l.lineTotal || (ord * Number(l.rate ?? l.sellPrice ?? 0)));
+        soPendVal += lineTot * (rem / ord);
+      }
+    });
+    return sum + soPendVal;
   }, 0);
 
   const pendPos = (state.purchaseOrders || []).filter(po => {
@@ -6689,8 +6733,17 @@ function getDashboardPendingSummary() {
   });
   const pendPosVal = pendPos.reduce((sum, po) => {
     const f = getPoFulfillmentSummary(po);
-    const ratio = f.totalOrd > 0 ? (f.totalPend / f.totalOrd) : 1;
-    return sum + Number(po.total || 0) * ratio;
+    if (f.totalRec <= 0) return sum + Number(po.total || 0);
+    let poPendVal = 0;
+    (f.itemDetails || []).forEach(it => {
+      const ord = Number(it.ord || 0);
+      const pend = Number(it.pend || 0);
+      if (pend > 0 && ord > 0) {
+        const lineTot = Number(it.lineTotal || (ord * Number(it.rate ?? it.buyPrice ?? 0)));
+        poPendVal += lineTot * (pend / ord);
+      }
+    });
+    return sum + poPendVal;
   }, 0);
 
   return {
@@ -6709,13 +6762,7 @@ function exportDashboardCsv() {
   const filtExp = state.expenses.filter(e => inDashboardDateRange(e.date));
   const totalSales = filtSales.reduce((sum, s) => sum + Number(s.total || 0), 0);
   const totalPurchases = filtPurs.reduce((sum, p) => sum + Number(p.total || 0), 0);
-  const dashRev = filtSales.reduce((sum, s) => sum + Number(s.taxableTotal ?? s.total ?? 0), 0);
-  const dashProdRev = Math.max(0, Number((dashRev - getSalesPassThroughTransportTotal(filtSales)).toFixed(2)));
-  const dashPurExcl = filtPurs.reduce((sum, p) => sum + Number(p.taxableTotal ?? p.total ?? 0), 0);
-  const dashStockVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
-  const dashItemCogs = filtSales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
-  const dashCogs = dashPurExcl > 0 ? Math.max(0, Number((dashPurExcl - dashStockVal).toFixed(2))) : dashItemCogs;
-  const grossProfit = Number((dashProdRev - dashCogs).toFixed(2));
+  const grossProfit = Number(filtSales.reduce((sum, s) => sum + Number(s.profit || 0), 0).toFixed(2));
   const totalExpenses = filtExp.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const netProfit = Number((grossProfit - totalExpenses).toFixed(2));
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance();
@@ -10483,7 +10530,22 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
     transportName: document.getElementById("purchaseTransport").value.trim(), vehicleNo: document.getElementById("purchaseVehicle").value.trim(),
     terms: document.getElementById("purchaseTerms").value.trim(), stdTerms: document.getElementById("purchaseStdTerms").value.trim()
   };
-  if (editId) { const idx = state.purchases.findIndex(x => x.id === editId); if (idx !== -1) state.purchases[idx] = rec; showToast("Purchase updated"); }
+  if (editId) {
+    const idx = state.purchases.findIndex(x => x.id === editId);
+    if (idx !== -1) state.purchases[idx] = rec;
+    if (editId !== rec.id) {
+      (state.paymentOuts || []).forEach(pOut => {
+        if (pOut.billId === editId) pOut.billId = rec.id;
+        if (Array.isArray(pOut.billIds)) pOut.billIds = pOut.billIds.map(bid => bid === editId ? rec.id : bid);
+        if (Array.isArray(pOut.billAllocations)) pOut.billAllocations.forEach(a => { if (a.billId === editId) a.billId = rec.id; });
+      });
+      (state.purchaseOrders || []).forEach(po => {
+        if (po.linkedPurchaseId === editId) po.linkedPurchaseId = rec.id;
+        if (Array.isArray(po.linkedPurchaseIds)) po.linkedPurchaseIds = po.linkedPurchaseIds.map(pid => pid === editId ? rec.id : pid);
+      });
+    }
+    showToast("Purchase updated");
+  }
   else { state.purchases.push(rec); logActivity("Purchase Bill", `${rec.id} (${rec.supplier})`); showToast("Purchase bill saved"); }
   if (rec.sourcePoId) {
     const linkedPo = state.purchaseOrders.find(x => x.id === rec.sourcePoId);
@@ -10568,6 +10630,29 @@ function getPayOutAllocations(po) {
 
 function payOutLinksBill(po, targetBillId) {
   return getPayOutAllocations(po).some(a => a.billId === targetBillId);
+}
+
+function findPurchaseBillForPayOut(billId, supplierName, amount, dateStr) {
+  const bid = String(billId || "").trim();
+  const purchases = state.purchases || [];
+  if (bid) {
+    const exact = purchases.find(p => p.id === bid);
+    if (exact) return exact;
+    const sup = String(supplierName || "").trim();
+    const bidLower = bid.toLowerCase();
+    const bySuppInv = purchases.find(p =>
+      (!sup || (p.supplier || "").trim() === sup) &&
+      (String(p.id || "").trim().toLowerCase() === bidLower || String(p.supplierInvoiceNo || "").trim().toLowerCase() === bidLower)
+    );
+    if (bySuppInv) return bySuppInv;
+  }
+  const sup = String(supplierName || "").trim();
+  const amt = Number(amount || 0);
+  if (sup && amt > 0 && dateStr) {
+    const uniq = purchases.filter(p => (p.supplier || "").trim() === sup && p.date === dateStr && Math.abs(Number(p.total || 0) - amt) < 0.01);
+    if (uniq.length === 1) return uniq[0];
+  }
+  return null;
 }
 
 function renderPayOutSupplierSelect() {
@@ -10987,7 +11072,8 @@ function exportSinglePayOutPdf(id) {
   let sumBalAmt = 0;
   const pdfRows = allocs.length
     ? allocs.map((a, idx) => {
-        const bill = (state.purchases || []).find(p => p.id === a.billId) || (state.purchaseOrders || []).find(o => o.id === a.billId);
+        const bill = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date) || (state.purchaseOrders || []).find(o => o.id === a.billId);
+        const resolvedEntryId = (bill && bill.id) ? bill.id : a.billId;
         const billAmt = bill ? Number(bill.total || 0) : Number(a.amount || 0);
         const balAmt = bill ? (bill.due !== undefined ? Math.max(0, Number(bill.due)) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0))) : 0;
         sumBillAmt += billAmt;
@@ -10995,8 +11081,8 @@ function exportSinglePayOutPdf(id) {
         sumBalAmt += balAmt;
         const pdfBillDt = bill && bill.supplierInvoiceDate ? formatSlashDate(bill.supplierInvoiceDate) : (bill && bill.date ? formatSlashDate(bill.date) : "");
         const billLabel = (bill && bill.supplierInvoiceNo)
-          ? `${bill.supplierInvoiceNo}${pdfBillDt ? " (" + pdfBillDt + ")" : ""} • Entry: ${a.billId}`
-          : (bill && bill.date ? `${a.billId} (${formatSlashDate(bill.date)})` : a.billId);
+          ? `${bill.supplierInvoiceNo}${pdfBillDt ? " (" + pdfBillDt + ")" : ""} • Entry: ${resolvedEntryId}`
+          : (bill && bill.date ? `${resolvedEntryId} (${formatSlashDate(bill.date)})` : a.billId);
         return [String(idx + 1), billLabel, describeMode(po.mode), formatPlainINR(billAmt), formatPlainINR(a.amount), formatPlainINR(balAmt)];
       })
     : [["1", "Advance / Proforma Payment", describeMode(po.mode), "-", formatPlainINR(po.amount), "-"]];
@@ -11102,14 +11188,15 @@ function renderPaymentOutAndSuppliers() {
         const isExp = expandedDocRows.has(docKey);
         const billsHtml = allocs.length
           ? allocs.map(a => {
-              const b = state.purchases.find(p => p.id === a.billId);
-              const label = (b && b.supplierInvoiceNo) ? b.supplierInvoiceNo : a.billId;
-              const tip = `Allocated: ${formatPlainINR(a.amount)}${b && b.supplierInvoiceNo ? " | Entry: " + a.billId : ""}`;
+              const b = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date);
+              const entryId = (b && b.id) ? b.id : a.billId;
+              const label = (b && b.supplierInvoiceNo) ? b.supplierInvoiceNo : entryId;
+              const tip = `Allocated: ${formatPlainINR(a.amount)}${b && b.supplierInvoiceNo ? " | Entry: " + entryId : ""}`;
               return `<span class="badge badge-ok" title="${escapeAttr(tip)}">${escapeHtml(label)}</span>`;
             }).join(" ")
           : (po.billId ? `<span class="badge badge-ok">${escapeHtml(po.billId)}</span>` : "-");
         const dueDateList = [...new Set(allocs.map(a => {
-          const b = state.purchases.find(p => p.id === a.billId);
+          const b = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date);
           return b ? (resolveDueDateForRecord(b, po.supplier) || "On Receipt") : "";
         }).filter(Boolean))];
         const dueDateHtml = dueDateList.length
@@ -11119,12 +11206,13 @@ function renderPaymentOutAndSuppliers() {
         const mainRow = `<tr><td><strong>${escapeHtml(po.id || "-")}</strong></td><td>${escapeHtml(po.date)}</td><td><strong>${escapeHtml(po.supplier)}</strong>${expandHtml}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap;">${billsHtml}</div></td><td>${dueDateHtml}</td><td>${escapeHtml(describeMode(po.mode))}</td><td>${escapeHtml(po.note || "-")}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(po.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayOutPdf('${escapeAttr(po.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayOut('${po.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayOut('${po.id}')">Delete</button></td></tr>`;
         if (allocs.length > 1 && isExp) {
           const subRows = allocs.map(a => {
-            const b = state.purchases.find(p => p.id === a.billId);
+            const b = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date);
+            const resolvedId = (b && b.id) ? b.id : a.billId;
             const bDueDt = b ? resolveDueDateForRecord(b, po.supplier) : "";
             const bDueStr = b ? (bDueDt ? formatSlashDate(bDueDt) : "On Receipt") : "-";
-            const subBadgeNo = (b && b.supplierInvoiceNo) ? b.supplierInvoiceNo : a.billId;
+            const subBadgeNo = (b && b.supplierInvoiceNo) ? b.supplierInvoiceNo : resolvedId;
             const subBillDt = b ? (b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : b.date) : "";
-            const subEntryTxt = (b && b.supplierInvoiceNo) ? ` • Entry: ${escapeHtml(a.billId)}` : "";
+            const subEntryTxt = (b && b.supplierInvoiceNo) ? ` • Entry: ${escapeHtml(resolvedId)}` : "";
             return `<tr class="doc-sub-row"><td></td><td></td><td style="padding-left:22px;color:var(--muted);">&#8627; Bill ${subBillDt ? "(" + escapeHtml(subBillDt) + ")" : ""}${subEntryTxt}</td><td><span class="badge badge-ok">${escapeHtml(subBadgeNo)}</span></td><td>${escapeHtml(bDueStr)}</td><td>-</td><td>Allocated</td><td style="font-weight:600;">${fmtINR(a.amount)}</td><td></td></tr>`;
           }).join("");
           return mainRow + subRows;
