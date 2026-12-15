@@ -2218,6 +2218,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <button type="button" class="pill-btn" data-postatus="Partial" onclick="setPoStatusFilter('Partial')">Partial</button>
             <button type="button" class="pill-btn" data-postatus="Received" onclick="setPoStatusFilter('Received')">Received</button>
             <button type="button" class="pill-btn" data-postatus="Overdue" onclick="setPoStatusFilter('Overdue')">Overdue</button>
+            <button type="button" class="pill-btn" data-postatus="Balance" onclick="setPoStatusFilter('Balance')">Balance PO</button>
+            <span id="poBalanceSummaryPill" style="margin-left:auto;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--surface-alt);border:1px solid var(--border);color:var(--warning);white-space:nowrap;">Total Balance PO: ₹0.00</span>
           </div>
           <div class="table-wrap">
             <table><thead><tr><th>PO #</th><th>Date</th><th>Due Date</th><th>Supplier</th><th>Sale Order Ref</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th><th>Purchase Bill #</th><th>Received Qty</th><th>Pending Qty</th><th>Status</th><th>Actions &amp; Export</th></tr></thead><tbody id="poTableBody"></tbody></table>
@@ -12223,9 +12225,10 @@ function renderPoTable() {
   const list = sortDocsSequentialDesc(state.purchaseOrders).filter(po => {
     if (poDupOnly && !dupPoIds.has(po.id)) return false;
     const dueDt = resolveDueDateForRecord(po, po.supplier);
-    const { itemDetails, linkedPurs, computedStatus } = getPoFulfillmentSummary(po);
+    const { itemDetails, linkedPurs, computedStatus, totalPend } = getPoFulfillmentSummary(po);
     const isOverdue = computedStatus !== "Received" && dueDt && dueDt < TODAY;
     if (activePoStatusFilter === "Overdue") { if (!isOverdue) return false; }
+    else if (activePoStatusFilter === "Balance") { if (totalPend <= 0) return false; }
     else if (activePoStatusFilter !== "all" && computedStatus !== activePoStatusFilter) return false;
     if (q) {
       const hay = `${po.id} ${formatSlashDate(po.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${po.supplier} ${po.supplierRefNo || ""} ${po.supplierRefDate ? formatSlashDate(po.supplierRefDate) : ""} ${po.sourceSaleOrderId || ""} ${linkedPurs.join(" ")} ${itemDetails.map(i => i.name).join(" ")} ${computedStatus} ${Number(po.total || 0).toFixed(2)}`;
@@ -12234,6 +12237,28 @@ function renderPoTable() {
     return true;
   });
 
+  let totalBalPoVal = 0, balPoCount = 0;
+  list.forEach(po => {
+    const f = getPoFulfillmentSummary(po);
+    if (f.totalPend > 0) {
+      balPoCount++;
+      if (f.totalRec <= 0) {
+        totalBalPoVal += Number(po.total || 0);
+      } else {
+        (f.itemDetails || []).forEach(it => {
+          const ord = Number(it.ord || 0), pend = Number(it.pend || 0);
+          if (pend > 0 && ord > 0) {
+            const lineTot = Number(it.lineTotal || (ord * Number(it.rate ?? it.buyPrice ?? 0)));
+            totalBalPoVal += lineTot * (pend / ord);
+          }
+        });
+      }
+    }
+  });
+  const balPill = document.getElementById("poBalanceSummaryPill");
+  if (balPill) {
+    balPill.textContent = `Total Balance PO: ${formatPlainINR(Number(totalBalPoVal.toFixed(2)))} (${balPoCount} PO${balPoCount === 1 ? "" : "s"})`;
+  }
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="14" class="empty-state">No purchase orders matching filter.</td></tr>`; syncTableMultiSelect("po", "poListCard", "poTableBody", "Purchase Orders List"); return; }
 
   tbody.innerHTML = list.map(po => {
