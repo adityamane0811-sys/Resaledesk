@@ -9563,7 +9563,7 @@ function exportSingleChallanPdf(id) {
     columns: cols, rows, totalQty, totalGst: isGst ? totalGst : null, grandTotal: c.total,
     taxSummaryRows: isGst ? buildTaxSummaryRowsFromLines(lines) : [],
     summaryRows: buildSummaryRowsWithRoundOff(c.taxableTotal ?? c.total, c.roundOff, c.total),
-    terms: c.terms, stdTerms: c.stdTerms
+    hideTerms: true
   }));
 }
 function renderChallansTable() {
