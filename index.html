@@ -2453,8 +2453,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           <form id="cashAdjustForm" class="form-grid">
             <input type="hidden" id="editCashAdjId" />
             <div class="form-group"><label for="cashAdjDocNo">Transfer Voucher No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="cashAdjDocMode" class="doc-mode-sel" onchange="onDocModeChange('cashAdjDocNo','cashAdjDocMode','cashAdjDocPrefix','cashTransfers')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="cashAdjDocPrefix" class="doc-prefix-inp" value="CTX-" placeholder="Prefix" oninput="onDocPrefixChange('cashAdjDocNo','cashAdjDocMode','cashAdjDocPrefix','cashTransfers')" /><input type="text" id="cashAdjDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="cashAdjType">Entry Type</label><select id="cashAdjType"><option value="deposit_bank">Deposit Cash to Bank</option><option value="withdraw_bank">Withdraw Cash from Bank</option><option value="cash_in">Add Cash to Drawer</option><option value="cash_out">Remove Cash from Drawer</option></select></div>
-            <div class="form-group"><label for="cashAdjBank">Bank Account</label><select id="cashAdjBank"></select></div>
+            <div class="form-group"><label for="cashAdjType">Entry Type</label><select id="cashAdjType" onchange="onCashAdjTypeChange()"><option value="deposit_bank">Deposit Cash to Bank</option><option value="withdraw_bank">Withdraw Cash from Bank</option><option value="cash_in">Add Cash to Drawer</option><option value="cash_out">Remove Cash from Drawer</option></select></div>
+            <div class="form-group" id="cashAdjSourceTypeWrap" style="display:none;"><label for="cashAdjSourceType">Cash Received From</label><select id="cashAdjSourceType" onchange="onCashAdjSourceTypeChange()"><option value="supplier">Supplier / Party Name</option><option value="bank">Bank Account</option><option value="other">Other / Direct Cash</option></select></div>
+            <div class="form-group" id="cashAdjBankWrap"><label for="cashAdjBank">Bank Account</label><select id="cashAdjBank"></select></div>
+            <div class="form-group" id="cashAdjPartyWrap" style="display:none;"><label for="cashAdjParty">Supplier / Party Name</label><input type="text" id="cashAdjParty" class="party-autocomplete" data-party-kind="all" placeholder="Search or type supplier/party..." autocomplete="off" /></div>
             <div class="form-group"><label for="cashAdjAmount">Amount (&#8377;) *</label><input type="number" id="cashAdjAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="cashAdjDate">Date</label><input type="date" id="cashAdjDate" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="cashAdjNote">Note</label><textarea rows="1" class="auto-grow" id="cashAdjNote"></textarea></div>
@@ -13135,9 +13137,71 @@ function startEditBank(id) {
 }
 function deleteBankAccount(id) { const b = state.bankAccounts.find(x => x.id === id); openWarningModal("Warning: Delete Bank Account", `Delete bank account "${b ? b.name : id}"?`, () => { state.bankAccounts = state.bankAccounts.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
-document.getElementById("cashAdjustForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editCashAdjId").value; const docNo = resolveDocNo("cashAdjDocNo", editId, "CTX-", "cashTransfers"); if (!docNo) return; const rec = { id: docNo, type: document.getElementById("cashAdjType").value, bankId: document.getElementById("cashAdjBank").value, amount: parseFloat(document.getElementById("cashAdjAmount").value) || 0, date: document.getElementById("cashAdjDate").value || TODAY, note: document.getElementById("cashAdjNote").value.trim() }; if (rec.amount <= 0) return; if (editId) { const idx = state.cashTransfers.findIndex(x => x.id === editId); if (idx !== -1) state.cashTransfers[idx] = rec; showToast("Cash entry updated"); } else { state.cashTransfers.push(rec); showToast("Cash entry recorded"); } saveState(); resetCashAdjForm(); renderAll(); });
-function resetCashAdjForm() { document.getElementById("editCashAdjId").value = ""; document.getElementById("cashAdjustForm").reset(); resetDocNoField("cashAdjDocNo", "cashAdjDocMode", "CTX-", "cashTransfers"); document.getElementById("cashAdjDate").value = TODAY; document.getElementById("cashAdjFormTitle").textContent = "Cash Adjustment"; document.getElementById("saveCashAdjBtn").textContent = "Save Entry"; document.getElementById("cancelCashAdjEditBtn").style.display = "none"; }
-function startEditCashTransfer(id) { const ct = state.cashTransfers.find(x => x.id === id); if (!ct) return; document.getElementById("editCashAdjId").value = ct.id; setDocNoForEdit("cashAdjDocNo", "cashAdjDocMode", ct.id); document.getElementById("cashAdjType").value = ct.type; document.getElementById("cashAdjBank").value = ct.bankId || ""; document.getElementById("cashAdjAmount").value = ct.amount; document.getElementById("cashAdjDate").value = ct.date; document.getElementById("cashAdjNote").value = ct.note || ""; document.getElementById("cashAdjFormTitle").textContent = "Edit Cash Adjustment"; document.getElementById("saveCashAdjBtn").textContent = "Update Entry"; document.getElementById("cancelCashAdjEditBtn").style.display = "inline-flex"; initAllSearchableControls(); scrollToAndFocusForm("cashAdjustForm", "cashAdjDocNo"); }
+function onCashAdjSourceTypeChange() {
+  const type = document.getElementById("cashAdjType")?.value || "deposit_bank";
+  const srcType = document.getElementById("cashAdjSourceType")?.value || "supplier";
+  const bankWrap = document.getElementById("cashAdjBankWrap");
+  const partyWrap = document.getElementById("cashAdjPartyWrap");
+  if (type === "cash_in") {
+    if (bankWrap) bankWrap.style.display = (srcType === "bank") ? "" : "none";
+    if (partyWrap) partyWrap.style.display = (srcType === "supplier") ? "" : "none";
+  } else {
+    if (bankWrap) bankWrap.style.display = "";
+    if (partyWrap) partyWrap.style.display = "none";
+  }
+}
+function onCashAdjTypeChange() {
+  const type = document.getElementById("cashAdjType")?.value || "deposit_bank";
+  const srcWrap = document.getElementById("cashAdjSourceTypeWrap");
+  if (srcWrap) srcWrap.style.display = (type === "cash_in") ? "" : "none";
+  onCashAdjSourceTypeChange();
+}
+document.getElementById("cashAdjustForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const editId = document.getElementById("editCashAdjId").value;
+  const docNo = resolveDocNo("cashAdjDocNo", editId, "CTX-", "cashTransfers");
+  if (!docNo) return;
+  const type = document.getElementById("cashAdjType").value;
+  const srcType = type === "cash_in" ? (document.getElementById("cashAdjSourceType")?.value || "supplier") : "bank";
+  const bankId = (type !== "cash_in" || srcType === "bank") ? document.getElementById("cashAdjBank").value : "";
+  const partyName = (type === "cash_in" && srcType === "supplier") ? (document.getElementById("cashAdjParty")?.value || "").trim() : "";
+  const rec = { id: docNo, type, sourceType: type === "cash_in" ? srcType : undefined, bankId, partyName, amount: parseFloat(document.getElementById("cashAdjAmount").value) || 0, date: document.getElementById("cashAdjDate").value || TODAY, note: document.getElementById("cashAdjNote").value.trim() };
+  if (rec.amount <= 0) return;
+  if (editId) { const idx = state.cashTransfers.findIndex(x => x.id === editId); if (idx !== -1) state.cashTransfers[idx] = rec; showToast("Cash entry updated"); }
+  else { state.cashTransfers.push(rec); showToast("Cash entry recorded"); }
+  saveState(); resetCashAdjForm(); renderAll();
+});
+function resetCashAdjForm() {
+  document.getElementById("editCashAdjId").value = "";
+  document.getElementById("cashAdjustForm").reset();
+  resetDocNoField("cashAdjDocNo", "cashAdjDocMode", "CTX-", "cashTransfers");
+  document.getElementById("cashAdjDate").value = TODAY;
+  if (document.getElementById("cashAdjSourceType")) document.getElementById("cashAdjSourceType").value = "supplier";
+  if (document.getElementById("cashAdjParty")) document.getElementById("cashAdjParty").value = "";
+  onCashAdjTypeChange();
+  document.getElementById("cashAdjFormTitle").textContent = "Cash Adjustment";
+  document.getElementById("saveCashAdjBtn").textContent = "Save Entry";
+  document.getElementById("cancelCashAdjEditBtn").style.display = "none";
+}
+function startEditCashTransfer(id) {
+  const ct = state.cashTransfers.find(x => x.id === id); if (!ct) return;
+  document.getElementById("editCashAdjId").value = ct.id;
+  setDocNoForEdit("cashAdjDocNo", "cashAdjDocMode", ct.id);
+  document.getElementById("cashAdjType").value = ct.type;
+  const inferredSrc = ct.sourceType || (ct.partyName ? "supplier" : (ct.bankId ? "bank" : "other"));
+  if (document.getElementById("cashAdjSourceType")) document.getElementById("cashAdjSourceType").value = inferredSrc;
+  document.getElementById("cashAdjBank").value = ct.bankId || "";
+  if (document.getElementById("cashAdjParty")) document.getElementById("cashAdjParty").value = ct.partyName || "";
+  onCashAdjTypeChange();
+  document.getElementById("cashAdjAmount").value = ct.amount;
+  document.getElementById("cashAdjDate").value = ct.date;
+  document.getElementById("cashAdjNote").value = ct.note || "";
+  document.getElementById("cashAdjFormTitle").textContent = "Edit Cash Adjustment";
+  document.getElementById("saveCashAdjBtn").textContent = "Update Entry";
+  document.getElementById("cancelCashAdjEditBtn").style.display = "inline-flex";
+  initAllSearchableControls();
+  scrollToAndFocusForm("cashAdjustForm", "cashAdjDocNo");
+}
 function deleteCashTransfer(id) { openWarningModal("Warning: Delete Cash Entry", "Delete this cash/bank transfer record?", () => { state.cashTransfers = state.cashTransfers.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
 document.getElementById("chequeForm").addEventListener("submit", e => { e.preventDefault(); const editId = document.getElementById("editChequeId").value; const docNo = resolveDocNo("chequeDocNo", editId, "CHQ-", "cheques"); if (!docNo) return; const existing = editId ? state.cheques.find(x => x.id === editId) : null; const rec = { id: docNo, no: document.getElementById("chequeNo").value.trim(), party: document.getElementById("chequeParty").value.trim(), direction: document.getElementById("chequeType").value, amount: parseFloat(document.getElementById("chequeAmount").value) || 0, date: document.getElementById("chequeDate").value || TODAY, status: existing ? existing.status : "Pending", bankId: existing ? existing.bankId : (state.bankAccounts[0] ? state.bankAccounts[0].id : "") }; if (!rec.no || !rec.party || rec.amount <= 0) return; if (editId) { const idx = state.cheques.findIndex(x => x.id === editId); if (idx !== -1) state.cheques[idx] = rec; showToast("Cheque updated"); } else { state.cheques.push(rec); showToast("Cheque recorded"); } saveState(); resetChequeForm(); renderAll(); });
@@ -13182,7 +13246,9 @@ function getCashLedgerBreakdown() {
     const a = Number(ct.amount || 0);
     if (a <= 0) return;
     if (ct.type === "withdraw_bank" || ct.type === "cash_in") {
-      entries.push({ date: ct.date, type: ct.type === "withdraw_bank" ? "Bank to Cash" : "Cash In", ref: ct.id, party: ct.note || "-", inAmt: a, outAmt: 0 });
+      const ctBank = ct.bankId ? state.bankAccounts.find(x => x.id === ct.bankId) : null;
+      const ctParty = ct.partyName || (ctBank ? ctBank.name : "") || ct.note || "-";
+      entries.push({ date: ct.date, type: ct.type === "withdraw_bank" ? "Bank to Cash" : "Cash In", ref: ct.id, party: ctParty, inAmt: a, outAmt: 0 });
     } else if (ct.type === "deposit_bank" || ct.type === "cash_out") {
       entries.push({ date: ct.date, type: ct.type === "deposit_bank" ? "Cash to Bank" : "Cash Out", ref: ct.id, party: ct.note || "-", inAmt: 0, outAmt: a });
     }
@@ -13241,7 +13307,7 @@ function renderCashBank() {
   const cashBody = document.getElementById("cashPassbookBody");
   if (cashBody) cashBody.innerHTML = cashBk.entries.length ? cashBk.entries.map(en => `<tr><td>${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td>${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No cash transactions yet.</td></tr>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
-  document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? sortDocsSequentialDesc(state.cashTransfers).map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(b ? b.name : "-")}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
+  document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? sortDocsSequentialDesc(state.cashTransfers).map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); const srcLabel = ct.partyName ? ct.partyName : (b ? b.name : "-"); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(srcLabel)}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
   if (document.getElementById("bankTransfersTableBody")) document.getElementById("bankTransfersTableBody").innerHTML = document.getElementById("cashTransfersTableBody").innerHTML;
   document.getElementById("chequesTableBody").innerHTML = state.cheques.length ? sortDocsSequentialDesc(state.cheques).map(ch => `<tr><td><strong>${escapeHtml(ch.no)}</strong></td><td>${escapeHtml(ch.date)}</td><td>${escapeHtml(ch.party)}</td><td>${escapeHtml(ch.direction)}</td><td><strong>${fmtINR(ch.amount)}</strong></td><td><span class="badge ${ch.status === "Cleared" ? "badge-ok" : "badge-low"}">${escapeHtml(ch.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cheque #${escapeAttr(ch.no)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCheque('${ch.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="toggleChequeStatus('${ch.id}')">${ch.status === "Cleared" ? "Mark Pending" : "Clear Cheque"}</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCheque('${ch.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No cheques recorded.</td></tr>`;
   document.getElementById("loansTableBody").innerHTML = state.loans.length ? state.loans.map(l => `<tr><td><strong>${escapeHtml(l.name)}</strong></td><td>${Number(l.rate || 0)}%</td><td><strong>${fmtINR(l.balance)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Loan: ${escapeAttr(l.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditLoan('${l.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteLoan('${l.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">No loan accounts added.</td></tr>`;
