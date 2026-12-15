@@ -1656,7 +1656,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="payInHistoryCard">
           <div class="section-head">
-            <div class="card-title">Payment In Log</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Payment In Log</div>
+              <span class="badge badge-ok" id="payInLogSummaryPill" style="font-size:12px;padding:5px 10px;">Total Received: ₹0.00 (0 entries)</span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="payInLogCustomerFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="">All Customers</option></select>
               <input type="search" id="payInListSearch" placeholder="Search receipt, customer, invoice, mode..." style="max-width:220px;" oninput="renderPaymentInsTable()" />
@@ -2066,7 +2069,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="paymentOutLogCard">
           <div class="section-head">
-            <div class="card-title">Payment Out Log</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Payment Out Log</div>
+              <span class="badge badge-out" id="payOutLogSummaryPill" style="font-size:12px;padding:5px 10px;">Total Paid Out: ₹0.00 (0 entries)</span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <input type="search" id="payOutLogSearch" class="table-search-input" placeholder="Search voucher, supplier, bill #, mode, note, amount..." oninput="renderPaymentOutAndSuppliers()" style="min-width:210px;max-width:270px;" />
               <select id="payOutLogSupplierFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
@@ -10789,6 +10795,11 @@ function renderPaymentInsTable() {
       : `<span class="badge badge-ok">${highlightMatchHtml(pi.invoiceId || "-", q)}</span>`;
     return `<tr data-row-id="${escapeAttr(pi.id)}"><td><strong>${highlightMatchHtml(pi.id, q)}</strong></td><td>${highlightMatchHtml(pi.date, q)}</td><td><strong>${highlightMatchHtml(pi.party, q)}</strong></td><td>${invBadges}</td><td>${highlightMatchHtml(dueStr, q)}</td><td>${highlightMatchHtml(describeMode(pi.mode), q)}</td><td>${highlightMatchHtml(pi.note || "-", q)}</td><td style="color:var(--success);font-weight:700;">${highlightMatchHtml(formatPlainINR(pi.amount), q)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInCsv('${escapeAttr(pi.id)}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInExcel('${escapeAttr(pi.id)}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditPayIn('${escapeAttr(pi.id)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePayIn('${escapeAttr(pi.id)}')">Delete</button></td></tr>`;
   }).join("") : `<tr><td colspan="9" class="empty-state">No Payment In entries matching your filter.</td></tr>`;
+  const pinSumPill = document.getElementById("payInLogSummaryPill");
+  if (pinSumPill) {
+    const totIn = list.reduce((s, x) => s + Number(x.amount || 0), 0);
+    pinSumPill.textContent = `Total Received: ${formatPlainINR(Number(totIn.toFixed(2)))} (${list.length} ${list.length === 1 ? "entry" : "entries"})`;
+  }
   if (typeof syncTableMultiSelect === "function") syncTableMultiSelect("paymentIns", "payInHistoryCard", "paymentInsTableBody", "Payment In Log");
 }
 
@@ -11117,7 +11128,17 @@ function onPayOutSupplierChange() {
     return { bill: po, availDue, dueDt: resolveDueDateForRecord(po, supplier), isPo: true };
   }).filter(x => x.availDue > 0.005 || Boolean(editAllocMap[x.bill.id]));
 
-  payOutAvailableBills = [...billItems, ...poItems].sort((a, b) => {
+  const cashItems = (state.cashTransfers || []).filter(ct => ct.type === "cash_in" && normPayOutSupplierKey(ct.partyName) === normPayOutSupplierKey(supplier)).map(ct => {
+    const paidAgainstCash = (state.paymentOuts || []).reduce((sum, pOut) => {
+      if (editId && pOut.id === editId) return sum;
+      const alloc = getPayOutAllocations(pOut).find(a => a.billId === ct.id);
+      return sum + (alloc ? Number(alloc.amount || 0) : 0);
+    }, 0);
+    const availDue = Number((Math.max(0, Number(ct.amount || 0) - paidAgainstCash) + (editAllocMap[ct.id] || 0)).toFixed(2));
+    return { bill: { ...ct, total: ct.amount }, availDue, dueDt: ct.date, isPo: false, isCashRef: true };
+  }).filter(x => x.availDue > 0.005 || Boolean(editAllocMap[x.bill.id]));
+
+  payOutAvailableBills = [...billItems, ...poItems, ...cashItems].sort((a, b) => {
     const da = a.dueDt || a.bill.date || "9999-12-31";
     const db = b.dueDt || b.bill.date || "9999-12-31";
     if (da !== db) return da.localeCompare(db);
@@ -11144,15 +11165,16 @@ function onPayOutSupplierChange() {
       const isOverdue = dueDt && dueDt < TODAY;
       const isChecked = oldAlloc > 0;
       const paidVal = isChecked ? oldAlloc.toFixed(2) : "";
-      const primaryBillNo = (!item.isPo && b.supplierInvoiceNo) ? b.supplierInvoiceNo : b.id;
-      const primaryBillDate = (!item.isPo && b.supplierInvoiceDate) ? formatSlashDate(b.supplierInvoiceDate) : formatSlashDate(b.date);
-      const entryRefText = (!item.isPo && b.supplierInvoiceNo) ? `Entry: ${b.id}` : "";
-      const poRefText = !item.isPo && b.sourcePoId ? `PO: ${b.sourcePoId}` : "";
-      const subMetaParts = [primaryBillDate, entryRefText, poRefText].filter(Boolean);
-      const searchStr = [b.id, b.date, formatSlashDate(b.date), dueDtStr, b.supplierInvoiceNo || "", b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : "", b.sourcePoId || "", Number(b.total || 0).toFixed(2), availBal.toFixed(2)].join(" ").toLowerCase();
-      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-bill-search="${escapeAttr(searchStr)}">
+      const primaryBillNo = item.isCashRef ? b.id : ((!item.isPo && b.supplierInvoiceNo) ? b.supplierInvoiceNo : b.id);
+      const primaryBillDate = (!item.isPo && !item.isCashRef && b.supplierInvoiceDate) ? formatSlashDate(b.supplierInvoiceDate) : formatSlashDate(b.date);
+      const entryRefText = (!item.isPo && !item.isCashRef && b.supplierInvoiceNo) ? `Entry: ${b.id}` : "";
+      const poRefText = !item.isPo && !item.isCashRef && b.sourcePoId ? `PO: ${b.sourcePoId}` : "";
+      const cashNoteText = item.isCashRef && b.note ? b.note : "";
+      const subMetaParts = [primaryBillDate, entryRefText, poRefText, cashNoteText].filter(Boolean);
+      const searchStr = [b.id, b.date, formatSlashDate(b.date), dueDtStr, b.supplierInvoiceNo || "", b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : "", b.sourcePoId || "", b.note || "", Number(b.total || 0).toFixed(2), availBal.toFixed(2)].join(" ").toLowerCase();
+      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-is-cash="${item.isCashRef ? "1" : "0"}" data-bill-search="${escapeAttr(searchStr)}">
         <td class="select-col" data-label="Select"><input type="checkbox" class="payout-bill-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayOutBillRowCheck(this)" /></td>
-        <td data-label="Bill Number"><strong>${escapeHtml(primaryBillNo)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(subMetaParts.join(" • "))}</div></td>
+        <td data-label="Bill Number"><strong>${escapeHtml(primaryBillNo)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}${item.isCashRef ? ` <span class="badge badge-low" style="font-size:10px;">Cash Entry</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(subMetaParts.join(" • "))}</div></td>
         <td data-label="Due Date">${escapeHtml(dueDtStr)}${isOverdue ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">Overdue</span>` : ""}</td>
         <td data-label="Bill Amount">${formatPlainINR(b.total || 0)}</td>
         <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
@@ -11330,7 +11352,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     const inp = tr.querySelector(".payout-bill-amt");
     if (chk && chk.checked) {
       const amt = parseFloat(inp?.value || "0") || 0;
-      if (amt > 0) rowAllocations.push({ billId: tr.dataset.billId, amount: Number(amt.toFixed(2)), isPo: tr.dataset.isPo === "1" });
+      if (amt > 0) rowAllocations.push({ billId: tr.dataset.billId, amount: Number(amt.toFixed(2)), isPo: tr.dataset.isPo === "1", isCashRef: tr.dataset.isCash === "1" });
     }
   });
 
@@ -11355,7 +11377,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
       const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
       const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
       const maxDue = bill
-        ? (item && item.isPo ? item.availDue : Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2))))
+        ? ((item && (item.isPo || item.isCashRef)) ? item.availDue : Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2))))
         : a.amount;
       if (a.amount > maxDue + 0.01) {
         if (editId && oldAllocBackup.length) {
@@ -11374,7 +11396,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     rowAllocations.forEach(a => {
       const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
       const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
-      if (bill && !a.isPo) {
+      if (bill && !a.isPo && !a.isCashRef) {
         bill.paid = Number((Number(bill.paid || 0) + a.amount).toFixed(2));
         bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
       }
@@ -11786,6 +11808,11 @@ function renderPaymentOutAndSuppliers() {
     const hay = `${po.id || ""} ${po.date || ""} ${formatSlashDate(po.date)} ${po.supplier || ""} ${billTokens} ${describeMode(po.mode)} ${po.note || ""} ${Number(po.amount || 0).toFixed(2)}`;
     return matchesCaseInsensitiveTokens(hay, poutSearch);
   });
+  const poutSumPill = document.getElementById("payOutLogSummaryPill");
+  if (poutSumPill) {
+    const totOut = filteredPayOuts.reduce((s, x) => s + Number(x.amount || 0), 0);
+    poutSumPill.textContent = `Total Paid Out: ${formatPlainINR(Number(totOut.toFixed(2)))} (${filteredPayOuts.length} ${filteredPayOuts.length === 1 ? "entry" : "entries"})`;
+  }
   document.getElementById("paymentOutTableBody").innerHTML = filteredPayOuts.length
     ? filteredPayOuts.map(po => {
         const allocs = getPayOutAllocations(po);
