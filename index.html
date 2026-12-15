@@ -2205,6 +2205,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title">Purchase Orders List</div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input type="search" id="poListSearch" placeholder="Search PO #, supplier, SO, item, date, status..." style="max-width:250px;" oninput="renderPoTable()" />
+              <input type="file" id="importPoCsvInput" accept=".csv,text/csv" style="display:none;" />
+              <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPoCsvTemplate()">CSV Template</button>
+              <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPoCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_purchaseOrders" onclick="toggleDuplicateListFilter('purchaseOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','csv','purchase_orders_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','pdf','Purchase Orders List')">All PDF</button>
@@ -7423,6 +7426,133 @@ document.getElementById("importPayOutCsvInput")?.addEventListener("change", e =>
   reader.readAsText(file);
 });
 
+function downloadPoCsvTemplate() {
+  downloadRowsAsCsv([
+    ["PO #", "Date", "Supplier Name", "Supplier Ref No.", "Supplier Ref Date", "Sale Order Ref #", "Item Name", "Qty", "Buy Rate", "Disc %", "GST %", "GST Mode", "Payment Terms (Days)", "Status", "Notes"],
+    ["PO-101", TODAY, "Sample Supplier Pvt Ltd", "QT-2026-12", TODAY, "SO-101", "Motor 2HP 1440 RPM", "2", "11000", "0", "18", "add", "30", "Sent", "Imported purchase order"],
+    ["PO-101", TODAY, "Sample Supplier Pvt Ltd", "QT-2026-12", TODAY, "SO-101", "Bearing UCP 210", "4", "850", "5", "18", "add", "30", "Sent", "Second item on same PO"]
+  ], "purchase_order_import_template");
+}
+
+document.getElementById("importPoCsvInput")?.addEventListener("change", e => {
+  const file = e.target.files && e.target.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const rows = parseCsvText(String(reader.result || ""));
+    if (rows.length < 2) { showToast("CSV has no data rows"); e.target.value = ""; return; }
+    if (!Array.isArray(state.purchaseOrders)) state.purchaseOrders = [];
+    const groups = new Map();
+    let skipped = 0, autoIdx = 0;
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i];
+      const supplier = String(r[2] || "").replace(/\s+/g, " ").trim();
+      const itemName = String(r[6] || "").trim();
+      const qty = parseFloat(r[7]) || 0;
+      const rate = parseFloat(r[8]) || 0;
+      if (!supplier || !itemName || qty <= 0 || rate <= 0) { skipped++; continue; }
+      let poNo = String(r[0] || "").trim();
+      const key = poNo ? poNo.toLowerCase() : ("__auto_" + (++autoIdx));
+      if (!groups.has(key)) {
+        groups.set(key, {
+          poNo,
+          date: normalizeImportedDate(r[1]),
+          supplier,
+          supplierRefNo: String(r[3] || "").trim(),
+          supplierRefDate: r[4] ? normalizeImportedDate(r[4]) : "",
+          sourceSaleOrderId: String(r[5] || "").trim(),
+          taxMode: /^(add|inclusive|none)$/i.test(String(r[11] || "").trim()) ? String(r[11]).trim().toLowerCase() : "add",
+          termsDays: Math.max(0, parseInt(r[12], 10) || 0),
+          status: /^(draft|sent)$/i.test(String(r[13] || "").trim()) ? (String(r[13]).trim().toLowerCase() === "draft" ? "Draft" : "Sent") : "Sent",
+          notes: String(r[14] || "").trim(),
+          rawLines: []
+        });
+      }
+      groups.get(key).rawLines.push({
+        itemName,
+        qty,
+        rate,
+        discPct: Math.max(0, Math.min(100, parseFloat(r[9]) || 0)),
+        gstRate: Math.max(0, parseFloat(r[10]) || 0)
+      });
+    }
+    let count = 0;
+    const prof = state.profile || DEFAULT_PROFILE;
+    const defShip = {
+      shipToName: prof.name || "Ayodhya Enterprises",
+      shipToAddress: prof.address || ""
+    };
+    groups.forEach(g => {
+      let poId = g.poNo || getNextDocNumber("PO-", "purchaseOrders");
+      if (state.purchaseOrders.some(x => String(x.id).toLowerCase() === poId.toLowerCase())) {
+        skipped += g.rawLines.length;
+        return;
+      }
+      if (!findPartyMasterByName(g.supplier)) {
+        state.partiesMaster.push({ id: "pm_" + Date.now() + "_" + Math.floor(Math.random() * 10000), name: g.supplier, type: "Supplier", contactPerson: "", phone: "", email: "", gstin: "", state: "", creditDays: g.termsDays, openingBalance: 0, address: "", customFields: [] });
+      }
+      let discTotal = 0, taxableTotal = 0, gstTotal = 0, rawTotal = 0;
+      const lines = g.rawLines.map(rl => {
+        const it = findInventoryItem("", rl.itemName);
+        const gross = Number((rl.qty * rl.rate).toFixed(2));
+        const discAmt = Number((gross * (rl.discPct / 100)).toFixed(2));
+        const afterDisc = Math.max(0, Number((gross - discAmt).toFixed(2)));
+        let taxable = afterDisc, gstAmt = 0, lineTotal = afterDisc;
+        if (g.taxMode === "add") {
+          gstAmt = Number((taxable * (rl.gstRate / 100)).toFixed(2));
+          lineTotal = Number((taxable + gstAmt).toFixed(2));
+        } else if (g.taxMode === "inclusive" && rl.gstRate > 0) {
+          taxable = Number((afterDisc / (1 + rl.gstRate / 100)).toFixed(2));
+          gstAmt = Number((afterDisc - taxable).toFixed(2));
+          lineTotal = afterDisc;
+        }
+        discTotal += discAmt;
+        taxableTotal += taxable;
+        gstTotal += gstAmt;
+        rawTotal += lineTotal;
+        return { itemId: it ? it.id : "", name: it ? it.name : rl.itemName, qty: rl.qty, rate: rl.rate, discPct: rl.discPct, gstRate: g.taxMode === "none" ? 0 : rl.gstRate, taxable, gstAmt, taxAmt: gstAmt, lineTotal };
+      });
+      const roundedTotal = Math.round(rawTotal);
+      const roundOff = Number((roundedTotal - rawTotal).toFixed(2));
+      const first = lines[0];
+      const rec = {
+        id: poId,
+        sourceSaleOrderId: g.sourceSaleOrderId,
+        date: g.date,
+        paymentTermsDays: g.termsDays,
+        dueDate: getEffectiveDueDate(g.date, g.termsDays),
+        supplier: g.supplier,
+        supplierRefNo: g.supplierRefNo,
+        supplierRefDate: g.supplierRefDate,
+        taxMode: g.taxMode,
+        lines,
+        itemId: first.itemId,
+        itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name,
+        qty: lines.reduce((a, b) => a + b.qty, 0),
+        buyPrice: first.rate,
+        discTotal: Number(discTotal.toFixed(2)),
+        taxableTotal: Number(taxableTotal.toFixed(2)),
+        gstTotal: Number(gstTotal.toFixed(2)),
+        roundOff,
+        autoRoundOff: true,
+        total: roundedTotal,
+        status: g.status,
+        ...defShip,
+        notes: g.notes,
+        terms: STANDARD_TERMS.poTerms,
+        stdTerms: BILLING_STANDARD_TERMS
+      };
+      state.purchaseOrders.push(rec);
+      syncPoSaleOrderLinks(rec, "", "");
+      count++;
+    });
+    logActivity("CSV Import Purchase Orders", `Imported ${count} PO(s), skipped ${skipped} row(s)`);
+    saveState(); renderAll();
+    showToast(`Imported ${count} Purchase Order(s)` + (skipped ? ` (${skipped} skipped)` : ""));
+    e.target.value = "";
+  };
+  reader.readAsText(file);
+});
+
 function downloadBankAccountsCsvTemplate() {
   downloadRowsAsCsv([
     ["Bank Name", "Account Holder", "Account No.", "IFSC", "Branch", "UPI ID", "Opening Balance", "Show On Bill"],
@@ -10909,22 +11039,30 @@ function findPurchaseBillForPayOut(billId, supplierName, amount, dateStr) {
   return null;
 }
 
+function normPayOutSupplierKey(name) {
+  return String(name || "").replace(/\s+/g, " ").trim().toLowerCase();
+}
 function renderPayOutSupplierSelect() {
-  const set = new Set();
-  (state.purchases || []).forEach(p => { const s = (p.supplier || "").trim(); if (s) set.add(s); });
-  (state.purchaseOrders || []).forEach(po => { const s = (po.supplier || "").trim(); if (s) set.add(s); });
-  (state.paymentOuts || []).forEach(po => { const s = (po.supplier || "").trim(); if (s) set.add(s); });
+  const map = new Map();
+  const addSup = raw => {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    const key = clean.toLowerCase();
+    if (clean && !map.has(key)) map.set(key, clean);
+  };
   (state.partiesMaster || []).forEach(pm => {
-    const s = (pm.name || "").trim();
-    if (s && (!pm.type || /supplier|vendor|both/i.test(pm.type))) set.add(s);
+    if (pm.name && (!pm.type || /supplier|vendor|both/i.test(pm.type))) addSup(pm.name);
   });
-  const supps = [...set].sort((a, b) => a.localeCompare(b));
+  (state.purchases || []).forEach(p => addSup(p.supplier));
+  (state.purchaseOrders || []).forEach(po => addSup(po.supplier));
+  (state.paymentOuts || []).forEach(po => addSup(po.supplier));
+  const supps = [...map.values()].sort((a, b) => a.localeCompare(b));
   const sel = document.getElementById("payOutSupplier");
   const prev = sel.value;
+  const prevMatch = prev ? supps.find(s => normPayOutSupplierKey(s) === normPayOutSupplierKey(prev)) : "";
   sel.innerHTML = supps.length
     ? [`<option value="">-- Select Supplier --</option>`].concat(supps.map(s => `<option value="${escapeAttr(s)}">${escapeHtml(s)}</option>`)).join("")
     : `<option value="">No suppliers yet</option>`;
-  if (prev && supps.includes(prev)) sel.value = prev;
+  if (prevMatch) sel.value = prevMatch;
   onPayOutSupplierChange();
 }
 
@@ -10949,7 +11087,7 @@ function onPayOutSupplierChange() {
   }
 
   const billItems = state.purchases.filter(p => {
-    if ((p.supplier || "Supplier").trim() !== supplier) return false;
+    if (normPayOutSupplierKey(p.supplier || "Supplier") !== normPayOutSupplierKey(supplier)) return false;
     const rawBal = p.due !== undefined ? Number(p.due) : Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
     const availDue = rawBal + (editAllocMap[p.id] || 0);
     return availDue > 0.005 || Boolean(editAllocMap[p.id]);
@@ -10959,7 +11097,7 @@ function onPayOutSupplierChange() {
     return { bill: b, availDue, dueDt: resolveDueDateForRecord(b, supplier), isPo: false };
   });
 
-  const poItems = (state.purchaseOrders || []).filter(po => (po.supplier || "").trim() === supplier).map(po => {
+  const poItems = (state.purchaseOrders || []).filter(po => normPayOutSupplierKey(po.supplier) === normPayOutSupplierKey(supplier)).map(po => {
     const paidAgainstPo = (state.paymentOuts || []).reduce((sum, pOut) => {
       if (editId && pOut.id === editId) return sum;
       const alloc = getPayOutAllocations(pOut).find(a => a.billId === po.id);
