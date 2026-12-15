@@ -5514,9 +5514,16 @@ function getDirectSalePaid(s) {
 }
 function getDirectPurchasePaid(p) {
   const totalPaid = Number(p.paid || 0);
+  const pIdLow = String(p.id || "").trim().toLowerCase();
+  const pSupInvLow = String(p.supplierInvoiceNo || "").trim().toLowerCase();
+  const pSupLow = String(p.supplier || "").trim().toLowerCase();
   const linkedOut = (state.paymentOuts || []).reduce((sum, po) => {
     const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : (po.billId ? [{ billId: po.billId, amount: po.amount }] : []);
-    return sum + allocs.filter(a => a.billId === p.id).reduce((aSum, a) => aSum + Number(a.amount || 0), 0);
+    const sameSup = !pSupLow || String(po.supplier || "").trim().toLowerCase() === pSupLow;
+    return sum + allocs.filter(a => {
+      const bidLow = String(a.billId || "").trim().toLowerCase();
+      return a.billId === p.id || (bidLow && bidLow === pIdLow) || (sameSup && pSupInvLow && bidLow === pSupInvLow);
+    }).reduce((aSum, a) => aSum + Number(a.amount || 0), 0);
   }, 0);
   return Math.max(0, Number((totalPaid - linkedOut).toFixed(2)));
 }
@@ -5945,10 +5952,21 @@ function collectEntryErrorIssues() {
   if (cashBal < -0.01) {
     issues.push({ cat: "Cash / Bank", title: `Negative Cash in Hand (${fmtINR(cashBal)})`, detail: `Check Cash Passbook for Purchase Bills or Payment Outs recorded as Cash instead of Bank`, action: `modalBackdrop.classList.remove('open');switchView('cashbank');if(typeof toggleCashPassbook==='function')toggleCashPassbook()` });
   }
+  const poSigMap = {};
+  (state.paymentOuts || []).forEach(po => {
+    const sig = `${String(po.supplier || "").trim().toLowerCase()}|${String(po.date || "").trim()}|${Math.round(Number(po.amount || 0) * 100)}`;
+    if (!poSigMap[sig]) poSigMap[sig] = [];
+    poSigMap[sig].push(po);
+  });
+  Object.values(poSigMap).forEach(arr => {
+    if (arr.length > 1) {
+      issues.push({ cat: "Duplicates", title: `Possible Duplicate Payment Out (${arr[0].supplier || "-"})`, detail: `${arr.length} entries of ${fmtINR(arr[0].amount)} on ${formatSlashDate(arr[0].date)}: ${arr.map(x => x.id).join(", ")}`, action: `modalBackdrop.classList.remove('open');switchView('purchase');switchPurchaseSubtab('paymentout')` });
+    }
+  });
   (state.bankAccounts || []).forEach(b => {
     const bBal = getBankBalance(b.id);
     if (bBal < -0.01) {
-      issues.push({ cat: "Cash / Bank", title: `Negative Bank: ${b.name} (${fmtINR(bBal)})`, detail: `Check Opening Balance or Payment Out entries for ${b.name}`, action: `modalBackdrop.classList.remove('open');switchView('cashbank')` });
+      issues.push({ cat: "Cash / Bank", title: `Negative Bank: ${b.name} (${fmtINR(bBal)})`, detail: `Check Opening Balance, duplicate Payment Outs, or Cash/Bank mode for ${b.name}`, action: `modalBackdrop.classList.remove('open');expandedDocRows.add('bank:${escapeAttr(b.id)}');switchView('cashbank')` });
     }
   });
   return issues;
