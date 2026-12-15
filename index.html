@@ -2208,6 +2208,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <input type="file" id="importPoCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPoCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPoCsvInput').click()">Import CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoLinkPoBillsModal()">Auto-Link Bills</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_purchaseOrders" onclick="toggleDuplicateListFilter('purchaseOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','csv','purchase_orders_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','pdf','Purchase Orders List')">All PDF</button>
@@ -12373,6 +12374,174 @@ function invoicePendingFromPo(poId) {
   showToast(`Loaded ${pendingLines.length} pending item(s) from ${po.id}`);
 }
 
+function formatPurchaseBillBadgesHtml(purIds) {
+  if (!purIds || !purIds.length) return "-";
+  return purIds.map(pId => {
+    const pObj = (state.purchases || []).find(x => x.id === pId);
+    const supInv = pObj && String(pObj.supplierInvoiceNo || "").trim();
+    if (supInv) {
+      return `<span class="badge badge-ok" title="Entry: ${escapeAttr(pId)}">${escapeHtml(supInv)}</span><div style="font-size:10px;color:var(--muted);margin-top:2px;">Entry: ${escapeHtml(pId)}</div>`;
+    }
+    return `<span class="badge badge-ok">${escapeHtml(pId)}</span>`;
+  }).join(" ");
+}
+
+let pendingAutoLinkPoBills = [];
+
+function openAutoLinkPoBillsModal() {
+  const alreadyLinkedBillIds = new Set();
+  (state.purchaseOrders || []).forEach(po => {
+    if (po.linkedPurchaseId) alreadyLinkedBillIds.add(po.linkedPurchaseId);
+    if (Array.isArray(po.linkedPurchaseIds)) po.linkedPurchaseIds.forEach(id => alreadyLinkedBillIds.add(id));
+  });
+  (state.purchases || []).forEach(p => {
+    if (p.sourcePoId) alreadyLinkedBillIds.add(p.id);
+  });
+
+  const availBills = (state.purchases || [])
+    .filter(p => !alreadyLinkedBillIds.has(p.id))
+    .slice()
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+  if (!availBills.length) {
+    showToast("No unlinked Purchase Bills found.");
+    return;
+  }
+
+  const usedBills = new Set();
+  const balancePos = (state.purchaseOrders || [])
+    .filter(po => getPoFulfillmentSummary(po).totalPend > 0)
+    .slice()
+    .sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+
+  if (!balancePos.length) {
+    showToast("No Balance POs found to link.");
+    return;
+  }
+
+  const normStr = s => String(s || "").replace(/\s+/g, " ").trim().toLowerCase();
+  const matches = [];
+
+  balancePos.forEach(po => {
+    const f = getPoFulfillmentSummary(po);
+    const poSup = normStr(po.supplier);
+    const poIdLow = normStr(po.id);
+    const pendKeys = new Set((f.itemDetails || []).filter(it => it.pend > 0).map(it => (it.itemId || it.name || "").toLowerCase()).filter(Boolean));
+    const pendNames = new Set((f.itemDetails || []).filter(it => it.pend > 0).map(it => normStr(it.name)).filter(Boolean));
+
+    // 1. Direct PO Ref # match
+    let hit = availBills.find(p => !usedBills.has(p.id) && normStr(p.poRefNo) === poIdLow);
+    let reason = hit ? "PO Ref #" : "";
+
+    // 2. Same supplier + matching item(s) + exact qty/total (prefer date >= po.date)
+    if (!hit) {
+      const supBills = availBills.filter(p => !usedBills.has(p.id) && normStr(p.supplier) === poSup);
+      const itemOverlap = p => getDocLinesNormalized(p, "buyPrice").some(pl => {
+        const k = (pl.itemId || pl.name || "").toLowerCase();
+        const nm = normStr(pl.name);
+        return (k && pendKeys.has(k)) || (nm && pendNames.has(nm));
+      });
+      const itemCands = supBills.filter(itemOverlap);
+      hit = itemCands.find(p => (!po.date || !p.date || p.date >= po.date) && Number(p.qty || 0) === f.totalPend)
+        || itemCands.find(p => Number(p.qty || 0) === f.totalPend)
+        || itemCands.find(p => !po.date || !p.date || p.date >= po.date)
+        || itemCands[0]
+        || null;
+      if (hit) {
+        reason = Number(hit.qty || 0) === f.totalPend ? "Supplier + Item & Qty" : "Supplier + Item";
+      }
+    }
+
+    if (hit) {
+      usedBills.add(hit.id);
+      matches.push({ po, bill: hit, pendQty: f.totalPend, reason, linked: false });
+    }
+  });
+
+  if (!matches.length) {
+    showToast("No matching unlinked Purchase Bills found for Balance POs.");
+    return;
+  }
+
+  pendingAutoLinkPoBills = matches;
+  document.getElementById("modalTitle").textContent = `Auto-Link Purchase Bills to Balance POs (${matches.length} Match${matches.length === 1 ? "" : "es"})`;
+  modalBody.innerHTML = `
+    <div style="margin-top:8px;">
+      <div style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">
+        Matched <strong>${matches.length}</strong> unlinked Purchase Bill(s) to Balance POs. Review and click <strong>Confirm &amp; Link</strong> individually or all at once.
+      </div>
+      <div class="table-wrap" style="max-height:360px;overflow:auto;">
+        <table>
+          <thead><tr><th>PO #</th><th>Date</th><th>Supplier</th><th>Pending Qty</th><th>Matched Purchase Bill</th><th>Basis</th><th>Action</th></tr></thead>
+          <tbody>
+            ${matches.map((m, idx) => {
+              const supInv = String(m.bill.supplierInvoiceNo || "").trim();
+              const billDisp = supInv ? `<strong>${escapeHtml(supInv)}</strong> <span style="color:var(--muted);font-size:11px;">(Entry: ${escapeHtml(m.bill.id)})</span>` : `<strong>${escapeHtml(m.bill.id)}</strong>`;
+              return `<tr>
+                <td><strong>${escapeHtml(m.po.id)}</strong></td>
+                <td>${escapeHtml(formatSlashDate(m.po.date))}</td>
+                <td>${escapeHtml(m.po.supplier)}</td>
+                <td>${m.pendQty}</td>
+                <td>${billDisp}<div style="font-size:11px;color:var(--muted);">${escapeHtml(formatSlashDate(m.bill.date))} &bull; ${fmtINR(m.bill.total)}</div></td>
+                <td><span class="badge badge-ok">${escapeHtml(m.reason)}</span></td>
+                <td id="autoLinkPoActionCell_${idx}"><button type="button" class="btn btn-primary btn-sm" onclick="applySingleAutoLinkPoBill(${idx})">Confirm &amp; Link</button></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Cancel</button>
+        <button type="button" class="btn btn-primary" id="autoLinkPoAllBtn" onclick="applyAutoLinkPoBills()">Confirm &amp; Link ${matches.length} PO(s)</button>
+      </div>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+
+function linkSingleAutoPoBillItem(m) {
+  if (!m || m.linked) return false;
+  const po = (state.purchaseOrders || []).find(x => x.id === m.po.id);
+  const bill = (state.purchases || []).find(x => x.id === m.bill.id);
+  if (!po || !bill) return false;
+  bill.sourcePoId = po.id;
+  if (!Array.isArray(po.linkedPurchaseIds)) po.linkedPurchaseIds = po.linkedPurchaseId ? [po.linkedPurchaseId] : [];
+  if (!po.linkedPurchaseIds.includes(bill.id)) po.linkedPurchaseIds.push(bill.id);
+  po.linkedPurchaseId = bill.id;
+  po.status = getPoFulfillmentSummary(po).computedStatus;
+  m.linked = true;
+  return true;
+}
+
+function applySingleAutoLinkPoBill(idx) {
+  const m = pendingAutoLinkPoBills[idx];
+  if (!m || m.linked) return;
+  if (!linkSingleAutoPoBillItem(m)) {
+    showToast("PO or Purchase Bill not found.");
+    return;
+  }
+  const cell = document.getElementById(`autoLinkPoActionCell_${idx}`);
+  if (cell) cell.innerHTML = `<span class="badge badge-ok">Linked &#10003;</span>`;
+  const rem = pendingAutoLinkPoBills.filter(x => !x.linked).length;
+  const allBtn = document.getElementById("autoLinkPoAllBtn");
+  if (allBtn) {
+    if (rem > 0) allBtn.textContent = `Confirm & Link ${rem} PO(s)`;
+    else { allBtn.disabled = true; allBtn.textContent = "All POs Linked"; }
+  }
+  saveState(); renderAll();
+  showToast(`Linked ${m.bill.supplierInvoiceNo || m.bill.id} to ${m.po.id}`);
+}
+
+function applyAutoLinkPoBills() {
+  if (!pendingAutoLinkPoBills.length) return;
+  let count = 0;
+  pendingAutoLinkPoBills.forEach(m => { if (linkSingleAutoPoBillItem(m)) count++; });
+  pendingAutoLinkPoBills = [];
+  modalBackdrop.classList.remove("open");
+  saveState(); renderAll();
+  showToast(`Linked ${count} Purchase Bill(s) to Balance POs`);
+}
+
 function renderPoTable() {
   const tbody = document.getElementById("poTableBody");
   const q = (document.getElementById("poListSearch") && document.getElementById("poListSearch").value || "").trim();
@@ -12387,7 +12556,8 @@ function renderPoTable() {
     else if (activePoStatusFilter === "Balance") { if (totalPend <= 0) return false; }
     else if (activePoStatusFilter !== "all" && computedStatus !== activePoStatusFilter) return false;
     if (q) {
-      const hay = `${po.id} ${formatSlashDate(po.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${po.supplier} ${po.supplierRefNo || ""} ${po.supplierRefDate ? formatSlashDate(po.supplierRefDate) : ""} ${po.sourceSaleOrderId || ""} ${linkedPurs.join(" ")} ${itemDetails.map(i => i.name).join(" ")} ${computedStatus} ${Number(po.total || 0).toFixed(2)}`;
+      const linkedPurSupInvs = linkedPurs.map(pId => { const pObj = (state.purchases || []).find(x => x.id === pId); return pObj && pObj.supplierInvoiceNo ? pObj.supplierInvoiceNo : ""; }).filter(Boolean).join(" ");
+      const hay = `${po.id} ${formatSlashDate(po.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${po.supplier} ${po.supplierRefNo || ""} ${po.supplierRefDate ? formatSlashDate(po.supplierRefDate) : ""} ${po.sourceSaleOrderId || ""} ${linkedPurs.join(" ")} ${linkedPurSupInvs} ${itemDetails.map(i => i.name).join(" ")} ${computedStatus} ${Number(po.total || 0).toFixed(2)}`;
       if (!matchesCaseInsensitiveTokens(hay, q)) return false;
     }
     return true;
@@ -12443,7 +12613,7 @@ function renderPoTable() {
       <td>${totalOrd}</td>
       <td>${isMulti ? (isExpanded ? "-" : fmtINR(first.rate) + "+") : fmtINR(first.rate)}</td>
       <td><strong>${fmtINR(po.total)}</strong></td>
-      <td>${linkedPurs.length ? linkedPurs.map(pId => `<span class="badge badge-ok">${escapeHtml(pId)}</span>`).join(" ") : "-"}</td>
+      <td>${formatPurchaseBillBadgesHtml(linkedPurs)}</td>
       <td style="color:var(--success);font-weight:600;">${totalRec}</td>
       <td style="color:${totalPend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${totalPend}</td>
       <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && computedStatus !== "Received" ? computedStatus + " (Overdue)" : computedStatus)}</span>${(() => {
@@ -12475,7 +12645,7 @@ function renderPoTable() {
         <td>${it.ord}</td>
         <td>${fmtINR(it.rate)}</td>
         <td>${fmtINR(it.total)}</td>
-        <td>${it.purIds.length ? it.purIds.map(pid => `<span class="badge badge-ok">${escapeHtml(pid)}</span>`).join(" ") : "-"}</td>
+        <td>${formatPurchaseBillBadgesHtml(it.purIds)}</td>
         <td style="color:var(--success);font-weight:600;">${it.rec}</td>
         <td style="color:${it.pend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${it.pend}</td>
         <td><span class="badge ${itBadge}">${escapeHtml(it.itemStatus)}</span></td>
