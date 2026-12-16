@@ -10206,16 +10206,16 @@ function renderSaleInvoicesTable() {
 function getPayInAllocations(pi) {
   if (!pi) return [];
   if (Array.isArray(pi.allocations) && pi.allocations.length) {
-    return pi.allocations.map(a => ({ invoiceId: a.invoiceId, amount: Number(a.amount || 0) })).filter(a => a.invoiceId && a.amount > 0);
+    return pi.allocations.map(a => ({ invoiceId: a.invoiceId, amount: Number(a.amount || 0) })).filter(a => a.invoiceId && a.invoiceId !== "Advance / On-Account" && a.amount > 0);
   }
-  return pi.invoiceId ? [{ invoiceId: pi.invoiceId, amount: Number(pi.amount || 0) }] : [];
+  return (pi.invoiceId && pi.invoiceId !== "Advance / On-Account") ? [{ invoiceId: pi.invoiceId, amount: Number(pi.amount || 0) }] : [];
 }
 function getPayInInvoiceIds(pi) {
   return getPayInAllocations(pi).map(a => a.invoiceId);
 }
 function getPayInInvoiceLabel(pi) {
   const allocs = getPayInAllocations(pi);
-  if (!allocs.length) return pi?.invoiceId || "-";
+  if (!allocs.length) return pi?.invoiceId || "Advance / On-Account";
   if (allocs.length === 1) return allocs[0].invoiceId;
   return allocs.map(a => `${a.invoiceId} (${formatPlainINR(a.amount)})`).join(", ");
 }
@@ -10254,7 +10254,7 @@ function onPayInPartyChange() {
 
   if (!party) {
     tbody.innerHTML = `<tr><td colspan="6" class="empty-state">Select a Party / Customer to view pending invoices.</td></tr>`;
-    recalcPayInTotalFromInvoices();
+    recalcPayInTotalFromInvoices(true);
     return;
   }
 
@@ -10273,8 +10273,8 @@ function onPayInPartyChange() {
   });
 
   if (!partyBills.length) {
-    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending invoices for this party.</td></tr>`;
-    recalcPayInTotalFromInvoices();
+    tbody.innerHTML = `<tr><td colspan="6" class="empty-state">No pending invoices for this party (you can still save an Advance / On-Account receipt).</td></tr>`;
+    recalcPayInTotalFromInvoices(true);
     return;
   }
 
@@ -10299,7 +10299,7 @@ function onPayInPartyChange() {
   if (!editId && typedAmt > 0) {
     onPayInManualAmountInput();
   } else {
-    recalcPayInTotalFromInvoices();
+    recalcPayInTotalFromInvoices(true);
   }
 }
 function onPayInManualAmountInput() {
@@ -10370,7 +10370,7 @@ function clearPayInInvoiceSelections() {
   document.querySelectorAll("#payInInvoiceListBody .payin-inv-amt").forEach(inp => { inp.value = ""; });
   recalcPayInTotalFromInvoices();
 }
-function recalcPayInTotalFromInvoices() {
+function recalcPayInTotalFromInvoices(preserveAmtIfEmpty = false) {
   let count = 0;
   let total = 0;
   document.querySelectorAll("#payInInvoiceListBody tr[data-inv-id]").forEach(tr => {
@@ -10382,7 +10382,7 @@ function recalcPayInTotalFromInvoices() {
     }
   });
   const amtEl = document.getElementById("payInAmount");
-  if (amtEl) amtEl.value = total > 0 ? total.toFixed(2) : "";
+  if (amtEl && !(preserveAmtIfEmpty && !count)) amtEl.value = total > 0 ? total.toFixed(2) : "";
   const sumEl = document.getElementById("payInInvSummary");
   if (sumEl) sumEl.textContent = count ? `${count} selected • ${formatPlainINR(total)}` : "0 selected";
 }
@@ -10406,9 +10406,11 @@ document.getElementById("paymentInForm").addEventListener("submit", e => {
     }
   });
 
-  const totalAmount = allocations.reduce((s, a) => s + a.amount, 0);
-  if (!party || !allocations.length || totalAmount <= 0) {
-    showToast("Select party, at least one invoice, and a valid received amount");
+  const enteredAmt = Math.round((parseFloat(document.getElementById("payInAmount")?.value || "0") || 0) * 100) / 100;
+  const allocTotal = Math.round(allocations.reduce((s, a) => s + a.amount, 0) * 100) / 100;
+  const totalAmount = enteredAmt > 0 ? enteredAmt : allocTotal;
+  if (!party || totalAmount <= 0) {
+    showToast("Select party and enter a valid received amount");
     return;
   }
 
@@ -10450,7 +10452,7 @@ document.getElementById("paymentInForm").addEventListener("submit", e => {
     id: docNo,
     date,
     party,
-    invoiceId: allocations.map(a => a.invoiceId).join(", "),
+    invoiceId: allocations.length ? allocations.map(a => a.invoiceId).join(", ") : "Advance / On-Account",
     allocations,
     amount: totalAmount,
     mode,
@@ -10464,7 +10466,7 @@ document.getElementById("paymentInForm").addEventListener("submit", e => {
   } else {
     state.paymentIns.push(rec);
     logActivity("Payment In", `${rec.id} ${formatPlainINR(totalAmount)} (${party})`);
-    showToast(`Received ${formatPlainINR(totalAmount)} against ${allocations.length} invoice(s)`);
+    showToast(`Received ${formatPlainINR(totalAmount)} against ${allocations.length ? allocations.length + " invoice(s)" : "Advance / On-Account"}`);
   }
   saveState(); resetPayInForm(); renderAll();
 });
@@ -10498,6 +10500,9 @@ function startEditPayIn(id) {
     partySel.value = "";
   }
   onPayInPartyChange();
+  if (Number(pi.amount || 0) > 0) {
+    document.getElementById("payInAmount").value = Number(pi.amount).toFixed(2);
+  }
   document.getElementById("payInMode").value = pi.mode || "Cash";
   document.getElementById("payInDate").value = pi.date;
   document.getElementById("payInNote").value = pi.note || "";
