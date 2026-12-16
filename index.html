@@ -2432,7 +2432,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Type</th><th>Bank</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankTransfersTableBody"></tbody></table>
+            <table><thead><tr><th>Date</th><th>Type</th><th>Received From / Bank</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="bankTransfersTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -2462,7 +2462,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group"><label for="cashAdjType">Entry Type</label><select id="cashAdjType" onchange="onCashAdjTypeChange()"><option value="deposit_bank">Deposit Cash to Bank</option><option value="withdraw_bank">Withdraw Cash from Bank</option><option value="cash_in">Add Cash to Drawer</option><option value="cash_out">Remove Cash from Drawer</option></select></div>
             <div class="form-group" id="cashAdjSourceTypeWrap" style="display:none;"><label for="cashAdjSourceType">Cash Received From</label><select id="cashAdjSourceType" onchange="onCashAdjSourceTypeChange()"><option value="supplier">Supplier / Party Name</option><option value="bank">Bank Account</option><option value="other">Other / Direct Cash</option></select></div>
             <div class="form-group" id="cashAdjBankWrap"><label for="cashAdjBank">Bank Account</label><select id="cashAdjBank"></select></div>
-            <div class="form-group" id="cashAdjPartyWrap" style="display:none;"><label for="cashAdjParty">Supplier / Party Name</label><input type="text" id="cashAdjParty" class="party-autocomplete" data-party-kind="all" placeholder="Search or type supplier/party..." autocomplete="off" /></div>
+            <div class="form-group" id="cashAdjPartyWrap" style="display:none;"><label for="cashAdjParty">Supplier / Party Name</label><select id="cashAdjParty"></select></div>
             <div class="form-group"><label for="cashAdjAmount">Amount (&#8377;) *</label><input type="number" id="cashAdjAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="cashAdjDate">Date</label><input type="date" id="cashAdjDate" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="cashAdjNote">Note</label><textarea rows="1" class="auto-grow" id="cashAdjNote"></textarea></div>
@@ -2484,7 +2484,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             </div>
           </div>
           <div class="table-wrap">
-            <table><thead><tr><th>Date</th><th>Type</th><th>Bank</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="cashTransfersTableBody"></tbody></table>
+            <table><thead><tr><th>Date</th><th>Type</th><th>Received From / Bank</th><th>Note</th><th>Amount</th><th>Actions &amp; Export</th></tr></thead><tbody id="cashTransfersTableBody"></tbody></table>
           </div>
         </div>
       </div>
@@ -13164,6 +13164,47 @@ function startEditBank(id) {
 }
 function deleteBankAccount(id) { const b = state.bankAccounts.find(x => x.id === id); openWarningModal("Warning: Delete Bank Account", `Delete bank account "${b ? b.name : id}"?`, () => { state.bankAccounts = state.bankAccounts.filter(x => x.id !== id); saveState(); renderAll(); }); }
 
+function renderCashAdjPartySelect(selectedVal) {
+  const sel = document.getElementById("cashAdjParty");
+  if (!sel) return;
+  const map = new Map();
+  const addP = raw => {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    const key = clean.toLowerCase();
+    if (clean && !map.has(key)) map.set(key, clean);
+  };
+  (state.partiesMaster || []).forEach(pm => addP(pm.name));
+  (state.purchases || []).forEach(p => addP(p.supplier));
+  (state.purchaseOrders || []).forEach(po => addP(po.supplier));
+  (state.paymentOuts || []).forEach(po => addP(po.supplier));
+  (state.sales || []).forEach(s => addP(s.customer));
+  (state.cashTransfers || []).forEach(ct => addP(ct.partyName));
+  if (selectedVal) addP(selectedVal);
+  const prev = selectedVal !== undefined ? selectedVal : sel.value;
+  const list = [...map.values()].sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = [`<option value="">-- Select Supplier / Party --</option>`]
+    .concat(list.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+  if (prev) {
+    const hit = list.find(n => n.toLowerCase() === String(prev).replace(/\s+/g, " ").trim().toLowerCase());
+    if (hit) sel.value = hit;
+  }
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect(sel);
+}
+function exportSingleCashTransferPdf(id) {
+  const ct = (state.cashTransfers || []).find(x => x.id === id);
+  if (!ct) return;
+  const labels = { deposit_bank: "Cash -> Bank", withdraw_bank: "Bank -> Cash", cash_in: "Cash In", cash_out: "Cash Out" };
+  const b = ct.bankId ? state.bankAccounts.find(x => x.id === ct.bankId) : null;
+  const srcLabel = ct.partyName ? ct.partyName : (b ? b.name : "-");
+  const fieldLabel = ct.type === "cash_in" ? "Received From" : "Bank";
+  exportSingleRecordPdf(`Cash Transfer ${ct.date}`, "Individual Record Export", [
+    ["Date", formatSlashDate(ct.date)],
+    ["Type", labels[ct.type] || ct.type],
+    [fieldLabel, srcLabel],
+    ["Note", ct.note || "-"],
+    ["Amount", formatPlainINR(ct.amount)]
+  ]);
+}
 function onCashAdjSourceTypeChange() {
   const type = document.getElementById("cashAdjType")?.value || "deposit_bank";
   const srcType = document.getElementById("cashAdjSourceType")?.value || "supplier";
@@ -13218,7 +13259,7 @@ function startEditCashTransfer(id) {
   const inferredSrc = ct.sourceType || (ct.partyName ? "supplier" : (ct.bankId ? "bank" : "other"));
   if (document.getElementById("cashAdjSourceType")) document.getElementById("cashAdjSourceType").value = inferredSrc;
   document.getElementById("cashAdjBank").value = ct.bankId || "";
-  if (document.getElementById("cashAdjParty")) document.getElementById("cashAdjParty").value = ct.partyName || "";
+  renderCashAdjPartySelect(ct.partyName || "");
   onCashAdjTypeChange();
   document.getElementById("cashAdjAmount").value = ct.amount;
   document.getElementById("cashAdjDate").value = ct.date;
@@ -13312,6 +13353,7 @@ function toggleCashPassbook() {
 }
 
 function renderCashBank() {
+  renderCashAdjPartySelect();
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance(), loanTotal = state.loans.reduce((s, l) => s + Number(l.balance || 0), 0);
   document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => {
     const bk = getBankLedgerBreakdown(b.id);
@@ -13334,7 +13376,7 @@ function renderCashBank() {
   const cashBody = document.getElementById("cashPassbookBody");
   if (cashBody) cashBody.innerHTML = cashBk.entries.length ? cashBk.entries.map(en => `<tr><td>${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td>${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td></tr>`).join("") : `<tr><td colspan="6" class="empty-state">No cash transactions yet.</td></tr>`;
   const labels = { deposit_bank: "Cash &rarr; Bank", withdraw_bank: "Bank &rarr; Cash", cash_in: "Cash In", cash_out: "Cash Out" };
-  document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? sortDocsSequentialDesc(state.cashTransfers).map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); const srcLabel = ct.partyName ? ct.partyName : (b ? b.name : "-"); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(srcLabel)}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cash Transfer ${escapeAttr(ct.date)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
+  document.getElementById("cashTransfersTableBody").innerHTML = state.cashTransfers.length ? sortDocsSequentialDesc(state.cashTransfers).map(ct => { const b = state.bankAccounts.find(x => x.id === ct.bankId); const srcLabel = ct.partyName ? ct.partyName : (b ? b.name : "-"); return `<tr><td>${escapeHtml(ct.date)}</td><td>${labels[ct.type] || ct.type}</td><td>${escapeHtml(srcLabel)}</td><td>${escapeHtml(ct.note || "-")}</td><td><strong>${fmtINR(ct.amount)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleCashTransferPdf('${escapeAttr(ct.id)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCashTransfer('${ct.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCashTransfer('${ct.id}')">Delete</button></td></tr>`; }).join("") : `<tr><td colspan="6" class="empty-state">No cash transfers recorded.</td></tr>`;
   if (document.getElementById("bankTransfersTableBody")) document.getElementById("bankTransfersTableBody").innerHTML = document.getElementById("cashTransfersTableBody").innerHTML;
   document.getElementById("chequesTableBody").innerHTML = state.cheques.length ? sortDocsSequentialDesc(state.cheques).map(ch => `<tr><td><strong>${escapeHtml(ch.no)}</strong></td><td>${escapeHtml(ch.date)}</td><td>${escapeHtml(ch.party)}</td><td>${escapeHtml(ch.direction)}</td><td><strong>${fmtINR(ch.amount)}</strong></td><td><span class="badge ${ch.status === "Cleared" ? "badge-ok" : "badge-low"}">${escapeHtml(ch.status)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Cheque #${escapeAttr(ch.no)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCheque('${ch.id}')">Edit</button><button class="btn btn-secondary btn-sm" onclick="toggleChequeStatus('${ch.id}')">${ch.status === "Cleared" ? "Mark Pending" : "Clear Cheque"}</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCheque('${ch.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="7" class="empty-state">No cheques recorded.</td></tr>`;
   document.getElementById("loansTableBody").innerHTML = state.loans.length ? state.loans.map(l => `<tr><td><strong>${escapeHtml(l.name)}</strong></td><td>${Number(l.rate || 0)}%</td><td><strong>${fmtINR(l.balance)}</strong></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Loan: ${escapeAttr(l.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditLoan('${l.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteLoan('${l.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="4" class="empty-state">No loan accounts added.</td></tr>`;
