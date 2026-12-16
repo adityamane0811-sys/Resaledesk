@@ -6361,10 +6361,10 @@ function transposeRowsForVerticalCsv(rows) {
 }
 
 function downloadRowsAsCsv(rows, prefix) {
-  const finalRows = exportFormatMode === "vertical" ? transposeRowsForVerticalCsv(rows) : rows;
+  const finalRows = rows;
   const csv = finalRows.map(r => r.map(csvCell).join(",")).join("\n");
   const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${prefix}_${exportFormatMode}_${TODAY}.csv`; a.click(); URL.revokeObjectURL(url); showToast(`CSV (${exportFormatMode}) downloaded`);
+  const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${prefix}_${TODAY}.csv`; a.click(); URL.revokeObjectURL(url); showToast("CSV downloaded");
 }
 
 const selectedTableRowIds = { sales: new Set(), purchases: new Set(), po: new Set(), quotations: new Set(), saleOrders: new Set(), challans: new Set(), expenses: new Set() };
@@ -6472,7 +6472,14 @@ function extractCleanTableData(cardEl, onlySelected = false) {
     if (onlySelected && !tr.querySelector(".row-select-cb:checked")) return;
     const allTds = [...tr.querySelectorAll("td")];
     const tds = keepIndices.map(i => allTds[i]).filter(Boolean);
-    if (tds.length) rows.push(tds.map(td => td.innerText.replace(/\s+/g, " ").trim()));
+    if (tds.length) rows.push(tds.map(td => {
+      if (td.querySelector("button")) {
+        const clone = td.cloneNode(true);
+        clone.querySelectorAll("button").forEach(b => b.remove());
+        return (clone.textContent || "").replace(/\s+/g, " ").trim();
+      }
+      return td.innerText.replace(/\s+/g, " ").trim();
+    }));
   });
   return { headers, rows };
 }
@@ -10213,13 +10220,26 @@ function getPayInInvoiceLabel(pi) {
   return allocs.map(a => `${a.invoiceId} (${formatPlainINR(a.amount)})`).join(", ");
 }
 function renderPayInPartySelect() {
-  const parties = [...new Set(state.sales.map(s => (s.customer || "Walk-in Customer").trim()).filter(Boolean))];
+  const map = new Map();
+  const addParty = raw => {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    const key = clean.toLowerCase();
+    if (clean && !map.has(key)) map.set(key, clean);
+  };
+  (state.partiesMaster || []).forEach(pm => { if (pm && pm.name) addParty(pm.name); });
+  (state.sales || []).forEach(s => addParty(s.customer || "Walk-in Customer"));
+  (state.saleOrders || []).forEach(so => addParty(so.customer));
+  (state.quotations || []).forEach(q => addParty(q.customer));
+  (state.paymentIns || []).forEach(pi => addParty(pi.party));
+  const parties = [...map.values()].sort((a, b) => a.localeCompare(b));
   const sel = document.getElementById("payInParty");
   const prev = sel.value;
+  const prevMatch = prev ? parties.find(p => normPayOutSupplierKey(p) === normPayOutSupplierKey(prev)) : "";
   sel.innerHTML = parties.length
     ? [`<option value="">-- Select Party --</option>`].concat(parties.map(p => `<option value="${escapeAttr(p)}">${escapeHtml(p)}</option>`)).join("")
     : `<option value="">No party invoices yet</option>`;
-  if (prev && parties.includes(prev)) sel.value = prev;
+  if (prevMatch) sel.value = prevMatch;
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect(sel);
   onPayInPartyChange();
 }
 function onPayInPartyChange() {
@@ -10238,8 +10258,9 @@ function onPayInPartyChange() {
     return;
   }
 
+  const partyKey = normPayOutSupplierKey(party);
   const partyBills = state.sales.filter(s =>
-    (s.customer || "Walk-in Customer").trim() === party &&
+    normPayOutSupplierKey(s.customer || "Walk-in Customer") === partyKey &&
     (Number(s.due || 0) > 0 || editAllocMap[s.id] > 0)
   ).sort((a, b) => {
     const da = resolveDueDateForRecord(a, party) || a.date || "9999-12-31";
@@ -10462,7 +10483,20 @@ function startEditPayIn(id) {
   if (!pi) return;
   document.getElementById("editPayInId").value = pi.id;
   setDocNoForEdit("payInDocNo", "payInDocMode", pi.id);
-  document.getElementById("payInParty").value = pi.party;
+  const partySel = document.getElementById("payInParty");
+  const targetPartyKey = normPayOutSupplierKey(pi.party);
+  const matchedPartyOpt = [...partySel.options].find(o => normPayOutSupplierKey(o.value) === targetPartyKey);
+  if (matchedPartyOpt) {
+    partySel.value = matchedPartyOpt.value;
+  } else if (pi.party) {
+    const opt = document.createElement("option");
+    opt.value = pi.party;
+    opt.textContent = pi.party;
+    partySel.appendChild(opt);
+    partySel.value = pi.party;
+  } else {
+    partySel.value = "";
+  }
   onPayInPartyChange();
   document.getElementById("payInMode").value = pi.mode || "Cash";
   document.getElementById("payInDate").value = pi.date;
