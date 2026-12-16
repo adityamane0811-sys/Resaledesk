@@ -11697,19 +11697,33 @@ function exportSinglePayOutPdf(id) {
   let sumBillAmt = 0;
   let sumPaidAmt = 0;
   let sumBalAmt = 0;
+  const ctTypeLabels = { cash_in: "Add Cash to Drawer", cash_out: "Remove Cash from Drawer", deposit_bank: "Cash -> Bank", withdraw_bank: "Bank -> Cash" };
   const pdfRows = allocs.length
     ? allocs.map((a, idx) => {
         const bill = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date) || (state.purchaseOrders || []).find(o => o.id === a.billId);
+        const cashRef = !bill ? (state.cashTransfers || []).find(ct => ct.id === a.billId) : null;
         const resolvedEntryId = (bill && bill.id) ? bill.id : a.billId;
-        const billAmt = bill ? Number(bill.total || 0) : Number(a.amount || 0);
-        const balAmt = bill ? (bill.due !== undefined ? Math.max(0, Number(bill.due)) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0))) : 0;
+        let billAmt = 0, balAmt = 0, billLabel = a.billId;
+        if (cashRef) {
+          billAmt = Number(cashRef.amount || 0);
+          const totalPaidCash = (state.paymentOuts || []).reduce((s, pOut) => {
+            const matchAlloc = getPayOutAllocations(pOut).find(al => al.billId === cashRef.id);
+            return s + (matchAlloc ? Number(matchAlloc.amount || 0) : 0);
+          }, 0);
+          balAmt = Math.max(0, Number((billAmt - totalPaidCash).toFixed(2)));
+          const ctLabel = ctTypeLabels[cashRef.type] || cashRef.type || "Cash Entry";
+          billLabel = `${cashRef.id} — ${ctLabel}${cashRef.date ? " (" + formatSlashDate(cashRef.date) + ")" : ""}`;
+        } else {
+          billAmt = bill ? Number(bill.total || 0) : Number(a.amount || 0);
+          balAmt = bill ? (bill.due !== undefined ? Math.max(0, Number(bill.due)) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0))) : 0;
+          const pdfBillDt = bill && bill.supplierInvoiceDate ? formatSlashDate(bill.supplierInvoiceDate) : (bill && bill.date ? formatSlashDate(bill.date) : "");
+          billLabel = (bill && bill.supplierInvoiceNo)
+            ? `${bill.supplierInvoiceNo}${pdfBillDt ? " (" + pdfBillDt + ")" : ""} • Entry: ${resolvedEntryId}`
+            : (bill && bill.date ? `${resolvedEntryId} (${formatSlashDate(bill.date)})` : a.billId);
+        }
         sumBillAmt += billAmt;
         sumPaidAmt += Number(a.amount || 0);
         sumBalAmt += balAmt;
-        const pdfBillDt = bill && bill.supplierInvoiceDate ? formatSlashDate(bill.supplierInvoiceDate) : (bill && bill.date ? formatSlashDate(bill.date) : "");
-        const billLabel = (bill && bill.supplierInvoiceNo)
-          ? `${bill.supplierInvoiceNo}${pdfBillDt ? " (" + pdfBillDt + ")" : ""} • Entry: ${resolvedEntryId}`
-          : (bill && bill.date ? `${resolvedEntryId} (${formatSlashDate(bill.date)})` : a.billId);
         return [String(idx + 1), billLabel, describeMode(po.mode), formatPlainINR(billAmt), formatPlainINR(a.amount), formatPlainINR(balAmt)];
       })
     : [["1", "Advance / Proforma Payment", describeMode(po.mode), "-", formatPlainINR(po.amount), "-"]];
