@@ -11349,24 +11349,69 @@ function getPartyOpeningSide(pm) {
   return "none";
 }
 function computeSupplierBalances() {
-  const map = {};
+  const normMap = new Map();
+  const ensureSup = (rawName, pmId) => {
+    const clean = String(rawName || "").replace(/\s+/g, " ").trim();
+    if (!clean) return null;
+    const key = normPayOutSupplierKey(clean);
+    if (!normMap.has(key)) {
+      normMap.set(key, { supplier: clean, opening: 0, purchased: 0, paid: 0, due: 0, onAccountPaid: 0, pmId: pmId || "" });
+    } else if (pmId && !normMap.get(key).pmId) {
+      normMap.get(key).pmId = pmId;
+    }
+    return normMap.get(key);
+  };
   (state.partiesMaster || []).forEach(pm => {
-    if (getPartyOpeningSide(pm) === "payable") {
-      const k = (pm.name || "").trim(), op = Number(pm.openingBalance || 0);
-      if (k && op !== 0) map[k] = { supplier: k, opening: op, purchased: op, paid: 0, due: op, pmId: pm.id };
+    if (pm.name && (!pm.type || /supplier|vendor|both/i.test(pm.type))) {
+      const rec = ensureSup(pm.name, pm.id);
+      if (rec && getPartyOpeningSide(pm) === "payable") {
+        const op = Number(pm.openingBalance || 0);
+        if (op !== 0) {
+          rec.opening += op;
+          rec.purchased += op;
+          rec.due += op;
+        }
+      }
     }
   });
-  state.purchases.forEach(p => {
-    const k = (p.supplier || "Supplier").trim();
-    if (!map[k]) map[k] = { supplier: k, opening: 0, purchased: 0, paid: 0, due: 0 };
+  (state.purchases || []).forEach(p => {
+    const rec = ensureSup(p.supplier || "Supplier");
+    if (!rec) return;
     const bal = Math.max(0, Number(p.total || 0) - Number(p.paid || 0));
-    map[k].purchased += Number(p.total || 0); map[k].paid += Number(p.paid || 0); map[k].due += bal;
+    rec.purchased += Number(p.total || 0);
+    rec.paid += Number(p.paid || 0);
+    rec.due += bal;
   });
-  state.purchaseReturns.forEach(pr => {
-    const k = (pr.supplier || "Supplier").trim();
-    if (map[k]) { map[k].purchased = Math.max(0, map[k].purchased - Number(pr.total || 0)); map[k].due = Math.max(0, map[k].due - Number(pr.total || 0)); }
+  (state.purchaseReturns || []).forEach(pr => {
+    const key = normPayOutSupplierKey(pr.supplier || "Supplier");
+    const rec = normMap.get(key);
+    if (rec) {
+      rec.purchased = Math.max(0, rec.purchased - Number(pr.total || 0));
+      rec.due = Math.max(0, rec.due - Number(pr.total || 0));
+    }
   });
-  return Object.values(map);
+  (state.purchaseOrders || []).forEach(po => {
+    if (po && po.supplier) ensureSup(po.supplier);
+  });
+  (state.paymentOuts || []).forEach(po => {
+    if (!po || !po.supplier) return;
+    const rec = ensureSup(po.supplier);
+    if (!rec) return;
+    const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : [];
+    const linkedBillAmt = allocs.reduce((sum, a) => {
+      if (!a.isPo && !a.isCashRef && (state.purchases || []).some(p => p.id === a.billId)) {
+        return sum + Number(a.amount || 0);
+      }
+      return sum;
+    }, 0);
+    const unlinkedAmt = Math.max(0, Number((Number(po.amount || 0) - linkedBillAmt).toFixed(2)));
+    if (unlinkedAmt > 0.005) {
+      rec.paid = Number((rec.paid + unlinkedAmt).toFixed(2));
+      rec.onAccountPaid = Number((rec.onAccountPaid + unlinkedAmt).toFixed(2));
+      rec.due = Math.max(0, Number((rec.due - unlinkedAmt).toFixed(2)));
+    }
+  });
+  return [...normMap.values()];
 }
 
 document.getElementById("paymentOutForm").addEventListener("submit", e => {
@@ -13584,12 +13629,19 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
   const dueOnly = !!opts.dueOnly;
   const sortOrder = opts.sortOrder || "desc";
   return supps.map(s => {
+    const supKey = normPayOutSupplierKey(s.supplier);
     const pm = findPartyMasterByName(s.supplier);
     const phone = (pm && pm.phone) || "";
-    const allSupBills = sortBillsByInvoiceDate(state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier), sortOrder);
+    const allSupBills = sortBillsByInvoiceDate((state.purchases || []).filter(p => normPayOutSupplierKey(p.supplier || "Supplier") === supKey), sortOrder);
     const supBills = dueOnly
       ? allSupBills.filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
       : allSupBills;
+    const unlinkedPayOuts = (state.paymentOuts || []).filter(po => {
+      if (normPayOutSupplierKey(po.supplier) !== supKey) return false;
+      const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : [];
+      const linkedAmt = allocs.reduce((sum, a) => (!a.isPo && !a.isCashRef && (state.purchases || []).some(p => p.id === a.billId)) ? sum + Number(a.amount || 0) : sum, 0);
+      return Number(po.amount || 0) - linkedAmt > 0.005;
+    }).sort((a, b) => sortOrder === "asc" ? String(a.date || "").localeCompare(String(b.date || "")) : String(b.date || "").localeCompare(String(a.date || "")));
     const docKey = keyPrefix + ":" + s.supplier;
     const isExp = expandedDocRows.has(docKey);
     const unpaidDueDates = allSupBills
@@ -13597,7 +13649,8 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
       .map(b => resolveDueDateForRecord(b, s.supplier))
       .filter(Boolean)
       .sort();
-    let dueDateCell = `<span style="color:var(--success);font-weight:600;">Paid</span>`;
+    const isOnAccountOnly = Number(s.onAccountPaid || 0) > 0.005 && Number(s.purchased || 0) <= 0.005;
+    let dueDateCell = `<span style="color:var(--success);font-weight:600;">${isOnAccountOnly ? "On Account" : "Paid"}</span>`;
     if (s.due > 0.005) {
       if (unpaidDueDates.length) {
         const earliest = unpaidDueDates[0];
@@ -13607,17 +13660,26 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
     }
-    const expandHtml = supBills.length > 1 ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, supBills.length, dueOnly ? "Due" : "All")}</div>` : "";
-    const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : `<span class="badge badge-ok">Settled</span>`}</td></tr>`;
-    if (supBills.length > 1 && isExp) {
-      const subRows = supBills.map(b => {
+    const subCount = supBills.length + unlinkedPayOuts.length;
+    const canExpand = supBills.length > 1 || unlinkedPayOuts.length > 0;
+    const expandHtml = canExpand ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, subCount, dueOnly && !unlinkedPayOuts.length ? "Due" : "All")}</div>` : "";
+    const statusBadge = isOnAccountOnly ? `<span class="badge badge-ok">On Account</span>` : `<span class="badge badge-ok">Settled</span>`;
+    const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : statusBadge}</td></tr>`;
+    if (canExpand && isExp) {
+      const billSubRows = supBills.map(b => {
         const bDue = b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0));
         const bDueDate = resolveDueDateForRecord(b, s.supplier);
         const bOverdue = bDue > 0.005 && bDueDate && bDueDate < TODAY;
         const bDueHtml = bDue <= 0.005 ? `<span style="color:var(--success);">Paid</span>` : (bDueDate ? `<span style="${bOverdue ? "color:var(--danger);font-weight:700;" : ""}">${escapeHtml(formatSlashDate(bDueDate))}</span>${bOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}` : `<span style="color:var(--muted);">On Receipt</span>`);
         return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(b.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(b.date)})</span></td><td></td><td>${fmtINR(b.total)}</td><td>${fmtINR(b.paid || 0)}</td><td style="color:${bDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bDue)}</td><td>${bDueHtml}</td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${escapeAttr(b.id)}')">PDF</button></td></tr>`;
       }).join("");
-      return mainRow + subRows;
+      const payOutSubRows = unlinkedPayOuts.map(po => {
+        const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : [];
+        const linkedAmt = allocs.reduce((sum, a) => (!a.isPo && !a.isCashRef && (state.purchases || []).some(p => p.id === a.billId)) ? sum + Number(a.amount || 0) : sum, 0);
+        const unlinkedAmt = Math.max(0, Number((Number(po.amount || 0) - linkedAmt).toFixed(2)));
+        return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(po.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(po.date)} • ${escapeHtml(po.billId || "Advance / Proforma")})</span></td><td></td><td>-</td><td style="color:var(--success);font-weight:600;">${fmtINR(unlinkedAmt)}</td><td>${fmtINR(0)}</td><td><span style="color:var(--muted);">On Account</span></td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePayOutPdf('${escapeAttr(po.id)}')">PDF</button></td></tr>`;
+      }).join("");
+      return mainRow + billSubRows + payOutSubRows;
     }
     return mainRow;
   }).join("");
@@ -14690,7 +14752,7 @@ function renderPartyReportSection() {
   } else if (activePartyReport === "supplier_payables") {
     const balFilt = document.getElementById("partyReportBalanceFilter")?.value || "due";
     const sortOrder = document.getElementById("partyReportDateSort")?.value || "desc";
-    const supps = computeSupplierBalances().filter(s => (!effPartyFilt || s.supplier === effPartyFilt) && (balFilt !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const supps = computeSupplierBalances().filter(s => (!effPartyFilt || normPayOutSupplierKey(s.supplier) === normPayOutSupplierKey(effPartyFilt)) && (!!effPartyFilt || balFilt !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
     const totOpen = supps.reduce((a, s) => a + Number(s.opening || 0), 0);
     const totPur = supps.reduce((a, s) => a + Number(s.purchased || 0), 0);
     const totPaid = supps.reduce((a, s) => a + Number(s.paid || 0), 0);
