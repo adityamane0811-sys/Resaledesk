@@ -11698,6 +11698,18 @@ function exportSinglePayOutPdf(id) {
   let sumPaidAmt = 0;
   let sumBalAmt = 0;
   const ctTypeLabels = { cash_in: "Add Cash to Drawer", cash_out: "Remove Cash from Drawer", deposit_bank: "Cash -> Bank", withdraw_bank: "Bank -> Cash" };
+  const poDateStr = String(po.date || "");
+  const allPayOuts = state.paymentOuts || [];
+  const curPoIdx = allPayOuts.findIndex(x => x.id === po.id);
+  const isUpToCurrentVoucher = (pOut, idx) => {
+    const d = String(pOut.date || "");
+    if (d && poDateStr && d !== poDateStr) return d < poDateStr;
+    if (pOut.id === po.id) return true;
+    const seqA = parseInt(String(pOut.id || "").replace(/\D+/g, ""), 10);
+    const seqB = parseInt(String(po.id || "").replace(/\D+/g, ""), 10);
+    if (!Number.isNaN(seqA) && !Number.isNaN(seqB) && seqA !== seqB) return seqA <= seqB;
+    return curPoIdx !== -1 ? idx <= curPoIdx : String(pOut.id || "").localeCompare(String(po.id || "")) <= 0;
+  };
   const pdfRows = allocs.length
     ? allocs.map((a, idx) => {
         const bill = findPurchaseBillForPayOut(a.billId, po.supplier, a.amount, po.date) || (state.purchaseOrders || []).find(o => o.id === a.billId);
@@ -11706,16 +11718,30 @@ function exportSinglePayOutPdf(id) {
         let billAmt = 0, balAmt = 0, billLabel = a.billId;
         if (cashRef) {
           billAmt = Number(cashRef.amount || 0);
-          const totalPaidCash = (state.paymentOuts || []).reduce((s, pOut) => {
+          const paidUpToNow = allPayOuts.reduce((s, pOut, pIdx) => {
+            if (!isUpToCurrentVoucher(pOut, pIdx)) return s;
             const matchAlloc = getPayOutAllocations(pOut).find(al => al.billId === cashRef.id);
             return s + (matchAlloc ? Number(matchAlloc.amount || 0) : 0);
           }, 0);
-          balAmt = Math.max(0, Number((billAmt - totalPaidCash).toFixed(2)));
+          balAmt = Math.max(0, Number((billAmt - paidUpToNow).toFixed(2)));
           const ctLabel = ctTypeLabels[cashRef.type] || cashRef.type || "Cash Entry";
           billLabel = `${cashRef.id} — ${ctLabel}${cashRef.date ? " (" + formatSlashDate(cashRef.date) + ")" : ""}`;
         } else {
           billAmt = bill ? Number(bill.total || 0) : Number(a.amount || 0);
-          balAmt = bill ? (bill.due !== undefined ? Math.max(0, Number(bill.due)) : Math.max(0, Number(bill.total || 0) - Number(bill.paid || 0))) : 0;
+          if (bill) {
+            const isPoDoc = Boolean((state.purchaseOrders || []).find(o => o.id === bill.id));
+            const directPaid = isPoDoc ? 0 : (typeof getDirectPurchasePaid === "function" ? getDirectPurchasePaid(bill) : 0);
+            const paidUpToNow = allPayOuts.reduce((s, pOut, pIdx) => {
+              if (!isUpToCurrentVoucher(pOut, pIdx)) return s;
+              const allocSum = getPayOutAllocations(pOut).filter(al => {
+                const bidLow = String(al.billId || "").trim().toLowerCase();
+                const supInvLow = String(bill.supplierInvoiceNo || "").trim().toLowerCase();
+                return al.billId === bill.id || (supInvLow && bidLow === supInvLow && normPayOutSupplierKey(pOut.supplier) === normPayOutSupplierKey(po.supplier));
+              }).reduce((s2, al) => s2 + Number(al.amount || 0), 0);
+              return s + allocSum;
+            }, 0);
+            balAmt = Math.max(0, Number((billAmt - directPaid - paidUpToNow).toFixed(2)));
+          }
           const pdfBillDt = bill && bill.supplierInvoiceDate ? formatSlashDate(bill.supplierInvoiceDate) : (bill && bill.date ? formatSlashDate(bill.date) : "");
           billLabel = (bill && bill.supplierInvoiceNo)
             ? `${bill.supplierInvoiceNo}${pdfBillDt ? " (" + pdfBillDt + ")" : ""} • Entry: ${resolvedEntryId}`
