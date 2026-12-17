@@ -2283,7 +2283,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="expensesListCard">
           <div class="section-head">
-            <div class="card-title">Expenses List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Expenses List</div>
+              <span class="badge badge-out" id="expensesListSummaryPill" style="font-size:12px;padding:5px 10px;">Total Expenses: ₹0.00 (0 entries)</span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',-320)" title="Scroll table left">&#9664; Left</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',320)" title="Scroll table right">Right &#9654;</button>
@@ -6450,8 +6453,37 @@ function syncTableMultiSelect(listKey, cardId, tbodyId, titleLabel) {
   }
   if (bar) {
     if (set.size > 0) {
+      let amtColIdx = -1;
+      if (headTr) {
+        const ths = [...headTr.querySelectorAll("th")];
+        const exactPrefs = ["amount", "total", "total amount", "grand total", "net total", "bill amount", "invoice total", "received", "paid", "value"];
+        for (const pref of exactPrefs) {
+          const hit = ths.findIndex(th => th.innerText.replace(/\s+/g, " ").trim().toLowerCase() === pref);
+          if (hit !== -1) { amtColIdx = hit; break; }
+        }
+        if (amtColIdx === -1) {
+          amtColIdx = ths.findIndex(th => {
+            const t = th.innerText.replace(/\s+/g, " ").trim().toLowerCase();
+            return (t.includes("amount") || t.includes("total")) && !t.includes("qty") && !t.includes("rate") && !t.includes("price") && !t.includes("gst") && !t.includes("tax");
+          });
+        }
+      }
+      let selTotal = 0, selValCount = 0;
+      if (amtColIdx !== -1) {
+        [...tbody.children].filter(el => el.tagName === "TR" && !el.classList.contains("doc-sub-row") && !el.classList.contains("po-subrow")).forEach(tr => {
+          const cb = tr.querySelector(".row-select-cb:checked");
+          if (!cb) return;
+          const tds = tr.querySelectorAll("td");
+          if (tds[amtColIdx]) {
+            const raw = (tds[amtColIdx].innerText || "").replace(/[₹,\s]/g, "").replace(/[−–]/g, "-");
+            const num = parseFloat(raw);
+            if (!isNaN(num)) { selTotal += num; selValCount++; }
+          }
+        });
+      }
+      const totalLabel = selValCount > 0 ? ` &bull; Total: <span style="color:var(--primary-dark, var(--text));">${formatPlainINR(Number(selTotal.toFixed(2)))}</span>` : "";
       bar.style.display = "flex";
-      bar.innerHTML = `<strong>${set.size} selected</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','print','${escapeAttr(titleLabel)}')">Print Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','csv','${escapeAttr(titleLabel)}')">CSV Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','pdf','${escapeAttr(titleLabel)}')">PDF Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="clearRowSelection('${listKey}')">Clear</button></div>`;
+      bar.innerHTML = `<strong>${set.size} selected${totalLabel}</strong><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" class="btn btn-primary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','print','${escapeAttr(titleLabel)}')">Print Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','csv','${escapeAttr(titleLabel)}')">CSV Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="exportSelectedCardRows('${listKey}','${cardId}','pdf','${escapeAttr(titleLabel)}')">PDF Selected</button><button type="button" class="btn btn-secondary btn-sm" onclick="clearRowSelection('${listKey}')">Clear</button></div>`;
     } else { bar.style.display = "none"; }
   }
 }
@@ -13022,6 +13054,11 @@ function renderExpenseTables() {
     if (!eq) return true;
     return matchesCaseInsensitiveTokens(`${e.id || ""} ${formatSlashDate(e.date)} ${e.category || ""} ${e.expItemName || ""} ${e.party || ""} ${e.refNo || ""} ${e.title || ""} ${describeMode(e.mode)} ${Number(e.amount || 0).toFixed(2)}`, eq);
   });
+  const expSumPill = document.getElementById("expensesListSummaryPill");
+  if (expSumPill) {
+    const expTot = expList.reduce((s, e) => s + Number(e.amount || 0), 0);
+    expSumPill.textContent = `Total Expenses: ${formatPlainINR(Number(expTot.toFixed(2)))} (${expList.length} ${expList.length === 1 ? "entry" : "entries"})`;
+  }
   document.getElementById("expensesTableBody").innerHTML = expList.length ? expList.map(e => `<tr><td><strong>${highlightMatchHtml(e.id || "-", eq)}</strong>${dupExpIds.has(e.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}</td><td>${highlightMatchHtml(formatSlashDate(e.date), eq)}</td><td>${highlightMatchHtml(e.category, eq)}</td><td>${highlightMatchHtml(e.expItemName || "-", eq)}</td><td>${highlightMatchHtml(e.party || "-", eq)}</td><td>${highlightMatchHtml(e.refNo || "-", eq)}</td><td>${e.refDate ? escapeHtml(formatSlashDate(e.refDate)) : "-"}</td><td>${escapeHtml(e.collectionFrom || "-")}</td><td>${escapeHtml(e.deliveredTo || "-")}</td><td style="min-width:180px;max-width:260px;white-space:normal;"><strong>${highlightMatchHtml(e.title || "-", eq)}</strong></td><td><span class="badge ${e.recurring && e.recurring !== "none" ? "badge-ok" : "badge-low"}">${escapeHtml(e.recurring && e.recurring !== "none" ? e.recurring : "One-Time")}</span></td><td>${highlightMatchHtml(describeMode(e.mode), eq)}</td><td style="color:var(--danger);font-weight:600;">${fmtINR(e.amount)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" data-pdf-title="Expense ${escapeAttr(e.id || "")}: ${escapeAttr(String(e.title || "").replace(/[\r\n]+/g, " "))}" onclick="exportTableRowPdf(this)">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExp('${e.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpense('${e.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="14" class="empty-state">No expenses recorded.</td></tr>`;
   document.getElementById("expCategoriesTableBody").innerHTML = state.expenseCategories.length ? state.expenseCategories.map(c => `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td>${escapeHtml(c.type || "Indirect")}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Category: ${escapeAttr(c.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpCat('${escapeAttr(c.name)}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpCat('${escapeAttr(c.name)}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense categories.</td></tr>`;
   document.getElementById("expItemsTableBody").innerHTML = state.expenseItems.length ? state.expenseItems.map(x => `<tr><td><strong>${escapeHtml(x.name)}</strong></td><td>${fmtINR(x.defaultRate || 0)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Expense Item: ${escapeAttr(x.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditExpItem('${x.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteExpItem('${x.id}')">Delete</button></td></tr>`).join("") : `<tr><td colspan="3" class="empty-state">No expense items.</td></tr>`;
