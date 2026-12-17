@@ -2410,8 +2410,12 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="bankListCard">
           <div class="section-head">
-            <div class="card-title">Bank Accounts</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Bank Accounts</div>
+              <span class="badge badge-ok" id="bankPassbookPartySummary" style="display:none;font-size:12px;padding:5px 10px;"></span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="bankPassbookPartyFilter" style="min-width:190px;max-width:250px;" onchange="renderCashBank()"><option value="">All Parties</option></select>
               <input type="file" id="importBanksCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadBankAccountsCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importBanksCsvInput').click()">Import CSV</button>
@@ -13516,18 +13520,66 @@ function toggleCashPassbook() {
 function renderCashBank() {
   renderCashAdjPartySelect();
   const cashHand = getCashInHand(), bankTotal = getTotalBankBalance(), loanTotal = state.loans.reduce((s, l) => s + Number(l.balance || 0), 0);
-  document.getElementById("bankAccountsTableBody").innerHTML = state.bankAccounts.length ? state.bankAccounts.map(b => {
+  const bankPartyMap = new Map();
+  const bankLedgers = state.bankAccounts.map(b => {
     const bk = getBankLedgerBreakdown(b.id);
+    bk.entries.forEach(en => {
+      const cleanP = String(en.party || "").replace(/\s+/g, " ").trim();
+      const keyP = cleanP.toLowerCase();
+      if (cleanP && cleanP !== "-" && !bankPartyMap.has(keyP)) bankPartyMap.set(keyP, cleanP);
+    });
+    return { b, bk };
+  });
+  const bankPartySel = document.getElementById("bankPassbookPartyFilter");
+  let selectedBankParty = "";
+  if (bankPartySel) {
+    const prevBP = bankPartySel.value;
+    const partyNames = [...bankPartyMap.values()].sort((a, b) => a.localeCompare(b));
+    const prevKey = normPayOutSupplierKey(prevBP);
+    const matchedBP = prevKey ? (partyNames.find(n => normPayOutSupplierKey(n) === prevKey) || "") : "";
+    bankPartySel.innerHTML = [`<option value="">All Parties (${partyNames.length})</option>`].concat(partyNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    bankPartySel.value = matchedBP;
+    selectedBankParty = matchedBP;
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(bankPartySel);
+  }
+  const selBPKey = selectedBankParty ? normPayOutSupplierKey(selectedBankParty) : "";
+  let bpSumIn = 0, bpSumOut = 0, bpSumCount = 0;
+  document.getElementById("bankAccountsTableBody").innerHTML = bankLedgers.length ? bankLedgers.map(({ b, bk }) => {
+    const shownEntries = selBPKey
+      ? bk.entries.filter(en => normPayOutSupplierKey(en.party) === selBPKey)
+      : bk.entries;
+    const filtIn = Number(shownEntries.reduce((s, e) => s + e.inAmt, 0).toFixed(2));
+    const filtOut = Number(shownEntries.reduce((s, e) => s + e.outAmt, 0).toFixed(2));
+    const filtNet = Number((filtIn - filtOut).toFixed(2));
+    if (selBPKey) {
+      bpSumIn = Number((bpSumIn + filtIn).toFixed(2));
+      bpSumOut = Number((bpSumOut + filtOut).toFixed(2));
+      bpSumCount += shownEntries.length;
+    }
     const docKey = "bank:" + b.id;
-    const isExp = expandedDocRows.has(docKey);
-    const expandBtn = bk.entries.length ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, bk.entries.length)}</div>` : "";
+    const isExp = selBPKey ? shownEntries.length > 0 : expandedDocRows.has(docKey);
+    const expandBtn = shownEntries.length ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, shownEntries.length, selBPKey ? "Matched" : "All")}</div>` : "";
     const mainRow = `<tr><td><strong>${escapeHtml(b.name)}</strong>${b.branch ? `<div style="font-size:11px;color:var(--muted);">Branch: ${escapeHtml(b.branch)}</div>` : ""}${expandBtn}</td><td>${b.holder ? `<div style="font-weight:600;">${escapeHtml(b.holder)}</div>` : ""}<div style="font-size:12px;">A/c: ${escapeHtml(b.accNo || "-")}</div></td><td>${b.ifsc ? `<div>IFSC: <strong>${escapeHtml(b.ifsc)}</strong></div>` : ""}${b.upi ? `<div style="font-size:11px;color:var(--muted);">UPI: ${escapeHtml(b.upi)}</div>` : (!b.ifsc ? "-" : "")}</td><td><span class="badge ${b.showOnBill !== false ? "badge-ok" : "badge-low"}">${b.showOnBill !== false ? "Yes" : "No"}</span></td><td>${fmtINR(bk.opening)}</td><td style="color:var(--success);font-weight:600;">+${fmtINR(bk.totalIn)}</td><td style="color:var(--danger);font-weight:600;">&minus;${fmtINR(bk.totalOut)}</td><td style="color:${bk.balance < 0 ? "var(--danger)" : "var(--text)"};font-weight:700;">${fmtINR(bk.balance)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Bank Account: ${escapeAttr(b.name)}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditBank('${b.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteBankAccount('${b.id}')">Delete</button></td></tr>`;
-    if (bk.entries.length && isExp) {
-      const subRows = bk.entries.map(en => `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> ${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td colspan="2">${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td><td></td><td></td></tr>`).join("");
-      return mainRow + subRows;
+    if (shownEntries.length && isExp) {
+      const subRows = shownEntries.map(en => `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> ${escapeHtml(formatSlashDate(en.date))}</td><td><strong>${escapeHtml(en.type)}</strong></td><td>${escapeHtml(en.ref)}</td><td colspan="2">${escapeHtml(en.party)}</td><td style="color:var(--success);font-weight:600;">${en.inAmt > 0 ? "+" + fmtINR(en.inAmt) : "-"}</td><td style="color:var(--danger);font-weight:600;">${en.outAmt > 0 ? "&minus;" + fmtINR(en.outAmt) : "-"}</td><td></td><td></td></tr>`).join("");
+      const totalSubRow = selBPKey
+        ? `<tr class="doc-sub-row" style="background:var(--primary-soft);font-weight:700;"><td colspan="5" style="padding-left:22px;">Total for ${escapeHtml(selectedBankParty)} (${shownEntries.length} ${shownEntries.length === 1 ? "entry" : "entries"})</td><td style="color:var(--success);">+${fmtINR(filtIn)}</td><td style="color:var(--danger);">&minus;${fmtINR(filtOut)}</td><td style="color:${filtNet < 0 ? "var(--danger)" : "var(--success)"};">${filtNet >= 0 ? "+" : ""}${fmtINR(filtNet)}</td><td></td></tr>`
+        : "";
+      return mainRow + subRows + totalSubRow;
     }
     return mainRow;
   }).join("") : `<tr><td colspan="9" class="empty-state">No bank accounts added.</td></tr>`;
+  const bpSumPill = document.getElementById("bankPassbookPartySummary");
+  if (bpSumPill) {
+    if (selectedBankParty) {
+      const bpNet = Number((bpSumIn - bpSumOut).toFixed(2));
+      bpSumPill.style.display = "inline-flex";
+      bpSumPill.innerHTML = `${escapeHtml(selectedBankParty)} (${bpSumCount}): In +${fmtINR(bpSumIn)} &bull; Out &minus;${fmtINR(bpSumOut)} &bull; Net ${bpNet >= 0 ? "+" : ""}${fmtINR(bpNet)}`;
+    } else {
+      bpSumPill.style.display = "none";
+      bpSumPill.innerHTML = "";
+    }
+  }
   document.getElementById("cashInHandStats").innerHTML = `<div class="stat-card"><div class="stat-label">Cash in Hand</div><div class="stat-value" style="color:${cashHand < 0 ? "var(--danger)" : "var(--text)"};">${fmtINR(cashHand)}</div><div class="stat-note">Synced with cash bills, receipts, expenses &amp; transfers</div></div><div class="stat-card"><div class="stat-label">Total Bank Balance</div><div class="stat-value">${fmtINR(bankTotal)}</div><div class="stat-note">${state.bankAccounts.length} account(s)</div></div><div class="stat-card"><div class="stat-label">Loan Liabilities</div><div class="stat-value" style="color:var(--danger);">${fmtINR(loanTotal)}</div><div class="stat-note">${state.loans.length} loan account(s)</div></div>`;
   const cashBk = getCashLedgerBreakdown();
   const cashOpenEl = document.getElementById("cashOpeningInput");
