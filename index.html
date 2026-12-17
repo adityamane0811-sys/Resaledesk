@@ -6798,7 +6798,7 @@ function getDashboardPendingSummary() {
   const pendQuotes = (state.quotations || []).filter(q => {
     if (!inDashboardDateRange(q.date)) return false;
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
-    return q.status === "Open" || q.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
+    return p.totalPend > 0 && (q.status === "Open" || q.status === "Partial" || p.totalBilled > 0);
   });
   const pendQuotesVal = pendQuotes.reduce((sum, q) => {
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
@@ -6829,7 +6829,7 @@ function getDashboardPendingSummary() {
   const pendSos = (state.saleOrders || []).filter(so => {
     if (!inDashboardDateRange(so.date)) return false;
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
-    return so.status === "Partial" || (p.totalPend > 0 && (p.totalBilled > 0 || so.status !== "Challan Sent"));
+    return p.totalPend > 0 && (so.status === "Partial" || p.totalBilled > 0 || so.status !== "Challan Sent");
   });
   const pendSosVal = pendSos.reduce((sum, so) => {
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
@@ -6860,7 +6860,7 @@ function getDashboardPendingSummary() {
   const pendPos = (state.purchaseOrders || []).filter(po => {
     if (!inDashboardDateRange(po.date)) return false;
     const f = getPoFulfillmentSummary(po);
-    return f.totalPend > 0 || f.computedStatus === "Partial" || po.status === "Partial";
+    return f.totalPend > 0;
   });
   const pendPosVal = pendPos.reduce((sum, po) => {
     const f = getPoFulfillmentSummary(po);
@@ -6879,15 +6879,15 @@ function getDashboardPendingSummary() {
 
   const partialQuotesCount = pendQuotes.filter(q => {
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
-    return q.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
+    return p.totalPend > 0 && p.totalBilled > 0;
   }).length;
   const partialSosCount = pendSos.filter(so => {
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
-    return so.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
+    return p.totalPend > 0 && p.totalBilled > 0;
   }).length;
   const partialPosCount = pendPos.filter(po => {
     const f = getPoFulfillmentSummary(po);
-    return f.computedStatus === "Partial" || po.status === "Partial" || (f.totalRec > 0 && f.totalPend > 0);
+    return f.totalPend > 0 && (f.totalRec > 0 || f.computedStatus === "Partial");
   }).length;
   return {
     pendQuotesCount: pendQuotes.length,
