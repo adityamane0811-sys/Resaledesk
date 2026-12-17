@@ -2275,7 +2275,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group"><label for="expAmount">Amount (&#8377;) *</label><input type="number" id="expAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="expMode">Paid From</label><select id="expMode"></select></div>
             <div class="form-group"><label for="expRecurring">Recurring Schedule</label><select id="expRecurring"><option value="none">One-Time</option><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></div>
-            <div class="form-group"><label for="expRefPo">Reference Supplier PO (Optional)</label><select id="expRefPo" onchange="onExpRefPoChange()"><option value="">-- None (Optional) --</option></select></div>
+            <div class="form-group"><label for="expRefSupplier">Reference Supplier (Optional)</label><select id="expRefSupplier" onchange="onExpRefSupplierChange()"><option value="">-- All / None (Optional) --</option></select></div>
+            <div class="form-group" onmouseenter="renderExpRefPoPreviewBox(document.getElementById('expRefPo')?.value, false)"><label for="expRefPo">Reference Supplier PO (Optional)</label><select id="expRefPo" onchange="onExpRefPoChange()"><option value="">-- None (Optional) --</option></select></div>
             <div id="expRelatedSoBox" style="display:none;grid-column:1 / -1;background:var(--primary-soft, #f1f5f9);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12.5px;"></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="expTitle">Description (Optional)</label><textarea id="expTitle" rows="2" placeholder="Auto-filled from your selections above, or type custom description (optional)..." style="resize:vertical;" oninput="onExpenseTitleManualInput()"></textarea></div>
             <div class="form-group" style="grid-column:1 / -1;flex-direction:row;gap:8px;">
@@ -3509,7 +3510,7 @@ function syncSearchableSelect(sel) {
   const label = opt ? opt.textContent : "-- Select --";
   const hasVal = Boolean(sel.value && sel.value !== "");
   trig.textContent = label;
-  trig.title = label;
+  trig.title = (opt && opt.title) ? opt.title : label;
   trig.classList.toggle("has-value", hasVal);
   if (sel._ssDropdown && sel._ssDropdown.classList.contains("open")) {
     renderSearchableSelectOptions(sel, sel._ssSearchInput.value);
@@ -3527,12 +3528,18 @@ function renderSearchableSelectOptions(sel, query = "") {
   }
   listEl.innerHTML = filtered.map((o, idx) => {
     const isSelected = o.value === sel.value && o.value !== "";
-    return `<div class="ss-opt${isSelected ? " ss-opt-selected" : ""}${idx === 0 && query ? " ss-opt-active" : ""}" data-val="${escapeAttr(o.value)}">
+    const titleAttr = o.title ? ` title="${escapeAttr(o.title)}"` : "";
+    return `<div class="ss-opt${isSelected ? " ss-opt-selected" : ""}${idx === 0 && query ? " ss-opt-active" : ""}" data-val="${escapeAttr(o.value)}"${titleAttr}>
       <span>${highlightMatchHtml(o.textContent, query)}</span>
       ${isSelected ? `<span class="ss-selected-badge">&#10003; Selected</span>` : ""}
     </div>`;
   }).join("");
   listEl.querySelectorAll(".ss-opt").forEach(item => {
+    if (sel.id === "expRefPo") {
+      item.addEventListener("mouseenter", () => {
+        if (typeof renderExpRefPoPreviewBox === "function") renderExpRefPoPreviewBox(item.dataset.val, true);
+      });
+    }
     item.addEventListener("mousedown", e => {
       e.preventDefault();
       sel.value = item.dataset.val;
@@ -13004,35 +13011,90 @@ function renderExpenseSelects() {
   renderExpRefPoSelect();
   updateTransportExpenseFieldsVisibility();
 }
+function formatExpPoItemsTooltip(po) {
+  const lines = getDocLinesNormalized(po, "buyPrice");
+  if (!lines.length) return `${po.id} — No items`;
+  return `${po.id} Items:\n` + lines.map((l, idx) => `${idx + 1}. ${l.name || "Item"} × ${l.qty || 1} @ ${formatPlainINR(l.rate || 0)}`).join("\n");
+}
 function renderExpRefPoSelect() {
+  const supSel = document.getElementById("expRefSupplier");
   const poSel = document.getElementById("expRefPo");
   if (!poSel) return;
+  const supMap = new Map();
+  const addSup = raw => {
+    const clean = String(raw || "").replace(/\s+/g, " ").trim();
+    const key = clean.toLowerCase();
+    if (clean && !supMap.has(key)) supMap.set(key, clean);
+  };
+  (state.partiesMaster || []).forEach(pm => { if (pm && pm.name && (!pm.type || /supplier|vendor|both/i.test(pm.type))) addSup(pm.name); });
+  (state.purchaseOrders || []).forEach(po => addSup(po.supplier));
+  (state.purchases || []).forEach(p => addSup(p.supplier));
+  let selectedSup = "";
+  if (supSel) {
+    const prevSup = supSel.value;
+    const supNames = [...supMap.values()].sort((a, b) => a.localeCompare(b));
+    const prevSupKey = normPayOutSupplierKey(prevSup);
+    const matchedSup = prevSupKey ? (supNames.find(n => normPayOutSupplierKey(n) === prevSupKey) || "") : "";
+    supSel.innerHTML = [`<option value="">-- All / None (Optional) --</option>`].concat(supNames.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+    supSel.value = matchedSup;
+    selectedSup = matchedSup;
+    if (typeof syncSearchableSelect === "function") syncSearchableSelect(supSel);
+  }
   const prevPo = poSel.value;
-  const pos = sortDocsSequentialDesc(state.purchaseOrders || []);
+  const selSupKey = selectedSup ? normPayOutSupplierKey(selectedSup) : "";
+  const allPos = sortDocsSequentialDesc(state.purchaseOrders || []);
+  const pos = selSupKey ? allPos.filter(po => normPayOutSupplierKey(po.supplier) === selSupKey) : allPos;
   poSel.innerHTML = [`<option value="">-- None (Optional) --</option>`].concat(pos.map(po => {
     const label = `${po.id} — ${po.supplier || "Supplier"} (${formatSlashDate(po.date)} • ${formatPlainINR(po.total || 0)})`;
-    return `<option value="${escapeAttr(po.id)}">${escapeHtml(label)}</option>`;
+    const tip = formatExpPoItemsTooltip(po);
+    return `<option value="${escapeAttr(po.id)}" title="${escapeAttr(tip)}">${escapeHtml(label)}</option>`;
   })).join("");
   if (prevPo && pos.some(po => po.id === prevPo)) poSel.value = prevPo;
   if (typeof syncSearchableSelect === "function") syncSearchableSelect(poSel);
   onExpRefPoChange();
 }
+function onExpRefSupplierChange() {
+  renderExpRefPoSelect();
+}
 function onExpRefPoChange() {
   const poSel = document.getElementById("expRefPo");
+  const supSel = document.getElementById("expRefSupplier");
+  const poId = poSel ? poSel.value : "";
+  if (poId && supSel && !supSel.value) {
+    const po = (state.purchaseOrders || []).find(p => p.id === poId);
+    if (po && po.supplier) {
+      const targetKey = normPayOutSupplierKey(po.supplier);
+      const opt = [...supSel.options].find(o => normPayOutSupplierKey(o.value) === targetKey);
+      if (opt) {
+        supSel.value = opt.value;
+        if (typeof syncSearchableSelect === "function") syncSearchableSelect(supSel);
+      }
+    }
+  }
+  renderExpRefPoPreviewBox(poId, false);
+}
+function renderExpRefPoPreviewBox(poId, isHover = false) {
   const box = document.getElementById("expRelatedSoBox");
-  if (!poSel || !box) return;
-  const poId = poSel.value;
+  if (!box) return;
   if (!poId) {
-    box.style.display = "none";
-    box.innerHTML = "";
+    if (!isHover) {
+      box.style.display = "none";
+      box.innerHTML = "";
+    }
     return;
   }
   const po = (state.purchaseOrders || []).find(p => p.id === poId);
   if (!po) {
-    box.style.display = "none";
-    box.innerHTML = "";
+    if (!isHover) {
+      box.style.display = "none";
+      box.innerHTML = "";
+    }
     return;
   }
+  const lines = getDocLinesNormalized(po, "buyPrice");
+  const poItemsHtml = lines.length
+    ? `<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">` + lines.map(l => `<span style="background:var(--surface, #fff);border:1px solid var(--border);border-radius:6px;padding:2px 8px;font-size:11.5px;"><strong>${escapeHtml(l.name || "Item")}</strong> &times; ${l.qty || 1} @ ${formatPlainINR(l.rate || 0)}</span>`).join("") + `</div>`
+    : `<div style="color:var(--muted);font-size:11.5px;">No items recorded in this PO.</div>`;
   const linkedIds = new Set();
   const directRef = (typeof getSoRefForPo === "function" ? getSoRefForPo(po) : "") || po.sourceSaleOrderId || po.saleOrderId || po.soId || "";
   if (directRef) {
@@ -13047,16 +13109,15 @@ function onExpRefPoChange() {
     if (Array.isArray(so.linkedPoIds) && so.linkedPoIds.includes(po.id)) return true;
     return false;
   });
+  const soHtml = relatedSos.length
+    ? relatedSos.map(so => {
+        const status = so.status || (so.linkedInvoiceId ? "Invoiced" : "Pending");
+        return `<span class="badge badge-ok" style="font-size:11.5px;padding:3px 8px;margin-right:6px;margin-top:4px;display:inline-flex;"><strong>${escapeHtml(so.id)}</strong>&nbsp;— ${escapeHtml(so.customer || "Customer")} (${escapeHtml(formatSlashDate(so.date))} • ${formatPlainINR(so.total || 0)} • ${escapeHtml(status)})</span>`;
+      }).join("")
+    : `<span style="color:var(--muted);font-size:11.5px;">No linked Sale Order(s) for this PO.</span>`;
+  const tag = isHover ? "Hover preview — click to select" : "Entry view only — not printed";
   box.style.display = "block";
-  if (!relatedSos.length) {
-    box.innerHTML = `<div style="color:var(--muted);"><strong>Related Sale Order(s) for PO ${escapeHtml(po.id)}:</strong> No linked Sale Order(s) for this PO. <span style="font-size:11px;">(Entry view only — not printed)</span></div>`;
-    return;
-  }
-  const itemsHtml = relatedSos.map(so => {
-    const status = so.status || (so.linkedInvoiceId ? "Invoiced" : "Pending");
-    return `<span class="badge badge-ok" style="font-size:11.5px;padding:3px 8px;margin-right:6px;margin-top:4px;display:inline-flex;"><strong>${escapeHtml(so.id)}</strong>&nbsp;— ${escapeHtml(so.customer || "Customer")} (${escapeHtml(formatSlashDate(so.date))} • ${formatPlainINR(so.total || 0)} • ${escapeHtml(status)})</span>`;
-  }).join("");
-  box.innerHTML = `<div style="margin-bottom:4px;"><strong>Related Sale Order(s) for PO ${escapeHtml(po.id)}</strong> <span style="color:var(--muted);font-size:11px;">(Entry view only — not printed)</span></div><div>${itemsHtml}</div>`;
+  box.innerHTML = `<div style="margin-bottom:4px;"><strong>PO ${escapeHtml(po.id)} (${escapeHtml(po.supplier || "Supplier")}) — Items</strong> <span style="color:var(--muted);font-size:11px;">(${tag})</span></div>${poItemsHtml}<div style="margin-top:8px;"><strong>Related Sale Order(s):</strong> ${soHtml}</div>`;
 }
 function onExpenseItemSelect() {
   const opt = document.getElementById("expItemSelect").selectedOptions[0];
@@ -13096,6 +13157,7 @@ document.getElementById("expenseForm").addEventListener("submit", e => {
     refDate,
     collectionFrom,
     deliveredTo,
+    refSupplier: (document.getElementById("expRefSupplier")?.value || "").trim(),
     refPoId: (document.getElementById("expRefPo")?.value || "").trim(),
     title: titleVal,
     amount: parseFloat(document.getElementById("expAmount").value) || 0,
@@ -13117,6 +13179,8 @@ function resetExpForm() {
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = "";
   if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = "";
   if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = "";
+  if (document.getElementById("expRefSupplier")) document.getElementById("expRefSupplier").value = "";
+  renderExpRefPoSelect();
   if (document.getElementById("expRefPo")) document.getElementById("expRefPo").value = "";
   onExpRefPoChange();
   document.getElementById("expFormTitle").textContent = "Record Expense";
@@ -13138,6 +13202,7 @@ function startEditExp(id) {
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = ex.refDate || "";
   if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = ex.collectionFrom || "";
   if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = ex.deliveredTo || "";
+  if (document.getElementById("expRefSupplier")) document.getElementById("expRefSupplier").value = ex.refSupplier || "";
   renderExpRefPoSelect();
   if (document.getElementById("expRefPo")) document.getElementById("expRefPo").value = ex.refPoId || "";
   onExpRefPoChange();
