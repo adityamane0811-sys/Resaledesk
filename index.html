@@ -1763,7 +1763,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group"><label for="prodSellPrice">Retail Sell Price (&#8377;) (Optional)</label><input type="number" id="prodSellPrice" min="0" step="0.01" value="0" placeholder="Optional" /></div>
             <div class="form-group"><label for="prodWholesalePrice">Wholesale Price (&#8377;) (Optional)</label><input type="number" id="prodWholesalePrice" min="0" step="0.01" value="0" placeholder="Optional" /></div>
             <div class="form-group"><label for="prodGstRate">GST %</label><input type="number" id="prodGstRate" min="0" max="28" step="0.01" value="0" /></div>
-            <div class="form-group"><label for="prodStock">Stock Qty (Optional)</label><input type="number" id="prodStock" step="any" placeholder="Optional (Auto In - Out)" /></div>
+            <div class="form-group"><label for="prodStock">Stock Qty (Optional)</label><input type="number" id="prodStock" step="any" value="0" placeholder="0" /></div>
             <div class="form-group"><label for="prodAlert">Min Stock / Alert (Optional)</label><input type="number" id="prodAlert" min="0" step="any" value="0" placeholder="Optional (0 = off)" /></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="prodDesc">Default Description (Optional)</label><textarea rows="1" class="auto-grow" id="prodDesc" placeholder="e.g., 60W Braided USB-C Cable, 1.5m"></textarea></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="prodSerials">Serial Numbers (Comma separated, optional)</label><textarea rows="1" class="auto-grow" id="prodSerials" placeholder="e.g., CABLE-01, CABLE-02"></textarea></div>
@@ -1790,6 +1790,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               </select>
               <input type="search" id="itemSearch" placeholder="Search products / SKU..." style="max-width:190px;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="recalcAllItemStockFromInOut(false)" title="Recalculate item stock from In (Purchases/Returns) minus Out (Sales/Returns)">Sync Stock (In &minus; Out)</button>
+              <button type="button" class="btn btn-secondary btn-sm owner-only" onclick="resetAllProductsStockAndMinZero()" title="Set Stock Qty and Min Stock Alert to 0 for all products">Reset Stock &amp; Min = 0</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadItemsCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importItemsCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="openMrpReorderModal()">MRP Auto-PO</button>
@@ -7006,7 +7007,7 @@ function renderDashboard() {
     const openQuotes = pend.pendQuotesCount;
     const openSos = pend.pendSosCount;
     const openPos = pend.pendPosCount;
-    const lowCnt = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0)).length;
+    const lowCnt = state.items.filter(it => Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)).length;
     pipeEl.innerHTML = `
       <button type="button" class="btn btn-secondary btn-sm" onclick="openSaleSubtab('quotation')">Open Quotes: <strong>${openQuotes}</strong></button>
       <button type="button" class="btn btn-secondary btn-sm" onclick="openSaleSubtab('order')">Pending SOs: <strong>${openSos}</strong></button>
@@ -7019,7 +7020,7 @@ function renderDashboard() {
   renderDeadStockAndPriorityQueue();
   checkRecurringExpensesBanner();
 
-  const lowItems = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0));
+  const lowItems = state.items.filter(it => Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0));
   document.getElementById("lowStockList").innerHTML = lowItems.length
     ? lowItems.map(it => `
       <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);gap:8px;flex-wrap:wrap;">
@@ -8056,6 +8057,19 @@ function getDuplicateProductGroups() {
   return [...groups.values()].filter(g => g.length > 1);
 }
 
+function resetAllProductsStockAndMinZero() {
+  const count = (state.items || []).length;
+  if (!count) { showToast("No products found"); return; }
+  openWarningModal("Reset All Stock & Min Stock to 0", `Set Stock Qty = 0 and Min Stock / Alert = 0 for all ${count} products?`, () => {
+    (state.items || []).forEach(it => {
+      it.stock = 0;
+      it.alertQty = 0;
+    });
+    saveState();
+    renderAll();
+    showToast(`Reset Stock & Min Stock to 0 for ${count} products`);
+  });
+}
 function updateMergeDuplicatesBtn() {
   const btn = document.getElementById("mergeDuplicateProductsBtn");
   if (!btn) return;
@@ -8072,7 +8086,7 @@ function updateMergeDuplicatesBtn() {
 
 let activeMrpSuggestions = [];
 function openMrpReorderModal() {
-  const lowItems = (state.items || []).filter(it => Number(it.stock || 0) <= Number(it.alertQty || 0));
+  const lowItems = (state.items || []).filter(it => Number(it.alertQty || 0) > 0 && Number(it.stock || 0) <= Number(it.alertQty || 0));
   if (!lowItems.length) { showToast("No low-stock items need reordering right now"); return; }
   activeMrpSuggestions = lowItems.map(it => {
     const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(it.id, it.name) : null;
@@ -8281,7 +8295,7 @@ function useExistingProductAsTemplate(id) {
   document.getElementById("prodSellPrice").value = 0;
   document.getElementById("prodWholesalePrice").value = 0;
   document.getElementById("prodGstRate").value = it.gstRate || 0;
-  document.getElementById("prodStock").value = "";
+  document.getElementById("prodStock").value = 0;
   document.getElementById("prodAlert").value = 0;
   document.getElementById("prodDesc").value = it.desc || "";
   document.getElementById("prodSerials").value = "";
@@ -8293,7 +8307,7 @@ function useExistingProductAsTemplate(id) {
   if (nm) { nm.focus(); }
   showToast("Details copied (prices & stock left blank) — update name & save as new");
 }
-function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("prodSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } const bhw = document.getElementById("prodBuyRateHistoryWrap"); if (bhw) { bhw.style.display = "none"; bhw.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; refreshAllAutoGrowTextareas(); }
+function resetProductForm() { document.getElementById("editProductId").value = ""; document.getElementById("productForm").reset(); document.getElementById("prodWarranty").value = 0; document.getElementById("prodBuyPrice").value = 0; document.getElementById("prodWholesalePrice").value = 0; document.getElementById("prodGstRate").value = 0; document.getElementById("prodStock").value = 0; document.getElementById("prodAlert").value = 0; const da = document.getElementById("prodDupAlert"); if (da) { da.style.display = "none"; da.innerHTML = ""; } const sl = document.getElementById("prodSuggestList"); if (sl) { sl.style.display = "none"; sl.innerHTML = ""; } const bhw = document.getElementById("prodBuyRateHistoryWrap"); if (bhw) { bhw.style.display = "none"; bhw.innerHTML = ""; } document.getElementById("productFormTitle").textContent = "Add Product"; document.getElementById("saveProductBtn").textContent = "Save Product"; document.getElementById("cancelEditProductBtn").style.display = "none"; refreshAllAutoGrowTextareas(); }
 function renderProdBuyRateHistory(itemId, itemName) {
   const wrap = document.getElementById("prodBuyRateHistoryWrap");
   if (!wrap) return;
