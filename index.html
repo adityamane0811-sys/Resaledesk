@@ -6798,7 +6798,7 @@ function getDashboardPendingSummary() {
   const pendQuotes = (state.quotations || []).filter(q => {
     if (!inDashboardDateRange(q.date)) return false;
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
-    return q.status === "Open" || (p.totalBilled > 0 && p.totalPend > 0);
+    return q.status === "Open" || q.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
   });
   const pendQuotesVal = pendQuotes.reduce((sum, q) => {
     const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
@@ -6829,7 +6829,7 @@ function getDashboardPendingSummary() {
   const pendSos = (state.saleOrders || []).filter(so => {
     if (!inDashboardDateRange(so.date)) return false;
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
-    return p.totalPend > 0 && so.status !== "Challan Sent";
+    return so.status === "Partial" || (p.totalPend > 0 && (p.totalBilled > 0 || so.status !== "Challan Sent"));
   });
   const pendSosVal = pendSos.reduce((sum, so) => {
     const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
@@ -6859,7 +6859,8 @@ function getDashboardPendingSummary() {
 
   const pendPos = (state.purchaseOrders || []).filter(po => {
     if (!inDashboardDateRange(po.date)) return false;
-    return getPoFulfillmentSummary(po).totalPend > 0;
+    const f = getPoFulfillmentSummary(po);
+    return f.totalPend > 0 || f.computedStatus === "Partial" || po.status === "Partial";
   });
   const pendPosVal = pendPos.reduce((sum, po) => {
     const f = getPoFulfillmentSummary(po);
@@ -6876,13 +6877,28 @@ function getDashboardPendingSummary() {
     return sum + poPendVal;
   }, 0);
 
+  const partialQuotesCount = pendQuotes.filter(q => {
+    const p = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
+    return q.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
+  }).length;
+  const partialSosCount = pendSos.filter(so => {
+    const p = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
+    return so.status === "Partial" || (p.totalBilled > 0 && p.totalPend > 0);
+  }).length;
+  const partialPosCount = pendPos.filter(po => {
+    const f = getPoFulfillmentSummary(po);
+    return f.computedStatus === "Partial" || po.status === "Partial" || (f.totalRec > 0 && f.totalPend > 0);
+  }).length;
   return {
     pendQuotesCount: pendQuotes.length,
     pendQuotesVal: Number(pendQuotesVal.toFixed(2)),
+    partialQuotesCount,
     pendSosCount: pendSos.length,
     pendSosVal: Number(pendSosVal.toFixed(2)),
+    partialSosCount,
     pendPosCount: pendPos.length,
-    pendPosVal: Number(pendPosVal.toFixed(2))
+    pendPosVal: Number(pendPosVal.toFixed(2)),
+    partialPosCount
   };
 }
 
@@ -6939,7 +6955,7 @@ function renderDashboard() {
         <div class="stat-card stat-card-clickable" onclick="switchView('purchase');switchPurchaseSubtab('orders')" title="Click to open Purchase Orders">
           <div class="stat-label">Pending Purchase Orders</div>
           <div class="stat-value" style="color:var(--warning);">${fmtINR(pend.pendPosVal)}</div>
-          <div class="stat-note">${pend.pendPosCount} pending PO(s) &bull; Click to view &rarr;</div>
+          <div class="stat-note">${pend.pendPosCount} pending PO(s)${pend.partialPosCount ? ` (${pend.partialPosCount} partial)` : ""} &bull; Click to view &rarr;</div>
         </div>
         <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','supplier_payables')" title="Click for Payable Report">
           <div class="stat-label">To Pay (Supplier Payables)</div>
@@ -6964,12 +6980,12 @@ function renderDashboard() {
         <div class="stat-card stat-card-clickable" onclick="openSaleSubtab('quotation')" title="Click to open Quotations">
           <div class="stat-label">Pending Quotations</div>
           <div class="stat-value">${fmtINR(pend.pendQuotesVal)}</div>
-          <div class="stat-note">${pend.pendQuotesCount} open quotation(s) &bull; Click to view &rarr;</div>
+          <div class="stat-note">${pend.pendQuotesCount} open quotation(s)${pend.partialQuotesCount ? ` (${pend.partialQuotesCount} partial)` : ""} &bull; Click to view &rarr;</div>
         </div>
         <div class="stat-card stat-card-clickable" onclick="openSaleSubtab('order')" title="Click to open Sale Orders">
           <div class="stat-label">Pending Sale Orders</div>
           <div class="stat-value" style="color:var(--warning);">${fmtINR(pend.pendSosVal)}</div>
-          <div class="stat-note">${pend.pendSosCount} pending SO(s) &bull; Click to view &rarr;</div>
+          <div class="stat-note">${pend.pendSosCount} pending SO(s)${pend.partialSosCount ? ` (${pend.partialSosCount} partial)` : ""} &bull; Click to view &rarr;</div>
         </div>
         <div class="stat-card stat-card-clickable" onclick="openDashboardDrilldownReport('party','customer_receivables')" title="Click for Receivable Report">
           <div class="stat-label">To Receive (Balances Due)</div>
