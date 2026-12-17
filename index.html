@@ -11429,6 +11429,27 @@ function computeSupplierBalances() {
   (state.purchaseOrders || []).forEach(po => {
     if (po && po.supplier) ensureSup(po.supplier);
   });
+  const salesPartyKeySet = new Set((state.sales || []).map(s => normPayOutSupplierKey(s.customer || "Walk-in Customer")));
+  (state.paymentIns || []).forEach(pi => {
+    if (!pi || !pi.party) return;
+    const pKey = normPayOutSupplierKey(pi.party);
+    if (salesPartyKeySet.has(pKey)) return;
+    const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+    const linkedSaleAmt = allocs.reduce((sum, a) => {
+      if (a.invoiceId && a.invoiceId !== "Advance / On-Account" && (state.sales || []).some(s => s.id === a.invoiceId)) {
+        return sum + Number(a.amount || 0);
+      }
+      return sum;
+    }, 0);
+    const unlinkedInAmt = Math.max(0, Number((Number(pi.amount || 0) - linkedSaleAmt).toFixed(2)));
+    if (unlinkedInAmt > 0.005) {
+      const rec = ensureSup(pi.party);
+      if (!rec) return;
+      rec.purchased = Number((rec.purchased + unlinkedInAmt).toFixed(2));
+      rec.due = Number((rec.due + unlinkedInAmt).toFixed(2));
+      rec.unlinkedPayIn = Number(((rec.unlinkedPayIn || 0) + unlinkedInAmt).toFixed(2));
+    }
+  });
   (state.paymentOuts || []).forEach(po => {
     if (!po || !po.supplier) return;
     const rec = ensureSup(po.supplier);
@@ -13692,6 +13713,8 @@ function buildCustomerReceivableRowsHtml(custs, keyPrefix = "custrec", opts = {}
         const earliest = unpaidDueDates[0];
         const isOverdue = earliest < TODAY;
         dueDateCell = `<span style="${isOverdue ? "color:var(--danger);font-weight:700;" : "font-weight:600;"}">${escapeHtml(formatSlashDate(earliest))}</span>${isOverdue ? ' <span class="badge badge-danger">Overdue</span>' : ""}`;
+      } else if (unlinkedPayIns.length > 0) {
+        dueDateCell = `<span style="color:var(--warning, #b45309);font-weight:600;">Returnable / Advance</span>`;
       } else {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
@@ -13725,6 +13748,13 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
     const supBills = dueOnly
       ? allSupBills.filter(b => (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))) > 0.005)
       : allSupBills;
+    const hasSalesForSup = (state.sales || []).some(sl => normPayOutSupplierKey(sl.customer || "Walk-in Customer") === supKey);
+    const unlinkedPayIns = hasSalesForSup ? [] : (state.paymentIns || []).filter(pi => {
+      if (normPayOutSupplierKey(pi.party) !== supKey) return false;
+      const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+      const linkedAmt = allocs.reduce((sum, a) => (a.invoiceId && a.invoiceId !== "Advance / On-Account" && (state.sales || []).some(sl => sl.id === a.invoiceId)) ? sum + Number(a.amount || 0) : sum, 0);
+      return Number(pi.amount || 0) - linkedAmt > 0.005;
+    }).sort((a, b) => sortOrder === "asc" ? String(a.date || "").localeCompare(String(b.date || "")) : String(b.date || "").localeCompare(String(a.date || "")));
     const unlinkedPayOuts = (state.paymentOuts || []).filter(po => {
       if (normPayOutSupplierKey(po.supplier) !== supKey) return false;
       const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(po) : [];
@@ -13749,9 +13779,9 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
     }
-    const subCount = supBills.length + unlinkedPayOuts.length;
-    const canExpand = supBills.length > 1 || unlinkedPayOuts.length > 0;
-    const expandHtml = canExpand ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, subCount, dueOnly && !unlinkedPayOuts.length ? "Due" : "All")}</div>` : "";
+    const subCount = supBills.length + unlinkedPayIns.length + unlinkedPayOuts.length;
+    const canExpand = supBills.length > 1 || unlinkedPayIns.length > 0 || unlinkedPayOuts.length > 0;
+    const expandHtml = canExpand ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, subCount, dueOnly && !unlinkedPayIns.length && !unlinkedPayOuts.length ? "Due" : "All")}</div>` : "";
     const statusBadge = isOnAccountOnly ? `<span class="badge badge-ok">On Account</span>` : `<span class="badge badge-ok">Settled</span>`;
     const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : statusBadge}</td></tr>`;
     if (canExpand && isExp) {
@@ -13768,7 +13798,13 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
         const unlinkedAmt = Math.max(0, Number((Number(po.amount || 0) - linkedAmt).toFixed(2)));
         return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(po.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(po.date)} • ${escapeHtml(po.billId || "Advance / Proforma")})</span></td><td></td><td>-</td><td style="color:var(--success);font-weight:600;">${fmtINR(unlinkedAmt)}</td><td>${fmtINR(0)}</td><td><span style="color:var(--muted);">On Account</span></td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePayOutPdf('${escapeAttr(po.id)}')">PDF</button></td></tr>`;
       }).join("");
-      return mainRow + billSubRows + payOutSubRows;
+      const payInSubRows = unlinkedPayIns.map(pi => {
+        const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+        const linkedAmt = allocs.reduce((sum, a) => (a.invoiceId && a.invoiceId !== "Advance / On-Account" && (state.sales || []).some(sl => sl.id === a.invoiceId)) ? sum + Number(a.amount || 0) : sum, 0);
+        const unlinkedAmt = Math.max(0, Number((Number(pi.amount || 0) - linkedAmt).toFixed(2)));
+        return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(pi.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(pi.date)}${pi.note ? " • " + escapeHtml(pi.note) : ""})</span></td><td></td><td style="font-weight:600;">${fmtINR(unlinkedAmt)}</td><td>-</td><td style="color:var(--danger);font-weight:600;">${fmtINR(unlinkedAmt)}</td><td><span style="color:var(--muted);">Returnable / Advance</span></td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button></td></tr>`;
+      }).join("");
+      return mainRow + billSubRows + payInSubRows + payOutSubRows;
     }
     return mainRow;
   }).join("");
