@@ -2274,6 +2274,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group"><label for="expAmount">Amount (&#8377;) *</label><input type="number" id="expAmount" min="0.01" step="0.01" required /></div>
             <div class="form-group"><label for="expMode">Paid From</label><select id="expMode"></select></div>
             <div class="form-group"><label for="expRecurring">Recurring Schedule</label><select id="expRecurring"><option value="none">One-Time</option><option value="monthly">Monthly</option><option value="weekly">Weekly</option></select></div>
+            <div class="form-group"><label for="expRefPo">Reference Supplier PO (Optional)</label><select id="expRefPo" onchange="onExpRefPoChange()"><option value="">-- None (Optional) --</option></select></div>
+            <div id="expRelatedSoBox" style="display:none;grid-column:1 / -1;background:var(--primary-soft, #f1f5f9);border:1px solid var(--border);border-radius:8px;padding:8px 12px;font-size:12.5px;"></div>
             <div class="form-group" style="grid-column:1 / -1;"><label for="expTitle">Description (Optional)</label><textarea id="expTitle" rows="2" placeholder="Auto-filled from your selections above, or type custom description (optional)..." style="resize:vertical;" oninput="onExpenseTitleManualInput()"></textarea></div>
             <div class="form-group" style="grid-column:1 / -1;flex-direction:row;gap:8px;">
               <button type="submit" class="btn btn-primary" id="saveExpBtn">Save Expense</button>
@@ -12968,7 +12970,62 @@ function renderExpenseSelects() {
   const itemSel = document.getElementById("expItemSelect"); const prevItem = itemSel.value;
   itemSel.innerHTML = [`<option value="">-- Custom / None --</option>`].concat(state.expenseItems.map(x => `<option value="${x.id}" data-rate="${x.defaultRate || 0}" data-name="${escapeAttr(x.name)}">${escapeHtml(x.name)}</option>`)).join("");
   if (prevItem) itemSel.value = prevItem;
+  renderExpRefPoSelect();
   updateTransportExpenseFieldsVisibility();
+}
+function renderExpRefPoSelect() {
+  const poSel = document.getElementById("expRefPo");
+  if (!poSel) return;
+  const prevPo = poSel.value;
+  const pos = sortDocsSequentialDesc(state.purchaseOrders || []);
+  poSel.innerHTML = [`<option value="">-- None (Optional) --</option>`].concat(pos.map(po => {
+    const label = `${po.id} — ${po.supplier || "Supplier"} (${formatSlashDate(po.date)} • ${formatPlainINR(po.total || 0)})`;
+    return `<option value="${escapeAttr(po.id)}">${escapeHtml(label)}</option>`;
+  })).join("");
+  if (prevPo && pos.some(po => po.id === prevPo)) poSel.value = prevPo;
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect(poSel);
+  onExpRefPoChange();
+}
+function onExpRefPoChange() {
+  const poSel = document.getElementById("expRefPo");
+  const box = document.getElementById("expRelatedSoBox");
+  if (!poSel || !box) return;
+  const poId = poSel.value;
+  if (!poId) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  const po = (state.purchaseOrders || []).find(p => p.id === poId);
+  if (!po) {
+    box.style.display = "none";
+    box.innerHTML = "";
+    return;
+  }
+  const linkedIds = new Set();
+  const directRef = (typeof getSoRefForPo === "function" ? getSoRefForPo(po) : "") || po.sourceSaleOrderId || po.saleOrderId || po.soId || "";
+  if (directRef) {
+    String(directRef).split(/[,;]+/).map(s => s.trim()).filter(Boolean).forEach(id => linkedIds.add(id));
+  }
+  if (Array.isArray(po.sourceSaleOrderIds)) {
+    po.sourceSaleOrderIds.forEach(id => { if (id) linkedIds.add(String(id).trim()); });
+  }
+  const relatedSos = (state.saleOrders || []).filter(so => {
+    if (linkedIds.has(so.id)) return true;
+    if (so.linkedPoId && so.linkedPoId === po.id) return true;
+    if (Array.isArray(so.linkedPoIds) && so.linkedPoIds.includes(po.id)) return true;
+    return false;
+  });
+  box.style.display = "block";
+  if (!relatedSos.length) {
+    box.innerHTML = `<div style="color:var(--muted);"><strong>Related Sale Order(s) for PO ${escapeHtml(po.id)}:</strong> No linked Sale Order(s) for this PO. <span style="font-size:11px;">(Entry view only — not printed)</span></div>`;
+    return;
+  }
+  const itemsHtml = relatedSos.map(so => {
+    const status = so.status || (so.linkedInvoiceId ? "Invoiced" : "Pending");
+    return `<span class="badge badge-ok" style="font-size:11.5px;padding:3px 8px;margin-right:6px;margin-top:4px;display:inline-flex;"><strong>${escapeHtml(so.id)}</strong>&nbsp;— ${escapeHtml(so.customer || "Customer")} (${escapeHtml(formatSlashDate(so.date))} • ${formatPlainINR(so.total || 0)} • ${escapeHtml(status)})</span>`;
+  }).join("");
+  box.innerHTML = `<div style="margin-bottom:4px;"><strong>Related Sale Order(s) for PO ${escapeHtml(po.id)}</strong> <span style="color:var(--muted);font-size:11px;">(Entry view only — not printed)</span></div><div>${itemsHtml}</div>`;
 }
 function onExpenseItemSelect() {
   const opt = document.getElementById("expItemSelect").selectedOptions[0];
@@ -13008,6 +13065,7 @@ document.getElementById("expenseForm").addEventListener("submit", e => {
     refDate,
     collectionFrom,
     deliveredTo,
+    refPoId: (document.getElementById("expRefPo")?.value || "").trim(),
     title: titleVal,
     amount: parseFloat(document.getElementById("expAmount").value) || 0,
     mode: document.getElementById("expMode").value || "Cash",
@@ -13028,6 +13086,8 @@ function resetExpForm() {
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = "";
   if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = "";
   if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = "";
+  if (document.getElementById("expRefPo")) document.getElementById("expRefPo").value = "";
+  onExpRefPoChange();
   document.getElementById("expFormTitle").textContent = "Record Expense";
   document.getElementById("saveExpBtn").textContent = "Save Expense";
   document.getElementById("cancelExpEditBtn").style.display = "none";
@@ -13047,6 +13107,9 @@ function startEditExp(id) {
   if (document.getElementById("expRefDate")) document.getElementById("expRefDate").value = ex.refDate || "";
   if (document.getElementById("expCollectionFrom")) document.getElementById("expCollectionFrom").value = ex.collectionFrom || "";
   if (document.getElementById("expDeliveredTo")) document.getElementById("expDeliveredTo").value = ex.deliveredTo || "";
+  renderExpRefPoSelect();
+  if (document.getElementById("expRefPo")) document.getElementById("expRefPo").value = ex.refPoId || "";
+  onExpRefPoChange();
   document.getElementById("expTitle").value = ex.title || "";
   document.getElementById("expAmount").value = ex.amount;
   document.getElementById("expMode").value = ex.mode || "Cash";
@@ -14142,42 +14205,86 @@ function toggleLinkedUnbilledFilter() {
 }
 
 function getItemPurchaseAndSaleDetails(itemId, itemName, c) {
-  const matchLine = (doc, fallbackRateKey = "rate") => {
+  const matchLines = (doc, fallbackRateKey = "rate") => {
     const lines = getDocLinesNormalized(doc, fallbackRateKey);
-    return lines.find(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase()) || null;
+    return lines.filter(l => (itemId && l.itemId === itemId) || (l.name || "").toLowerCase() === (itemName || "").toLowerCase());
   };
-  let qtRate = null, soRate = null, purRate = 0, saleRate = null, qty = 1, hasSaleBill = false;
+  const netLineUnitRate = (l) => {
+    const r = Number(l.rate || 0);
+    const q = Number(l.qty || 0);
+    const dAmt = Number(l.discAmt || 0);
+    const dPct = Number(l.discPct || 0);
+    if (dAmt > 0 && q > 0) return Math.max(0, Number((((r * q) - dAmt) / q).toFixed(2)));
+    if (dPct > 0) return Math.max(0, Number((r * (1 - dPct / 100)).toFixed(2)));
+    return r;
+  };
+  let qtRate = null, soRate = null, poRate = null, purRate = 0, saleRate = null, qty = 1, hasSaleBill = false;
 
   for (const qt of c.quotes) {
-    const l = matchLine(qt, "rate");
-    if (l) { qtRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+    const ls = matchLines(qt, "rate");
+    if (ls.length) { qtRate = netLineUnitRate(ls[0]); qty = Number(ls[0].qty || qty); break; }
   }
   for (const so of c.saleOrders) {
-    const l = matchLine(so, "rate");
-    if (l) { soRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+    const ls = matchLines(so, "rate");
+    if (ls.length) { soRate = netLineUnitRate(ls[0]); qty = Number(ls[0].qty || qty); break; }
   }
-  for (const p of c.purchases) {
-    const l = matchLine(p, "buyPrice");
-    if (l) { purRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
-  }
-  if (!purRate) {
-    for (const po of c.purchaseOrders) {
-      const l = matchLine(po, "buyPrice");
-      if (l) { purRate = Number(l.rate || 0); qty = Number(l.qty || qty); break; }
+  let poQtySum = 0, poValSum = 0;
+  for (const po of c.purchaseOrders) {
+    for (const l of matchLines(po, "buyPrice")) {
+      const lq = Number(l.qty || 0);
+      const lr = netLineUnitRate(l);
+      if (lq > 0 && lr >= 0) { poQtySum += lq; poValSum += lq * lr; }
+      else if (poRate === null) poRate = lr;
     }
+  }
+  if (poQtySum > 0) poRate = Number((poValSum / poQtySum).toFixed(2));
+
+  let purQtySum = 0, purValSum = 0, firstPurRate = null;
+  for (const p of c.purchases) {
+    for (const l of matchLines(p, "buyPrice")) {
+      const lq = Number(l.qty || 0);
+      const lr = netLineUnitRate(l);
+      if (firstPurRate === null) firstPurRate = lr;
+      if (lq > 0) { purQtySum += lq; purValSum += lq * lr; }
+    }
+  }
+  if (purQtySum > 0) {
+    purRate = Number((purValSum / purQtySum).toFixed(2));
+    qty = purQtySum;
+  } else if (firstPurRate !== null) {
+    purRate = firstPurRate;
+  }
+  if (!purRate && poRate !== null && poRate > 0) {
+    purRate = poRate;
+    if (poQtySum > 0) qty = poQtySum;
   }
   if (!purRate && itemId) {
     const inv = state.items.find(i => i.id === itemId);
     if (inv) purRate = Number(inv.buyPrice || 0);
   }
+
+  let saleQtySum = 0, saleValSum = 0, firstSaleRate = null;
   for (const b of c.bills) {
-    const l = matchLine(b, "sellPrice");
-    if (l) { saleRate = Number(l.rate || 0); qty = Number(l.qty || qty); hasSaleBill = true; break; }
+    for (const l of matchLines(b, "sellPrice")) {
+      hasSaleBill = true;
+      const lq = Number(l.qty || 0);
+      const lr = netLineUnitRate(l);
+      if (firstSaleRate === null) firstSaleRate = lr;
+      if (lq > 0) { saleQtySum += lq; saleValSum += lq * lr; }
+    }
+  }
+  if (hasSaleBill) {
+    if (saleQtySum > 0) {
+      saleRate = Number((saleValSum / saleQtySum).toFixed(2));
+      qty = saleQtySum;
+    } else if (firstSaleRate !== null) {
+      saleRate = firstSaleRate;
+    }
   }
 
-  const profit = hasSaleBill ? (saleRate - purRate) * qty : null;
-  const unbilledCost = !hasSaleBill ? (purRate * qty) : 0;
-  return { qtRate, soRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill };
+  const profit = hasSaleBill ? Number(((saleRate - purRate) * qty).toFixed(2)) : null;
+  const unbilledCost = !hasSaleBill ? Number((purRate * qty).toFixed(2)) : 0;
+  return { qtRate, soRate, poRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill };
 }
 
 function buildLinkedItemRouteRows(chains, q) {
@@ -14196,7 +14303,7 @@ function buildLinkedItemRouteRows(chains, q) {
     c.bills.forEach(d => getDocLinesNormalized(d, "sellPrice").forEach(l => ensureItem(l.name, l.itemId).billDocs.push({ id: d.id, date: d.date, qty: l.qty, rate: l.rate })));
 
     itemMap.forEach(rec => {
-      const { qtRate, soRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill } = getItemPurchaseAndSaleDetails(rec.itemId, rec.name, c);
+      const { qtRate, soRate, poRate, purRate, saleRate, qty, profit, unbilledCost, hasSaleBill } = getItemPurchaseAndSaleDetails(rec.itemId, rec.name, c);
       const searchHay = [
         c.party, rec.name,
         ...rec.qtDocs.map(x => `${x.id} ${x.date}`),
@@ -14223,6 +14330,7 @@ function buildLinkedItemRouteRows(chains, q) {
         billDate: rec.billDocs.map(x => formatSlashDate(x.date)).join(", ") || "-",
         qtRate,
         soRate,
+        poRate,
         purRate,
         saleRate,
         profit,
@@ -14307,6 +14415,7 @@ function renderLinkedRouteReportSection() {
           <th>Sale Order Date</th>
           <th>Purchase Order #</th>
           <th>Purchase Order Date</th>
+          <th class="owner-only">Purchase Order Rate</th>
           <th>Purchase Bill #</th>
           <th>Purchase Bill Date</th>
           <th>Sale Invoice #</th>
@@ -14330,6 +14439,7 @@ function renderLinkedRouteReportSection() {
           <td>${escapeHtml(r.soDate)}</td>
           <td>${escapeHtml(r.poNo)}</td>
           <td>${escapeHtml(r.poDate)}</td>
+          <td class="owner-only">${r.poRate !== null && r.poRate !== undefined ? fmtINR(r.poRate) : "-"}</td>
           <td>${escapeHtml(r.purNo)}</td>
           <td>${escapeHtml(r.purDate)}</td>
           <td>${escapeHtml(r.billNo)}</td>
@@ -14340,7 +14450,7 @@ function renderLinkedRouteReportSection() {
           <td>${r.saleRate !== null ? fmtINR(r.saleRate) : "-"}</td>
           <td class="owner-only" style="color:${r.profit === null ? "var(--muted)" : (r.profit >= 0 ? "var(--success)" : "var(--danger)")};font-weight:700;">${r.profit !== null ? fmtINR(r.profit) : "-"}</td>
           <td class="owner-only" style="color:${r.unbilledCost > 0 ? "var(--warning)" : "var(--muted)"};font-weight:600;">${r.unbilledCost > 0 ? fmtINR(r.unbilledCost) : "-"}</td>
-        </tr>`).join("") : `<tr><td colspan="19" class="empty-state">No linked route entries found for the selected filter.</td></tr>`}
+        </tr>`).join("") : `<tr><td colspan="20" class="empty-state">No linked route entries found for the selected filter.</td></tr>`}
       </tbody>
     </table>`;
   } else {
