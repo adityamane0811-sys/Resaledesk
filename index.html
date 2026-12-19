@@ -6649,7 +6649,8 @@ function exportSelectedCardRows(listKey, cardId, mode, title) {
   const slug = String(title || cardId).toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_selected";
   if (mode === "csv") { downloadRowsAsCsv([data.headers, ...data.rows], slug); return; }
   if (mode === "xlsx") {
-    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: data.headers, rows: data.rows }]);
+    const xlData = (cardId === "linkedReportCard") ? normalizeXlsxReportData(data.headers, data.rows) : data;
+    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: xlData.headers, rows: xlData.rows }]);
     if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
     showToast("Excel (.xlsx) downloaded");
     return;
@@ -6745,7 +6746,8 @@ const EXPORT_SUM_COLS = new Set([
   "gst amt", "line total", "bill total", "invoice total", "po total",
   "return total", "quote total", "order total", "challan total", "cn total",
   "receipt total", "voucher total", "allocated amount", "paid", "due",
-  "invoice discount", "taxable", "gst total", "shipping"
+  "invoice discount", "taxable", "gst total", "shipping",
+  "item profit", "pending / unbilled cost", "pending unbilled cost"
 ]);
 function appendExportTotalRow(headers, rows) {
   if (!Array.isArray(headers) || !Array.isArray(rows) || !rows.length) return rows;
@@ -6763,6 +6765,38 @@ function appendExportTotalRow(headers, rows) {
     return hasNum ? Number(sum.toFixed(2)) : "";
   });
   return [...rows, totalRow];
+}
+
+function normalizeXlsxReportData(headers, rows) {
+  if (!Array.isArray(headers) || !Array.isArray(rows) || !rows.length) return { headers, rows };
+  const sumIdx = new Set();
+  headers.forEach((h, i) => {
+    if (EXPORT_SUM_COLS.has(String(h || "").trim().toLowerCase())) sumIdx.add(i);
+  });
+  if (!sumIdx.size) return { headers, rows };
+  const parseCurr = v => {
+    if (typeof v === "number" && Number.isFinite(v)) return v;
+    const raw = String(v ?? "").trim();
+    if (!raw || raw === "-") return "";
+    const cleaned = raw.replace(/[₹$,\s]/g, "").replace(/[−–]/g, "-");
+    if (/^-?\d+(?:\.\d+)?$/.test(cleaned)) {
+      const n = Number(cleaned);
+      if (Number.isFinite(n)) return n;
+    }
+    return v;
+  };
+  const normRows = rows.map(r => r.map((val, cIdx) => {
+    if (sumIdx.has(cIdx)) return parseCurr(val);
+    // Also convert ₹-formatted rate columns to numbers without adding them to TOTAL
+    if (typeof val === "string" && /^[−–-]?\s*₹\s*[\d,]+(?:\.\d+)?$/.test(val.trim())) {
+      const n = parseCurr(val);
+      if (typeof n === "number") return n;
+    }
+    return val;
+  }));
+  const lastFirst = String((normRows[normRows.length - 1] || [])[0] || "").trim().toUpperCase();
+  const finalRows = lastFirst === "TOTAL" ? normRows : appendExportTotalRow(headers, normRows);
+  return { headers, rows: finalRows };
 }
 
 function buildSaleInvoicesItemExportData(onlySelected = false) {
@@ -6997,7 +7031,8 @@ function exportCardTable(cardId, mode, title) {
     return;
   }
   if (mode === "xlsx") {
-    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: data.headers, rows: data.rows }]);
+    const xlData = (cardId === "linkedReportCard") ? normalizeXlsxReportData(data.headers, data.rows) : data;
+    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: xlData.headers, rows: xlData.rows }]);
     if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
     showToast("Excel (.xlsx) downloaded");
     return;
@@ -15996,9 +16031,11 @@ function buildXlsxBlob(sheets) {
     }).join("");
     const lastCol = sh.headers.length ? xlsxColName(sh.headers.length - 1) : "A";
     const autoFilterXml = (sh.headers.length && lastDataRowNum >= 2) ? `<autoFilter ref="A1:${lastCol}${lastDataRowNum}"/>` : "";
+    const tabSel = i === 0 ? ' tabSelected="1"' : "";
+    const sheetViewsXml = `<sheetViews><sheetView${tabSel} workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`;
     zipFiles.push({
       name: `xl/worksheets/sheet${i + 1}.xml`,
-      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${sheetRowsXml}</sheetData>${autoFilterXml}</worksheet>`
+      data: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${sheetViewsXml}<sheetData>${sheetRowsXml}</sheetData>${autoFilterXml}</worksheet>`
     });
   });
   return buildZipBlob(zipFiles, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
