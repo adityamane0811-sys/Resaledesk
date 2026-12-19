@@ -1540,8 +1540,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="quoteListCard">
           <div class="section-head">
-            <div class="card-title">Quotations List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Quotations List</div><span class="badge badge-ok" id="quoteListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 quotes)</span></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="quoteCustomerFilter" style="max-width:190px;" onchange="renderQuotationsTable()"><option value="">All Customers</option></select>
               <input type="search" id="quoteListSearch" placeholder="Search quote, customer, item, date..." style="max-width:220px;" oninput="renderQuotationsTable()" />
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_quotations" onclick="toggleDuplicateListFilter('quotations')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','csv','quotations_list')">All CSV</button>
@@ -1614,8 +1615,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="soListCard">
           <div class="section-head">
-            <div class="card-title">Sale Orders List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Sale Orders List</div><span class="badge badge-ok" id="soListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 orders)</span></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="soCustomerFilter" style="max-width:190px;" onchange="renderSaleOrdersTable()"><option value="">All Customers</option></select>
               <input type="search" id="soListSearch" placeholder="Search order, customer, item, date..." style="max-width:220px;" oninput="renderSaleOrdersTable()" />
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_saleOrders" onclick="toggleDuplicateListFilter('saleOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','csv','sale_orders_list')">All CSV</button>
@@ -1679,8 +1681,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="challanListCard">
           <div class="section-head">
-            <div class="card-title">Delivery Challans List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Delivery Challans List</div><span class="badge badge-ok" id="challanListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 challans)</span></div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="challanCustomerFilter" style="max-width:190px;" onchange="renderChallansTable()"><option value="">All Customers</option></select>
               <input type="search" id="challanListSearch" placeholder="Search challan, party, item, date..." style="max-width:220px;" oninput="renderChallansTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('challanListCard','csv','delivery_challans_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('challanListCard','xlsx','delivery_challans_list')">All Excel</button>
@@ -1792,7 +1795,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <select id="saleInvoiceCustomerFilter" style="max-width:190px;" onchange="renderSaleInvoicesTable()"><option value="">All Customers</option></select>
-              <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option></select>
+              <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option><option value="missing_cost">Missing Buy Cost</option></select>
               <input type="search" id="saleInvoiceSearch" placeholder="Search invoice, party, item, date, mode..." style="max-width:240px;" oninput="renderSaleInvoicesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','csv','sale_invoices_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','xlsx','sale_invoices_list')">All Excel</button>
@@ -1857,7 +1860,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="customerBalancesPayInCard">
           <div class="section-head">
-            <div class="card-title">Customer Balances</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Customer Balances</div>
+              <span class="badge badge-ok" id="customerBalancesSummaryPill" style="font-size:12px;padding:5px 10px;">Total Due: ₹0.00 (0 customers)</span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="customerBalancePayInPartyFilter" style="max-width:190px;" onchange="renderPaymentInsTable()"><option value="">All Customers</option></select>
               <select id="customerBalancePayInFilter" style="max-width:180px;" onchange="renderPaymentInsTable()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
@@ -1928,8 +1934,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="cnHistoryCard">
           <div class="section-head">
-            <div class="card-title">Sales Returns / Credit Notes History</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Sales Returns / Credit Notes History</div><span class="badge badge-ok" id="cnListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 credit notes)</span></div>
             <div style="display:flex;gap:6px;">
+              <select id="cnCustomerFilter" style="max-width:190px;" onchange="renderCreditNotesTable()"><option value="">All Customers</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','csv','credit_notes_history')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','xlsx','credit_notes_history')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','pdf','Credit Notes History')">All PDF</button>
@@ -2211,7 +2218,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="purchaseBillsCard">
           <div class="section-head">
-            <div class="card-title">Purchase Bills History</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Purchase Bills History</div><span class="badge badge-ok" id="purchaseBillsSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 • Paid: ₹0.00 • Due: ₹0.00 (0 bills)</span></div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <select id="purchaseBillSupplierFilter" style="max-width:190px;" onchange="renderPurchasesTable()"><option value="">All Suppliers</option></select>
               <select id="purchaseBillFilter" style="max-width:165px;" onchange="renderPurchasesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Bills</option></select>
@@ -2275,7 +2282,10 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="supplierBalancesCard">
           <div class="section-head">
-            <div class="card-title">Supplier Balances</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Supplier Balances</div>
+              <span class="badge badge-out" id="supplierBalancesSummaryPill" style="font-size:12px;padding:5px 10px;">Total Due: ₹0.00 (0 suppliers)</span>
+            </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="supplierBalancePartyFilter" style="max-width:190px;" onchange="renderPaymentOutAndSuppliers()"><option value="">All Suppliers</option></select>
               <select id="supplierBalanceFilter" style="max-width:180px;" onchange="renderPaymentOutAndSuppliers()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
@@ -2357,8 +2367,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="prHistoryCard">
           <div class="section-head">
-            <div class="card-title">Purchase Returns History</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Purchase Returns History</div><span class="badge badge-ok" id="prListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 returns)</span></div>
             <div style="display:flex;gap:6px;">
+              <select id="prSupplierFilter" style="max-width:190px;" onchange="renderPurchaseReturnsTable()"><option value="">All Suppliers</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','csv','purchase_returns_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','xlsx','purchase_returns_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','pdf','Purchase Returns List')">All PDF</button>
@@ -2433,8 +2444,9 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
         </div>
         <div class="card" id="poHistoryCard">
           <div class="section-head">
-            <div class="card-title">Purchase Orders List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;"><div class="card-title" style="margin:0;">Purchase Orders List</div><span class="badge badge-ok" id="poListSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 (0 POs)</span></div>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+              <select id="poSupplierFilter" style="max-width:190px;" onchange="renderPoTable()"><option value="">All Suppliers</option></select>
               <input type="search" id="poListSearch" placeholder="Search PO #, supplier, SO, item, date, status..." style="max-width:250px;" oninput="renderPoTable()" />
               <input type="file" id="importPoCsvInput" accept=".csv,text/csv" style="display:none;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPoCsvTemplate()">CSV Template</button>
@@ -2520,6 +2532,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',-320)" title="Scroll table left">&#9664; Left</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="scrollTableWrap('expensesTableWrap',320)" title="Scroll table right">Right &#9654;</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_expenses" onclick="toggleDuplicateListFilter('expenses')">Duplicates Only</button>
+              <select id="expensePartyFilter" style="max-width:190px;" onchange="renderExpenseTables()"><option value="">All Paid To</option></select>
               <input type="search" id="expenseListSearch" placeholder="Search voucher, category, item, party..." style="max-width:230px;" oninput="renderExpenseTables()" />
               <button type="button" class="btn btn-primary btn-sm" onclick="logDueRecurringExpenses()">Log Due Recurring</button>
               <input type="file" id="importExpensesCsvInput" accept=".csv,text/csv" style="display:none;" />
@@ -6285,33 +6298,53 @@ function autoSyncZeroCostSaleInvoices() {
   openEntryErrorsAuditModal(false, "All");
 }
 
+let _lastBulkUndoSnap = null;
+function undoLastBulkAction() {
+  if (!_lastBulkUndoSnap) { showToast("No bulk action to undo"); return; }
+  const snap = _lastBulkUndoSnap;
+  if (snap.type === "cashToBank") {
+    snap.purchases.forEach(s => { const rec = (state.purchases || []).find(x => x.id === s.id); if (rec) rec.mode = s.mode; });
+    snap.paymentOuts.forEach(s => { const rec = (state.paymentOuts || []).find(x => x.id === s.id); if (rec) rec.mode = s.mode; });
+  } else if (snap.type === "resetStock") {
+    snap.items.forEach(s => { const rec = (state.items || []).find(x => x.id === s.id); if (rec) { rec.stock = s.stock; rec.alertQty = s.alertQty; } });
+  }
+  const label = snap.label;
+  _lastBulkUndoSnap = null;
+  saveState();
+  renderAll();
+  showToast(`Undid: ${label}`);
+  if (modalBackdrop && modalBackdrop.classList.contains("open") && snap.type === "cashToBank") {
+    openEntryErrorsAuditModal(false, "All");
+  }
+}
 function fixNegativeCashPurchasesToBank() {
   const defBank = typeof getDefaultBankPaymentMode === "function" ? getDefaultBankPaymentMode() : "Cash";
   if (!defBank || defBank === "Cash") {
     showToast("Add a Bank Account in Cash & Bank first.");
     return;
   }
-  let moved = 0;
-  (state.purchases || []).forEach(p => {
-    if ((!p.mode || p.mode === "Cash") && Number(p.paid || 0) > 0) {
-      p.mode = defBank;
-      moved++;
+  const purTargets = (state.purchases || []).filter(p => (!p.mode || p.mode === "Cash") && Number(p.paid || 0) > 0);
+  const poTargets = (state.paymentOuts || []).filter(po => !po.mode || po.mode === "Cash");
+  const totalCount = purTargets.length + poTargets.length;
+  if (!totalCount) { showToast("No Cash purchase/payment entries found to move."); return; }
+  openWarningModal(
+    "Confirm Move Cash Purchases → Bank",
+    `Move ${purTargets.length} Cash Purchase Bill(s) and ${poTargets.length} Cash Payment Out(s) (${totalCount} total) to Bank? You can Undo immediately afterward.`,
+    () => {
+      _lastBulkUndoSnap = {
+        type: "cashToBank",
+        label: `Moved ${totalCount} Cash entry(s) to Bank`,
+        purchases: purTargets.map(p => ({ id: p.id, mode: p.mode })),
+        paymentOuts: poTargets.map(po => ({ id: po.id, mode: po.mode }))
+      };
+      purTargets.forEach(p => { p.mode = defBank; });
+      poTargets.forEach(po => { po.mode = defBank; });
+      saveState();
+      renderAll();
+      showToast(`Moved ${totalCount} entry(s) to Bank! Use Undo Last Bulk Action in Entry Errors to revert.`, { sticky: true });
+      openEntryErrorsAuditModal(false, "All");
     }
-  });
-  (state.paymentOuts || []).forEach(po => {
-    if (!po.mode || po.mode === "Cash") {
-      po.mode = defBank;
-      moved++;
-    }
-  });
-  if (moved > 0) {
-    saveState();
-    renderAll();
-    showToast(`Moved ${moved} Cash purchase/payment entry(s) to Bank!`);
-  } else {
-    showToast("No Cash purchase/payment entries found to move.");
-  }
-  openEntryErrorsAuditModal(false, "All");
+  );
 }
 
 function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
@@ -6351,7 +6384,7 @@ function openEntryErrorsAuditModal(autoTriggered = false, filterCat = "All") {
         </label>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           ${allIssues.some(x => x.cat === "Zero Cost") ? `<button type="button" class="btn btn-primary btn-sm" onclick="autoSyncZeroCostSaleInvoices()">Auto-Sync Buy Costs</button>` : ""}
-          ${getCashInHand() < -0.01 ? `<button type="button" class="btn btn-primary btn-sm" onclick="fixNegativeCashPurchasesToBank()">Move Cash Purchases &rarr; Bank</button>` : ""}
+          ${_lastBulkUndoSnap ? `<button type="button" class="btn btn-secondary btn-sm" onclick="undoLastBulkAction()">Undo: ${escapeHtml(_lastBulkUndoSnap.label)}</button>` : ""}${getCashInHand() < -0.01 ? `<button type="button" class="btn btn-primary btn-sm" onclick="fixNegativeCashPurchasesToBank()">Move Cash Purchases &rarr; Bank</button>` : ""}
           <button type="button" class="btn btn-secondary btn-sm" onclick="modalBackdrop.classList.remove('open')">Close</button>
         </div>
       </div>
@@ -6653,7 +6686,7 @@ function exportSelectedCardRows(listKey, cardId, mode, title) {
   const slug = String(title || cardId).toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_selected";
   if (mode === "csv") { downloadRowsAsCsv([data.headers, ...data.rows], slug); return; }
   if (mode === "xlsx") {
-    const xlData = (cardId === "linkedReportCard") ? normalizeXlsxReportData(data.headers, data.rows) : data;
+    const xlData = ["linkedReportCard", "expensesListCard", "txReportCard", "partyReportCard", "gstReportCard", "itemStockReportCard"].includes(cardId) ? normalizeXlsxReportData(data.headers, data.rows) : data;
     const blob = buildXlsxBlob([{ sheetName: title || slug, headers: xlData.headers, rows: xlData.rows }]);
     if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
     showToast("Excel (.xlsx) downloaded");
@@ -6667,6 +6700,25 @@ function exportSelectedCardRows(listKey, cardId, mode, title) {
   const erpWrap = `<div class="erp-doc" style="max-width:100%;"><div class="erp-header"><div class="erp-brand">${getCompanyLogoImgHtml(p)}<div><h1>${escapeHtml(p.name || "ResaleDesk")}</h1><div class="erp-sub">${escapeHtml(p.address || "")}</div><div class="erp-sub">${p.phone ? "Ph: " + escapeHtml(p.phone) + " | " : ""}${sellerGstin ? "GSTIN: " + escapeHtml(sellerGstin) : ""}</div></div></div><div class="erp-doc-title"><h2>${escapeHtml(title + " (Selected)")}</h2><div class="erp-sub">Generated: ${escapeHtml(TODAY)} | ${data.rows.length} Selected</div></div></div>${tableHtml}</div>`;
   printErpHtml(erpWrap, wide);
 }
+function syncListPartyFilterSelect(selId, items, partyGetter, allLabel) {
+  const sel = document.getElementById(selId);
+  if (!sel) return "";
+  let cur = sel.value || "";
+  const map = new Map();
+  (items || []).forEach(x => {
+    const clean = String(partyGetter(x) || "").trim();
+    const key = clean.toLowerCase();
+    if (clean && !map.has(key)) map.set(key, clean);
+  });
+  const names = [...map.values()].sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = [`<option value="">${escapeHtml(allLabel)} (${names.length})</option>`]
+    .concat(names.map(n => `<option value="${escapeAttr(n)}">${escapeHtml(n)}</option>`)).join("");
+  const match = cur ? names.find(n => n.toLowerCase() === cur.toLowerCase()) : "";
+  if (match) { sel.value = match; cur = match; } else { sel.value = ""; cur = ""; }
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect(sel);
+  return cur;
+}
+
 function syncTableMultiSelect(listKey, cardId, tbodyId, titleLabel) {
   const card = document.getElementById(cardId), tbody = document.getElementById(tbodyId);
   if (!card || !tbody) return;
@@ -6751,7 +6803,9 @@ const EXPORT_SUM_COLS = new Set([
   "return total", "quote total", "order total", "challan total", "cn total",
   "receipt total", "voucher total", "allocated amount", "paid", "due",
   "invoice discount", "taxable", "gst total", "shipping",
-  "item profit", "pending / unbilled cost", "pending unbilled cost"
+  "item profit", "pending / unbilled cost", "pending unbilled cost",
+  "amount", "total", "inflow", "outflow", "taxable value", "cgst", "sgst", "igst", "gst amount",
+  "net profit", "gross profit", "expenses", "balance due", "total billed", "total paid", "stock value", "billed", "received"
 ]);
 function appendExportTotalRow(headers, rows) {
   if (!Array.isArray(headers) || !Array.isArray(rows) || !rows.length) return rows;
@@ -7035,7 +7089,7 @@ function exportCardTable(cardId, mode, title) {
     return;
   }
   if (mode === "xlsx") {
-    const xlData = (cardId === "linkedReportCard") ? normalizeXlsxReportData(data.headers, data.rows) : data;
+    const xlData = ["linkedReportCard", "expensesListCard", "txReportCard", "partyReportCard", "gstReportCard", "itemStockReportCard"].includes(cardId) ? normalizeXlsxReportData(data.headers, data.rows) : data;
     const blob = buildXlsxBlob([{ sheetName: title || slug, headers: xlData.headers, rows: xlData.rows }]);
     if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
     showToast("Excel (.xlsx) downloaded");
@@ -8590,14 +8644,19 @@ function getDuplicateProductGroups() {
 function resetAllProductsStockAndMinZero() {
   const count = (state.items || []).length;
   if (!count) { showToast("No products found"); return; }
-  openWarningModal("Reset All Stock & Min Stock to 0", `Set Stock Qty = 0 and Min Stock / Alert = 0 for all ${count} products?`, () => {
+  openWarningModal("Reset All Stock & Min Stock to 0", `Set Stock Qty = 0 and Min Stock / Alert = 0 for all ${count} products? (Undo available right after.)`, () => {
+    _lastBulkUndoSnap = {
+      type: "resetStock",
+      label: `Reset Stock & Min = 0 (${count} products)`,
+      items: (state.items || []).map(it => ({ id: it.id, stock: it.stock, alertQty: it.alertQty }))
+    };
     (state.items || []).forEach(it => {
       it.stock = 0;
       it.alertQty = 0;
     });
     saveState();
     renderAll();
-    showToast(`Reset Stock & Min Stock to 0 for ${count} products`);
+    showToast(`Reset Stock & Min Stock to 0 for ${count} products (Undo available in Entry Errors)`);
   });
 }
 function updateMergeDuplicatesBtn() {
@@ -10065,12 +10124,19 @@ function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
   const qq = (document.getElementById("quoteListSearch")?.value || "").trim();
   const dupQtIds = getDuplicateEntryIds(state.quotations, ["QT-"], x => x.customer, x => x.total);
+  const qtCustFilt = syncListPartyFilterSelect("quoteCustomerFilter", state.quotations, x => x.customer, "All Customers");
   const qtList = (activeDuplicateListFilters.has("quotations") ? sortDocsSequentialDesc(state.quotations).filter(q => dupQtIds.has(q.id)) : sortDocsSequentialDesc(state.quotations)).filter(q => {
+    if (qtCustFilt && String(q.customer || "").trim().toLowerCase() !== qtCustFilt.toLowerCase()) return false;
     if (!qq) return true;
     const dueDt = resolveDueDateForRecord(q, q.customer);
     const qLines = getDocLinesNormalized(q, "rate");
     return matchesCaseInsensitiveTokens(`${q.id} ${formatSlashDate(q.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${q.customer} ${q.itemName || ""} ${qLines.map(l => l.name || "").join(" ")} ${q.status || ""} ${Number(q.total || 0).toFixed(2)}`, qq);
   });
+  const qtPill = document.getElementById("quoteListSummaryPill");
+  if (qtPill) {
+    const qtTot = qtList.reduce((a, b) => a + Number(b.total || 0), 0);
+    qtPill.innerHTML = `Total: ${fmtINR(qtTot)} (${qtList.length} quote${qtList.length === 1 ? "" : "s"})`;
+  }
   tbody.innerHTML = qtList.length ? qtList.map(q => {
     const dueDt = resolveDueDateForRecord(q, q.customer);
     const lines = getDocLinesNormalized(q, "rate");
@@ -10257,12 +10323,19 @@ function renderSaleOrdersTable() {
   const tbody = document.getElementById("saleOrdersTableBody");
   const sq = (document.getElementById("soListSearch")?.value || "").trim();
   const dupSoIds = getDuplicateEntryIds(state.saleOrders, ["SO-"], x => x.customer, x => x.total);
+  const soCustFilt = syncListPartyFilterSelect("soCustomerFilter", state.saleOrders, x => x.customer, "All Customers");
   const soList = (activeDuplicateListFilters.has("saleOrders") ? sortDocsSequentialDesc(state.saleOrders).filter(so => dupSoIds.has(so.id)) : sortDocsSequentialDesc(state.saleOrders)).filter(so => {
+    if (soCustFilt && String(so.customer || "").trim().toLowerCase() !== soCustFilt.toLowerCase()) return false;
     if (!sq) return true;
     const dueDt = resolveDueDateForRecord(so, so.customer);
     const sLines = getDocLinesNormalized(so, "rate");
     return matchesCaseInsensitiveTokens(`${so.id} ${formatSlashDate(so.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${so.customer} ${so.itemName || ""} ${sLines.map(l => l.name || "").join(" ")} ${so.status || ""} ${Number(so.total || 0).toFixed(2)}`, sq);
   });
+  const soPill = document.getElementById("soListSummaryPill");
+  if (soPill) {
+    const soTot = soList.reduce((a, b) => a + Number(b.total || 0), 0);
+    soPill.innerHTML = `Total: ${fmtINR(soTot)} (${soList.length} order${soList.length === 1 ? "" : "s"})`;
+  }
   tbody.innerHTML = soList.length ? soList.map(so => {
     const soPend = getDocPendingQtyForInvoice(so, "sourceOrderId", "rate");
     const soPo = getSoPoCoverageSummary(so);
@@ -10332,11 +10405,18 @@ function exportSingleChallanPdf(id) {
 function renderChallansTable() {
   const tbody = document.getElementById("challansTableBody");
   const cq = (document.getElementById("challanListSearch")?.value || "").trim();
+  const dcCustFilt = syncListPartyFilterSelect("challanCustomerFilter", state.challans, x => x.customer, "All Customers");
   const cList = sortDocsSequentialDesc(state.challans).filter(c => {
+    if (dcCustFilt && String(c.customer || "").trim().toLowerCase() !== dcCustFilt.toLowerCase()) return false;
     if (!cq) return true;
     const cLines = getDocLinesNormalized(c, "rate");
     return matchesCaseInsensitiveTokens(`${c.id} ${c.date} ${c.customer} ${c.purpose || ""} ${c.itemName || ""} ${cLines.map(l => l.name || "").join(" ")} ${c.status || ""} ${Number(c.total || 0).toFixed(2)}`, cq);
   });
+  const dcPill = document.getElementById("challanListSummaryPill");
+  if (dcPill) {
+    const dcTot = cList.reduce((a, b) => a + Number(b.total || 0), 0);
+    dcPill.innerHTML = `Total: ${fmtINR(dcTot)} (${cList.length} challan${cList.length === 1 ? "" : "s"})`;
+  }
   tbody.innerHTML = cList.length ? cList.map(c => {
     const lines = getDocLinesNormalized(c, "rate");
     const docKey = "dc:" + c.id;
@@ -10672,14 +10752,20 @@ document.getElementById("saveSaleBtn").addEventListener("click", () => {
       syncSerialsOnSale(oldBill.serials, false);
     }
   }
+  const shortItems = [];
   for (const ln of lines) {
     if (ln.kind === "product") {
       const inv = findInventoryItem(ln.itemId, ln.name);
-      if (!inv || Number(inv.stock) < ln.qty) {
-        if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = findInventoryItem(ol.itemId, ol.name); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); }
-        showToast(`Insufficient stock for ${ln.name} (Available: ${inv ? Number(inv.stock || 0) : 0}, Required: ${ln.qty})`, { sticky: true }); return;
+      const avail = inv ? Number(inv.stock || 0) : 0;
+      if (!inv || avail < ln.qty) {
+        shortItems.push({ itemId: inv ? inv.id : "", name: ln.name, avail, req: Number(ln.qty || 0), canEdit: !!inv });
       }
     }
+  }
+  if (shortItems.length) {
+    if (editId) { const oldBill = state.sales.find(b => b.id === editId); if (oldBill) (oldBill.lines || []).forEach(ol => { if (ol.kind !== "service") { const iv = findInventoryItem(ol.itemId, ol.name); if (iv) iv.stock = Number(iv.stock) - Number(ol.qty || 0); } }); }
+    openQuickStockShortfallModal(shortItems);
+    return;
   }
   lines.forEach(ln => { if (ln.kind === "product") { const inv = findInventoryItem(ln.itemId, ln.name); if (inv) inv.stock = Number(inv.stock) - ln.qty; } });
   const serials = document.getElementById("saleSerials").value.split(",").map(s => s.trim()).filter(Boolean);
@@ -10778,13 +10864,19 @@ function renderSaleInvoicesTable() {
   const dupSaleIds = getDuplicateEntryIds(state.sales, ["BILL-", "INV-"], x => x.customer, x => x.total);
   const saleDupOpt = document.querySelector('#saleInvoiceFilter option[value="duplicates"]');
   if (saleDupOpt) saleDupOpt.textContent = dupSaleIds.size ? `Duplicate Invoices (${dupSaleIds.size})` : "Duplicate Invoices";
+  const saleMissOpt = document.querySelector('#saleInvoiceFilter option[value="missing_cost"]');
+  if (saleMissOpt) {
+    const missCnt = (state.sales || []).filter(s => getDocLinesNormalized(s, "sellPrice").some(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0)).length;
+    saleMissOpt.textContent = missCnt ? `Missing Buy Cost (${missCnt})` : "Missing Buy Cost";
+  }
   const list = sortDocsSequentialDesc(state.sales).filter(s => {
     const mCust = !cFilt || String(s.customer || "").trim() === cFilt;
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const sLines = getDocLinesNormalized(s, "sellPrice");
     const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${formatSlashDate(s.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${s.customer || ""} ${s.phone || ""} ${sLines.map(l => l.name || "").join(" ")} ${describeMode(s.mode)} ${Number(s.total || 0).toFixed(2)} ${Number(s.paid || 0).toFixed(2)} ${Number(s.due || 0).toFixed(2)}`, q);
     const dAmt = Number(s.due || 0);
-    const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id));
+    const hasMissingCost = sLines.some(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
+    const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id)) || (sFilt === "missing_cost" && hasMissingCost);
     return mCust && mTxt && mF;
   });
   const sumPill = document.getElementById("saleInvoicesSummaryPill");
@@ -11402,6 +11494,11 @@ function renderPaymentInsTable() {
       if (typeof syncSearchableSelect === "function") syncSearchableSelect(cbPartySel);
     }
     const custs = allCusts.filter(c => (!cbPartyFilt || String(c.name || "").trim() === cbPartyFilt) && (cbFilter !== "due" || Number(c.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+    const cbPill = document.getElementById("customerBalancesSummaryPill");
+    if (cbPill) {
+      const cbDueSum = custs.reduce((a, b) => a + Number(b.due || 0), 0);
+      cbPill.innerHTML = `Total Due: ${fmtINR(cbDueSum)} (${custs.length} customer${custs.length === 1 ? "" : "s"})`;
+    }
     cbBody.innerHTML = custs.length
       ? custs.map(c => {
           const allCustBills = sortBillsByInvoiceDate((state.sales || []).filter(s => (s.customer || "Walk-in Customer").trim() === c.name), cbSort);
@@ -11549,8 +11646,14 @@ function exportSingleCnPdf(id) {
 }
 function renderCreditNotesTable() {
   const tbody = document.getElementById("creditNotesTableBody"); if (!tbody) return;
-  const list = state.creditNotes || [];
-  tbody.innerHTML = list.length ? sortDocsSequentialDesc(list).map(cn => {
+  const cnCustFilt = syncListPartyFilterSelect("cnCustomerFilter", state.creditNotes || [], x => x.customer, "All Customers");
+  const list = sortDocsSequentialDesc(state.creditNotes || []).filter(cn => !cnCustFilt || String(cn.customer || "").trim().toLowerCase() === cnCustFilt.toLowerCase());
+  const cnPill = document.getElementById("cnListSummaryPill");
+  if (cnPill) {
+    const cnTot = list.reduce((a, b) => a + Number(b.total || 0), 0);
+    cnPill.innerHTML = `Total: ${fmtINR(cnTot)} (${list.length} credit note${list.length === 1 ? "" : "s"})`;
+  }
+  tbody.innerHTML = list.length ? list.map(cn => {
     const lines = getDocLinesNormalized(cn, "rate");
     const docKey = "cn:" + cn.id;
     const isExp = expandedDocRows.has(docKey);
@@ -11683,7 +11786,7 @@ function renderPurchasesTable() { const tbody = document.getElementById("purchas
     const isExp = expandedDocRows.has(docKey);
     const mainRow = `<tr><td><strong>${highlightMatchHtml(p.id, pq)}</strong>${p.supplierInvoiceNo ? `<div style="font-size:11px;color:var(--muted);">Supp Inv: <strong>${highlightMatchHtml(p.supplierInvoiceNo, pq)}</strong>${p.supplierInvoiceDate ? " (" + escapeHtml(formatSlashDate(p.supplierInvoiceDate)) + ")" : ""}</div>` : ""}${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(p.date), pq)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), pq)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(p.supplier, pq)}</td><td>${highlightMatchHtml(p.itemName, pq)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
-  }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; syncTableMultiSelect("purchases", "purchaseBillsCard", "purchasesTableBody", "Purchase Bills History"); }
+  }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; const pPill = document.getElementById("purchaseBillsSummaryPill"); if (pPill) { const pTot = list.reduce((a, b) => a + Number(b.total || 0), 0); const pPaid = list.reduce((a, b) => a + Number(b.paid || 0), 0); const pDue = list.reduce((a, b) => a + (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))), 0); pPill.innerHTML = `Total: ${fmtINR(pTot)} &bull; Paid: ${fmtINR(pPaid)} &bull; Due: ${fmtINR(pDue)} (${list.length} bill${list.length === 1 ? "" : "s"})`; } syncTableMultiSelect("purchases", "purchaseBillsCard", "purchasesTableBody", "Purchase Bills History"); }
 
 /* Payment Out */
 let selectedPayOutBillIds = [];
@@ -12524,6 +12627,11 @@ function renderPaymentOutAndSuppliers() {
     if (typeof syncSearchableSelect === "function") syncSearchableSelect(sbPartySel);
   }
   const supps = allSupps.filter(s => (!sbPartyFilt || String(s.supplier || "").trim() === sbPartyFilt) && (sbFilter !== "due" || Number(s.due || 0) > 0.005)).sort((a, b) => Number(b.due || 0) - Number(a.due || 0));
+  const sbPill = document.getElementById("supplierBalancesSummaryPill");
+  if (sbPill) {
+    const sbDueSum = supps.reduce((a, b) => a + Number(b.due || 0), 0);
+    sbPill.innerHTML = `Total Due: ${fmtINR(sbDueSum)} (${supps.length} supplier${supps.length === 1 ? "" : "s"})`;
+  }
   document.getElementById("supplierBalancesBody").innerHTML = supps.length
     ? supps.map(s => {
         const allSupBills = sortBillsByInvoiceDate(state.purchases.filter(p => (p.supplier || "Supplier").trim() === s.supplier), sbSort);
@@ -12668,7 +12776,14 @@ function exportSinglePrPdf(id) {
 }
 function renderPurchaseReturnsTable() {
   const tbody = document.getElementById("purchaseReturnsTableBody");
-  tbody.innerHTML = state.purchaseReturns.length ? sortDocsSequentialDesc(state.purchaseReturns).map(pr => {
+  const prSupFilt = syncListPartyFilterSelect("prSupplierFilter", state.purchaseReturns, x => x.supplier, "All Suppliers");
+  const prList = sortDocsSequentialDesc(state.purchaseReturns || []).filter(pr => !prSupFilt || String(pr.supplier || "").trim().toLowerCase() === prSupFilt.toLowerCase());
+  const prPill = document.getElementById("prListSummaryPill");
+  if (prPill) {
+    const prTot = prList.reduce((a, b) => a + Number(b.total || 0), 0);
+    prPill.innerHTML = `Total: ${fmtINR(prTot)} (${prList.length} return${prList.length === 1 ? "" : "s"})`;
+  }
+  tbody.innerHTML = prList.length ? prList.map(pr => {
     const lines = getDocLinesNormalized(pr, "rate");
     const docKey = "pr:" + pr.id;
     const isExp = expandedDocRows.has(docKey);
@@ -13360,8 +13475,10 @@ function renderPoTable() {
   const q = (document.getElementById("poListSearch") && document.getElementById("poListSearch").value || "").trim();
   const dupPoIds = getDuplicateEntryIds(state.purchaseOrders, ["PO-"], x => x.supplier, x => x.total);
   const poDupOnly = activeDuplicateListFilters.has("purchaseOrders");
+  const poSupFilt = syncListPartyFilterSelect("poSupplierFilter", state.purchaseOrders, x => x.supplier, "All Suppliers");
   const list = sortDocsSequentialDesc(state.purchaseOrders).filter(po => {
     if (poDupOnly && !dupPoIds.has(po.id)) return false;
+    if (poSupFilt && String(po.supplier || "").trim().toLowerCase() !== poSupFilt.toLowerCase()) return false;
     const dueDt = resolveDueDateForRecord(po, po.supplier);
     const { itemDetails, linkedPurs, computedStatus, totalPend } = getPoFulfillmentSummary(po);
     const isOverdue = computedStatus !== "Received" && dueDt && dueDt < TODAY;
@@ -13376,6 +13493,11 @@ function renderPoTable() {
     return true;
   });
 
+  const poPill = document.getElementById("poListSummaryPill");
+  if (poPill) {
+    const poTot = list.reduce((a, b) => a + Number(b.total || 0), 0);
+    poPill.innerHTML = `Total: ${fmtINR(poTot)} (${list.length} PO${list.length === 1 ? "" : "s"})`;
+  }
   let totalBalPoVal = 0, balPoCount = 0;
   list.forEach(po => {
     const f = getPoFulfillmentSummary(po);
@@ -13797,7 +13919,9 @@ function renderExpenseTables() {
   const eq = (document.getElementById("expenseListSearch")?.value || "").trim();
   const dupExpIds = getDuplicateEntryIds(state.expenses, ["EXP-"], x => x.party || x.category, x => x.amount);
   const expDupOnly = activeDuplicateListFilters.has("expenses");
+  const expPartyFilt = typeof syncListPartyFilterSelect === "function" ? syncListPartyFilterSelect("expensePartyFilter", state.expenses || [], e => e.party || e.refSupplier, "All Paid To") : "";
   const expList = (expDupOnly ? sortDocsSequentialDesc(state.expenses).filter(e => dupExpIds.has(e.id)) : sortDocsSequentialDesc(state.expenses)).filter(e => {
+    if (expPartyFilt && String(e.party || e.refSupplier || "").trim().toLowerCase() !== expPartyFilt.toLowerCase()) return false;
     if (!eq) return true;
     return matchesCaseInsensitiveTokens(`${e.id || ""} ${e.date || ""} ${formatSlashDate(e.date)} ${e.category || ""} ${e.expItemName || ""} ${e.party || ""} ${e.refNo || ""} ${e.refDate || ""} ${e.refDate ? formatSlashDate(e.refDate) : ""} ${e.collectionFrom || ""} ${e.deliveredTo || ""} ${e.refPoId || ""} ${e.recurring || "One-Time"} ${e.title || ""} ${describeMode(e.mode)} ${Number(e.amount || 0).toFixed(2)} ${formatPlainINR(e.amount || 0)}`, eq);
   });
@@ -16359,6 +16483,55 @@ function openThermalBillPrint(billId) {
   triggerDirectPrint();
 }
 
+function openQuickStockShortfallModal(shortItems) {
+  document.getElementById("modalTitle").textContent = "Insufficient Stock — Quick Stock Update";
+  modalBody.innerHTML = `
+    <div style="margin-top:8px;">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:10px;">Update stock qty below and click <strong>Update Stock &amp; Save Invoice</strong> to issue this invoice immediately.</p>
+      <div class="table-wrap" style="margin-bottom:12px;">
+        <table>
+          <thead><tr><th>Item</th><th>Available</th><th>Required</th><th>New Stock Qty</th></tr></thead>
+          <tbody>
+            ${shortItems.map((it, idx) => `
+              <tr>
+                <td><strong>${escapeHtml(it.name)}</strong>${it.canEdit ? "" : ' <span class="badge badge-out">Not in Items Master</span>'}</td>
+                <td>${it.avail}</td>
+                <td style="color:var(--danger);font-weight:700;">${it.req}</td>
+                <td>${it.canEdit ? `<input type="number" class="qs-stock-inp" data-item-id="${escapeAttr(it.itemId)}" min="${it.req}" step="any" value="${it.req}" style="max-width:110px;font-weight:700;" />` : `<span style="color:var(--muted);font-size:12px;">Add item first</span>`}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" onclick="modalBackdrop.classList.remove('open')">Cancel</button>
+        ${shortItems.every(x => x.canEdit) ? `<button type="button" class="btn btn-success" onclick="applyQuickStockAndSaveSale()">Update Stock &amp; Save Invoice</button>` : ""}
+      </div>
+    </div>
+  `;
+  modalBackdrop.classList.add("open");
+}
+function applyQuickStockAndSaveSale() {
+  const inputs = [...document.querySelectorAll(".qs-stock-inp")];
+  let updated = 0;
+  inputs.forEach(inp => {
+    const id = inp.dataset.itemId;
+    const val = Math.max(0, parseFloat(inp.value) || 0);
+    const inv = (state.items || []).find(i => i.id === id);
+    if (inv) { inv.stock = val; updated++; }
+  });
+  if (updated > 0) {
+    saveState();
+    renderAll();
+  }
+  modalBackdrop.classList.remove("open");
+  showToast(`Updated stock for ${updated} item(s). Saving invoice...`);
+  const form = document.getElementById("saleForm");
+  if (form) {
+    if (typeof form.requestSubmit === "function") form.requestSubmit();
+    else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+  }
+}
+
 function openBillModal(billId) {
   const b = state.sales.find(s => s.id === billId); if (!b) return;
   const isGst = Number(b.gstTotal || 0) > 0 || b.taxMode === "add" || b.taxMode === "inclusive";
@@ -16369,6 +16542,7 @@ function openBillModal(billId) {
     <div id="receiptPrintable" style="margin:12px 0;">${erpHtml}</div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
       <select id="erpCopySelect" style="width:auto;padding:5px 8px;font-size:12px;" onchange="changeErpCopyLabel(this.value)"><option value="ORIGINAL FOR RECIPIENT">Original for Recipient</option><option value="DUPLICATE FOR TRANSPORTER">Duplicate for Transporter</option><option value="TRIPLICATE FOR SUPPLIER">Triplicate for Supplier</option></select>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="printAllThreeSaleCopies('${b.id}')" title="Print Original, Duplicate & Triplicate back-to-back (3 pages)">Print All 3 Copies</button>
       <button class="btn btn-secondary btn-sm" onclick="exportSingleSaleCsv('${b.id}')">Download CSV</button>
       <button class="btn btn-secondary btn-sm" onclick="exportSingleSaleExcel('${b.id}')">Download Excel</button>
       <button class="btn btn-success btn-sm" onclick="shareOnWhatsApp('sale','${b.id}')">Share WhatsApp</button>
@@ -16380,6 +16554,23 @@ function openBillModal(billId) {
   const billCopySel = document.getElementById("erpCopySelect");
   if (billCopySel) billCopySel.value = activePrintCopyLabel || "ORIGINAL FOR RECIPIENT";
   modalBackdrop.classList.add("open");
+}
+
+function printAllThreeSaleCopies(billId) {
+  const b = (state.sales || []).find(s => s.id === billId);
+  if (!b) return;
+  const prevCopy = activePrintCopyLabel;
+  const labels = ["ORIGINAL FOR RECIPIENT", "DUPLICATE FOR TRANSPORTER", "TRIPLICATE FOR SUPPLIER"];
+  const pages = labels.map((lbl, idx) => {
+    activePrintCopyLabel = lbl;
+    const html = buildSaleErpHtml(b);
+    return idx < labels.length - 1
+      ? `<div style="page-break-after:always;break-after:page;">${html}</div>`
+      : `<div>${html}</div>`;
+  }).join("");
+  activePrintCopyLabel = prevCopy;
+  lastPrintHtml = pages;
+  triggerDirectPrint();
 }
 
 function printReceipt() {
