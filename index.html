@@ -1545,6 +1545,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <input type="search" id="quoteListSearch" placeholder="Search quote, customer, item, date..." style="max-width:220px;" oninput="renderQuotationsTable()" />
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_quotations" onclick="toggleDuplicateListFilter('quotations')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','csv','quotations_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','xlsx','quotations_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('quotations')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('quoteListCard','pdf','Quotations List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('quoteListCard','print','Quotations List')">All Print</button>
@@ -1618,6 +1619,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <input type="search" id="soListSearch" placeholder="Search order, customer, item, date..." style="max-width:220px;" oninput="renderSaleOrdersTable()" />
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_saleOrders" onclick="toggleDuplicateListFilter('saleOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','csv','sale_orders_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','xlsx','sale_orders_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('saleOrders')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('soListCard','pdf','Sale Orders List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('soListCard','print','Sale Orders List')">All Print</button>
@@ -1681,6 +1683,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <input type="search" id="challanListSearch" placeholder="Search challan, party, item, date..." style="max-width:220px;" oninput="renderChallansTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('challanListCard','csv','delivery_challans_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('challanListCard','xlsx','delivery_challans_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('challans')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('challanListCard','pdf','Delivery Challans List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('challanListCard','print','Delivery Challans List')">All Print</button>
@@ -1789,6 +1792,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option></select>
               <input type="search" id="saleInvoiceSearch" placeholder="Search invoice, party, item, date, mode..." style="max-width:240px;" oninput="renderSaleInvoicesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','csv','sale_invoices_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','xlsx','sale_invoices_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('sales')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','pdf','Sale Invoices List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('saleInvoicesCard','print','Sale Invoices List')">All Print</button>
@@ -1857,6 +1861,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <select id="customerBalancePayInFilter" style="max-width:180px;" onchange="renderPaymentInsTable()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
               <select id="customerBalancePayInSort" style="max-width:185px;" onchange="renderPaymentInsTable()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','csv','customer_balances')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','xlsx','customer_balances')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','pdf','Customer Balances')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('customerBalancesPayInCard','print','Customer Balances')">All Print</button>
             </div>
@@ -1879,7 +1884,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayInCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoMatchPayInsModal()">Auto-Match Invoices</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','csv','payment_in_log')">All CSV</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('paymentIns')">All Excel</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','xlsx','payment_in_log')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('payInHistoryCard','pdf','Payment In Log')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('payInHistoryCard','print','Payment In Log')">All Print</button>
             </div>
@@ -1924,6 +1929,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title">Sales Returns / Credit Notes History</div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','csv','credit_notes_history')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','xlsx','credit_notes_history')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('cnHistoryCard','pdf','Credit Notes History')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('cnHistoryCard','print','Credit Notes History')">All Print</button>
             </div>
@@ -2008,6 +2014,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" id="mergeDuplicateProductsBtn" onclick="mergeDuplicateProducts()">Merge Duplicates</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal()">Print Labels</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('productsStockCard','csv','products_stock_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('productsStockCard','xlsx','products_stock_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('productsStockCard','pdf','Products Stock List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('productsStockCard','print','Products Stock List')">All Print</button>
             </div>
@@ -2208,6 +2215,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <select id="purchaseBillFilter" style="max-width:165px;" onchange="renderPurchasesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Bills</option></select>
               <input type="search" id="purchaseBillSearch" placeholder="Search bill, supplier, item, date, amount..." style="max-width:240px;" oninput="renderPurchasesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','csv','purchase_bills_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','xlsx','purchase_bills_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('purchaseBillsCard','pdf','Purchase Bills List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('purchaseBillsCard','print','Purchase Bills List')">All Print</button>
             </div>
@@ -2271,6 +2279,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <select id="supplierBalanceFilter" style="max-width:180px;" onchange="renderPaymentOutAndSuppliers()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
               <select id="supplierBalanceSort" style="max-width:185px;" onchange="renderPaymentOutAndSuppliers()"><option value="desc" selected>Bill Date (Newest)</option><option value="asc">Bill Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','csv','supplier_balances')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','xlsx','supplier_balances')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierBalancesCard','pdf','Supplier Balances')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierBalancesCard','print','Supplier Balances')">All Print</button>
             </div>
@@ -2293,6 +2302,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPayOutCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoMatchPayOutsModal()">Auto-Match Bills</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','csv','payment_out_log')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','xlsx','payment_out_log')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('paymentOutLogCard','pdf','Payment Out Log')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('paymentOutLogCard','print','Payment Out Log')">All Print</button>
             </div>
@@ -2348,6 +2358,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title">Purchase Returns History</div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','csv','purchase_returns_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','xlsx','purchase_returns_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('prHistoryCard','pdf','Purchase Returns List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('prHistoryCard','print','Purchase Returns List')">All Print</button>
             </div>
@@ -2429,6 +2440,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" onclick="openAutoLinkPoBillsModal()">Auto-Link Bills</button>
               <button type="button" class="btn btn-secondary btn-sm" id="dupToggle_purchaseOrders" onclick="toggleDuplicateListFilter('purchaseOrders')">Duplicates Only</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','csv','purchase_orders_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','xlsx','purchase_orders_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('poHistoryCard','pdf','Purchase Orders List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('poHistoryCard','print','Purchase Orders List')">All Print</button>
             </div>
@@ -2512,6 +2524,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadExpensesCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importExpensesCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','csv','expenses_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','xlsx','expenses_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('expensesListCard','pdf','Expenses List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('expensesListCard','print','Expenses List')">All Print</button>
             </div>
@@ -2636,6 +2649,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadBankAccountsCsvTemplate()">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importBanksCsvInput').click()">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('bankListCard','csv','bank_accounts_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('bankListCard','xlsx','bank_accounts_list')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('bankListCard','pdf','Bank Accounts List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('bankListCard','print','Bank Accounts List')">All Print</button>
             </div>
@@ -2844,6 +2858,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <button type="button" class="btn btn-secondary btn-sm" onclick="downloadPartiesCsvTemplate()">CSV Template</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('importPartiesCsvInput').click()">Import CSV</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesMasterListCard','csv','parties_master_list')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesMasterListCard','xlsx','parties_master_list')">All Excel</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesMasterListCard','pdf','Parties Master Directory')">All PDF</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('partiesMasterListCard','print','Parties Master Directory')">All Print</button>
           </div>
@@ -2877,6 +2892,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <select id="customerBalanceFilter" style="max-width:180px;" onchange="renderParties()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
             <select id="customerBalanceSort" style="max-width:185px;" onchange="renderParties()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','csv','parties_ledger')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','xlsx','parties_ledger')">All Excel</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partiesLedgerCard','pdf','Parties Ledger')">All PDF</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('partiesLedgerCard','print','Parties Ledger')">All Print</button>
           </div>
@@ -2896,6 +2912,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <select id="supplierLedgerFilter" style="max-width:180px;" onchange="renderParties()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
             <select id="supplierLedgerSort" style="max-width:185px;" onchange="renderParties()"><option value="desc" selected>Bill Date (Newest)</option><option value="asc">Bill Date (Oldest)</option></select>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','csv','supplier_payables')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','xlsx','supplier_payables')">All Excel</button>
             <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','pdf','Supplier Payables')">All PDF</button>
             <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('supplierPayablesLedgerCard','print','Supplier Payables')">All Print</button>
           </div>
@@ -2976,6 +2993,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <button type="button" class="btn btn-secondary btn-sm" id="txReportTemplateBtn" onclick="downloadTxReportCsvTemplate()" style="display:none;">CSV Template</button>
               <button type="button" class="btn btn-primary btn-sm" id="txReportImportBtn" onclick="document.getElementById('importTxReportCsvInput').click()" style="display:none;">Import CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('txReportCard','csv','transaction_report')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('txReportCard','xlsx','transaction_report')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('txReportCard','pdf','Transaction Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('txReportCard','print','Transaction Report')">All Print</button>
             </div>
@@ -3003,6 +3021,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
               <select id="partyReportBalanceFilter" style="max-width:180px;display:none;" onchange="renderReportsSection()"><option value="due" selected>Due Payment Only</option><option value="all">All Bills</option></select>
               <select id="partyReportDateSort" style="max-width:185px;display:none;" onchange="renderReportsSection()"><option value="desc" selected>Invoice Date (Newest)</option><option value="asc">Invoice Date (Oldest)</option></select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partyReportCard','csv','party_report')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partyReportCard','xlsx','party_report')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('partyReportCard','pdf','Party Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('partyReportCard','print','Party Report')">All Print</button>
             </div>
@@ -3028,6 +3047,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="card-title" id="gstReportTitle">GSTR1</div>
             <div style="display:flex;gap:6px;">
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('gstReportCard','csv','gst_report')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('gstReportCard','xlsx','gst_report')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('gstReportCard','pdf','GST Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('gstReportCard','print','GST Report')">All Print</button>
             </div>
@@ -3053,6 +3073,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
                 <option value="out_of_stock">Out of Stock (0)</option>
               </select>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('itemStockReportCard','csv','item_stock_report')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('itemStockReportCard','xlsx','item_stock_report')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('itemStockReportCard','pdf','Item Stock Report')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('itemStockReportCard','print','Item Stock Report')">All Print</button>
             </div>
@@ -3129,6 +3150,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
               <input type="search" id="rptLinkedSearch" placeholder="Search doc #, party, item..." style="max-width:220px;" oninput="renderReportsSection()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('linkedReportCard','csv','linked_route_trail')">All CSV</button>
+              <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('linkedReportCard','xlsx','linked_route_trail')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('linkedReportCard','pdf','Linked Route Trail')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('linkedReportCard','print','Linked Route Trail')">All Print</button>
               <button type="button" class="btn btn-secondary btn-sm" id="linkedUnbilledBtn" onclick="toggleLinkedUnbilledFilter()">Unbilled Items</button>
@@ -6626,6 +6648,12 @@ function exportSelectedCardRows(listKey, cardId, mode, title) {
   if (!data || !data.rows.length) { showToast("Select at least one row first"); return; }
   const slug = String(title || cardId).toLowerCase().replace(/[^a-z0-9]+/g, "_") + "_selected";
   if (mode === "csv") { downloadRowsAsCsv([data.headers, ...data.rows], slug); return; }
+  if (mode === "xlsx") {
+    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: data.headers, rows: data.rows }]);
+    if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
+    showToast("Excel (.xlsx) downloaded");
+    return;
+  }
   lastTableExportCtx = { cardId, title: title + " (Selected)" };
   lastErpDocPayload = null;
   const wide = data.headers.length >= 9 && exportFormatMode === "horizontal";
@@ -6966,6 +6994,12 @@ function exportCardTable(cardId, mode, title) {
   const slug = String(title || cardId).toLowerCase().replace(/[^a-z0-9]+/g, "_");
   if (mode === "csv") {
     downloadRowsAsCsv([data.headers, ...data.rows], slug);
+    return;
+  }
+  if (mode === "xlsx") {
+    const blob = buildXlsxBlob([{ sheetName: title || slug, headers: data.headers, rows: data.rows }]);
+    if (typeof triggerBlobDownload === "function") triggerBlobDownload(blob, `${slug}_${TODAY}.xlsx`);
+    showToast("Excel (.xlsx) downloaded");
     return;
   }
   lastTableExportCtx = { cardId, title };
