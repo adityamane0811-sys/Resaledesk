@@ -6713,7 +6713,178 @@ function syncTableMultiSelect(listKey, cardId, tbodyId, titleLabel) {
     } else { bar.style.display = "none"; }
   }
 }
+function buildSaleInvoicesItemExportData(onlySelected = false) {
+  const headers = ["Invoice #", "Date", "Due Date", "Customer", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Invoice Total", "Paid", "Due", "Mode"];
+  const rows = [];
+  const visibleIds = [];
+  const tbody = document.getElementById("saleInvoicesTableBody");
+  if (tbody) {
+    [...tbody.children].filter(el => el.tagName === "TR" && !el.classList.contains("doc-sub-row") && !el.querySelector(".empty-state")).forEach(tr => {
+      if (onlySelected && !tr.querySelector(".row-select-cb:checked")) return;
+      const strongEl = tr.querySelector("td strong");
+      const id = strongEl ? strongEl.textContent.trim() : "";
+      if (id) visibleIds.push(id);
+    });
+  }
+  const idSet = new Set(visibleIds);
+  const saleMap = new Map((state.sales || []).map(s => [String(s.id || "").trim(), s]));
+  const orderedSales = visibleIds.length
+    ? visibleIds.map(id => saleMap.get(id)).filter(Boolean)
+    : (onlySelected ? [] : (state.sales || []).filter(s => !idSet.size || idSet.has(String(s.id || "").trim())));
+  orderedSales.forEach(s => {
+    const dueDt = resolveDueDateForRecord(s, s.customer);
+    const dueDtStr = dueDt ? formatSlashDate(dueDt) : "On Receipt";
+    const modeStr = describeMode(s.mode);
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    if (!lines.length) {
+      rows.push([s.id, formatSlashDate(s.date), dueDtStr, s.customer || "", "-", "-", 0, "-", 0, 0, 0, 0, 0, 0, Number(s.total || 0), Number(s.paid || 0), Number(s.due || 0), modeStr]);
+      return;
+    }
+    lines.forEach(ln => {
+      rows.push([
+        s.id,
+        formatSlashDate(s.date),
+        dueDtStr,
+        s.customer || "",
+        ln.name || "-",
+        ln.hsn || "-",
+        Number(ln.qty || 0),
+        ln.unit || "PCS",
+        Number(ln.rate || 0),
+        Number(ln.discPct || 0),
+        Number(ln.discAmt || 0),
+        Number(ln.gstRate || 0),
+        Number(ln.taxAmt || 0),
+        Number(ln.total || 0),
+        Number(s.total || 0),
+        Number(s.paid || 0),
+        Number(s.due || 0),
+        modeStr
+      ]);
+    });
+  });
+  return { headers, rows };
+}
+
+function buildDocCardItemExportData(cardId, onlySelected = false) {
+  const cfgMap = {
+    poHistoryCard: {
+      tbodyId: "poTableBody",
+      list: () => state.purchaseOrders || [],
+      rateKey: "rate",
+      headers: ["PO #", "Date", "Due Date", "Supplier", "Sale Order Ref", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "PO Total", "Status"],
+      row: (d, ln) => {
+        const dueDt = resolveDueDateForRecord(d, d.supplier);
+        const status = typeof getPoFulfillmentSummary === "function" ? getPoFulfillmentSummary(d).computedStatus : (d.status || "Draft");
+        return [d.id, formatSlashDate(d.date), dueDt ? formatSlashDate(dueDt) : "On Receipt", d.supplier || "", d.sourceSaleOrderId || "-", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), status];
+      }
+    },
+    purchaseBillsCard: {
+      tbodyId: "purchasesTableBody",
+      list: () => state.purchases || [],
+      rateKey: "buyPrice",
+      headers: ["Bill #", "Date", "Due Date", "Supplier", "Item", "HSN/SAC", "Qty", "Unit", "Buy Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Bill Total", "Paid", "Due", "Mode"],
+      row: (d, ln) => {
+        const dueDt = resolveDueDateForRecord(d, d.supplier);
+        return [d.id, formatSlashDate(d.date), dueDt ? formatSlashDate(dueDt) : "On Receipt", d.supplier || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), Number(d.paid || 0), Number(d.due || 0), describeMode(d.mode)];
+      }
+    },
+    prHistoryCard: {
+      tbodyId: "purchaseReturnsTableBody",
+      list: () => state.purchaseReturns || [],
+      rateKey: "rate",
+      headers: ["Return #", "Date", "Supplier", "Bill Ref", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Return Total", "Reason"],
+      row: (d, ln) => [d.id, formatSlashDate(d.date), d.supplier || "", d.billRef || d.purchaseId || "-", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), d.reason || "-"]
+    },
+    quoteListCard: {
+      tbodyId: "quotationsTableBody",
+      list: () => state.quotations || [],
+      rateKey: "rate",
+      headers: ["Quote #", "Date", "Valid Till", "Customer", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Quote Total", "Status"],
+      row: (d, ln) => [d.id, formatSlashDate(d.date), d.validTill ? formatSlashDate(d.validTill) : "-", d.customer || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), d.status || "Open"]
+    },
+    soListCard: {
+      tbodyId: "saleOrdersTableBody",
+      list: () => state.saleOrders || [],
+      rateKey: "rate",
+      headers: ["Order #", "Date", "Delivery Date", "Customer", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Order Total", "Status"],
+      row: (d, ln) => [d.id, formatSlashDate(d.date), d.deliveryDate ? formatSlashDate(d.deliveryDate) : "-", d.customer || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), d.status || "Open"]
+    },
+    challanListCard: {
+      tbodyId: "challansTableBody",
+      list: () => state.challans || [],
+      rateKey: "rate",
+      headers: ["Challan #", "Date", "Customer", "Purpose", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Challan Total", "Status"],
+      row: (d, ln) => [d.id, formatSlashDate(d.date), d.customer || "", d.purpose || "-", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), d.status || "Open"]
+    },
+    cnHistoryCard: {
+      tbodyId: "creditNotesTableBody",
+      list: () => state.creditNotes || [],
+      rateKey: "rate",
+      headers: ["CN #", "Date", "Customer", "Invoice Ref", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "CN Total", "Reason"],
+      row: (d, ln) => [d.id, formatSlashDate(d.date), d.customer || "", d.invoiceRef || "-", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), Number(d.total || 0), d.reason || "-"]
+    },
+    payInHistoryCard: {
+      tbodyId: "paymentInsTableBody",
+      list: () => state.paymentIns || [],
+      headers: ["Receipt #", "Date", "Customer", "Invoice #", "Payment Due Date", "Allocated Amount", "Receipt Total", "Mode", "Note"],
+      customLines: d => {
+        const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(d) : [];
+        if (allocs.length) return allocs.map(a => ({ refId: a.invoiceId || "-", amt: Number(a.amount || 0) }));
+        return [{ refId: d.invoiceId || "Advance / On-Account", amt: Number(d.amount || 0) }];
+      },
+      row: (d, ln) => {
+        const sale = (state.sales || []).find(s => s.id === ln.refId);
+        const dueDt = sale ? resolveDueDateForRecord(sale, d.party) : "";
+        return [d.id, formatSlashDate(d.date), d.party || "", ln.refId, dueDt ? formatSlashDate(dueDt) : "-", ln.amt, Number(d.amount || 0), describeMode(d.mode), d.note || "-"];
+      }
+    },
+    paymentOutLogCard: {
+      tbodyId: "paymentOutTableBody",
+      list: () => state.paymentOuts || [],
+      headers: ["Voucher #", "Date", "Supplier", "Purchase Bill #", "Payment Due Date", "Allocated Amount", "Voucher Total", "Mode", "Note"],
+      customLines: d => {
+        const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(d) : [];
+        if (allocs.length) return allocs.map(a => ({ refId: a.billId || "-", amt: Number(a.amount || 0) }));
+        return [{ refId: d.billId || "On Account", amt: Number(d.amount || 0) }];
+      },
+      row: (d, ln) => {
+        const pur = (state.purchases || []).find(x => x.id === ln.refId);
+        const dueDt = pur ? resolveDueDateForRecord(pur, d.supplier) : "";
+        return [d.id, formatSlashDate(d.date), d.supplier || "", ln.refId, dueDt ? formatSlashDate(dueDt) : "-", ln.amt, Number(d.amount || 0), describeMode(d.mode), d.note || "-"];
+      }
+    }
+  };
+  const cfg = cfgMap[cardId];
+  if (!cfg) return null;
+  const rows = [];
+  const visibleIds = [];
+  const tbody = document.getElementById(cfg.tbodyId);
+  if (tbody) {
+    [...tbody.children].filter(el => el.tagName === "TR" && !el.classList.contains("doc-sub-row") && !el.classList.contains("po-subrow") && !el.querySelector(".empty-state")).forEach(tr => {
+      if (onlySelected && !tr.querySelector(".row-select-cb:checked")) return;
+      const strongEl = tr.querySelector("td strong");
+      const id = strongEl ? strongEl.textContent.trim() : "";
+      if (id) visibleIds.push(id);
+    });
+  }
+  const allDocs = cfg.list();
+  const docMap = new Map(allDocs.map(d => [String(d.id || "").trim(), d]));
+  const ordered = visibleIds.length ? visibleIds.map(id => docMap.get(id)).filter(Boolean) : (onlySelected ? [] : allDocs);
+  const emptyLn = { name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 };
+  ordered.forEach(d => {
+    const lines = cfg.customLines ? cfg.customLines(d) : getDocLinesNormalized(d, cfg.rateKey);
+    (lines.length ? lines : [emptyLn]).forEach(ln => rows.push(cfg.row(d, ln)));
+  });
+  return { headers: cfg.headers, rows };
+}
+
 function extractCleanTableData(cardEl, onlySelected = false) {
+  if (cardEl && cardEl.id === "saleInvoicesCard") return buildSaleInvoicesItemExportData(onlySelected);
+  if (cardEl && ["poHistoryCard","purchaseBillsCard","prHistoryCard","quoteListCard","soListCard","challanListCard","cnHistoryCard","payInHistoryCard","paymentOutLogCard"].includes(cardEl.id)) {
+    const res = buildDocCardItemExportData(cardEl.id, onlySelected);
+    if (res) return res;
+  }
   const tbl = cardEl ? cardEl.querySelector("table") : null;
   if (!tbl) return null;
   const headCells = [...tbl.querySelectorAll("thead tr th")];
@@ -6799,7 +6970,7 @@ function exportCardTable(cardId, mode, title) {
 
 
 function downloadHtmlAsExcel(htmlBody, filename) {
-  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:x="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /></head><body>${htmlBody}</body></html>`;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="UTF-8" /></head><body>${htmlBody}</body></html>`;
   const blob = new Blob(["\uFEFF" + html], { type: "application/vnd.ms-excel;charset=utf-8;" });
   const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = filename; a.click(); URL.revokeObjectURL(url); showToast("Excel downloaded");
 }
@@ -10817,12 +10988,27 @@ function deletePayIn(id) {
 }
 function exportSinglePayInCsv(id) {
   const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
-  exportSingleRecordCsv("payment_in_" + pi.id, ["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], [pi.id, pi.date, pi.party, getPayInInvoiceLabel(pi), describeMode(pi.mode), pi.amount, pi.note || "-"]);
+  const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+  const headers = ["Receipt #", "Date", "Customer", "Invoice #", "Payment Due Date", "Allocated Amount", "Receipt Total", "Mode", "Note"];
+  const lines = allocs.length ? allocs.map(a => ({ refId: a.invoiceId || "-", amt: Number(a.amount || 0) })) : [{ refId: pi.invoiceId || "Advance / On-Account", amt: Number(pi.amount || 0) }];
+  const rows = lines.map(ln => {
+    const sale = (state.sales || []).find(s => s.id === ln.refId);
+    const dueDt = sale ? resolveDueDateForRecord(sale, pi.party) : "";
+    return [pi.id, formatSlashDate(pi.date), pi.party || "", ln.refId, dueDt ? formatSlashDate(dueDt) : "-", ln.amt, Number(pi.amount || 0), describeMode(pi.mode), pi.note || "-"];
+  });
+  downloadRowsAsCsv([headers, ...rows], "payment_in_" + pi.id);
 }
 function exportSinglePayInExcel(id) {
   const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
   const p = state.profile || DEFAULT_PROFILE;
-  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Payment In Receipt ${escapeHtml(pi.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody><tr><td>${escapeHtml(pi.id)}</td><td>${escapeHtml(pi.date)}</td><td>${escapeHtml(pi.party)}</td><td>${escapeHtml(getPayInInvoiceLabel(pi))}</td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${pi.amount}</td><td>${escapeHtml(pi.note || "-")}</td></tr></tbody></table>`, `resaledesk-payment-in-${pi.id}.xls`);
+  const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+  const lines = allocs.length ? allocs.map(a => ({ refId: a.invoiceId || "-", amt: Number(a.amount || 0) })) : [{ refId: pi.invoiceId || "Advance / On-Account", amt: Number(pi.amount || 0) }];
+  const bodyRows = lines.map(ln => {
+    const sale = (state.sales || []).find(s => s.id === ln.refId);
+    const dueDt = sale ? resolveDueDateForRecord(sale, pi.party) : "";
+    return `<tr><td>${escapeHtml(pi.id)}</td><td>${escapeHtml(formatSlashDate(pi.date))}</td><td>${escapeHtml(pi.party || "")}</td><td>${escapeHtml(ln.refId)}</td><td>${escapeHtml(dueDt ? formatSlashDate(dueDt) : "-")}</td><td>${ln.amt}</td><td>${Number(pi.amount || 0)}</td><td>${escapeHtml(describeMode(pi.mode))}</td><td>${escapeHtml(pi.note || "-")}</td></tr>`;
+  }).join("");
+  downloadHtmlAsExcel(`<h3>${escapeHtml(p.name || "ResaleDesk")} — Payment In Receipt ${escapeHtml(pi.id)}</h3><table border="1" cellspacing="0" cellpadding="6"><thead><tr><th>Receipt #</th><th>Date</th><th>Customer</th><th>Invoice #</th><th>Payment Due Date</th><th>Allocated Amount</th><th>Receipt Total</th><th>Mode</th><th>Note</th></tr></thead><tbody>${bodyRows}</tbody></table>`, `resaledesk-payment-in-${pi.id}.xls`);
 }
 function exportSinglePayInPdf(id) {
   const pi = (state.paymentIns || []).find(x => x.id === id); if (!pi) return;
@@ -15504,21 +15690,31 @@ function renderItemStockReportSection() {
 
 /* Bulk CSV & Excel Exports */
 function exportRawDataCsv(key) {
-  if (key === "sales") downloadRowsAsCsv([["Invoice #", "Date", "Terms (Days)", "Payable Due Date", "Customer", "Phone", "Mode", "Discount", "Taxable", "GST", "Shipping", "Total", "Paid", "Due"], ...state.sales.map(s => [s.id, s.date, s.paymentTermsDays || 0, s.dueDate || "", s.customer, s.phone || "", describeMode(s.mode), s.discTotal || 0, s.taxableTotal ?? s.total, s.gstTotal || 0, s.shipping || 0, s.total, s.paid || 0, s.due || 0])], "sales_invoices");
-  else if (key === "creditNotes") downloadRowsAsCsv([["CN #", "Date", "Customer", "Invoice Ref", "Item", "Qty", "Total", "Reason"], ...(state.creditNotes || []).map(c => [c.id, c.date, c.customer, c.invoiceRef || "", c.itemName, c.qty, c.total, c.reason || ""])], "credit_notes");
+  if (key === "sales") {
+    const headers = ["Invoice #", "Date", "Terms (Days)", "Payable Due Date", "Customer", "Phone", "Mode", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Invoice Discount", "Taxable", "GST Total", "Shipping", "Invoice Total", "Paid", "Due"];
+    const rows = [];
+    (state.sales || []).forEach(s => {
+      const lines = getDocLinesNormalized(s, "sellPrice");
+      (lines.length ? lines : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => {
+        rows.push([s.id, s.date, s.paymentTermsDays || 0, s.dueDate || "", s.customer, s.phone || "", describeMode(s.mode), ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), s.discTotal || 0, s.taxableTotal ?? s.total, s.gstTotal || 0, s.shipping || 0, s.total, s.paid || 0, s.due || 0]);
+      });
+    });
+    downloadRowsAsCsv([headers, ...rows], "sales_invoices");
+  }
+  else if (key === "creditNotes") { const rows = []; (state.creditNotes || []).forEach(c => { const ls = getDocLinesNormalized(c, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([c.id, c.date, c.customer, c.invoiceRef || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), c.total, c.reason || ""])); }); downloadRowsAsCsv([["CN #", "Date", "Customer", "Invoice Ref", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "CN Total", "Reason"], ...rows], "credit_notes"); }
   else if (key === "low_stock") { const low = state.items.filter(it => Number(it.stock) <= Number(it.alertQty || 0)); downloadRowsAsCsv([["Item", "Category", "Unit", "Stock", "Alert Qty", "Buy Price", "Sell Price"], ...low.map(i => [i.name, i.category, i.unit, i.stock, i.alertQty, i.buyPrice, i.sellPrice])], "low_stock"); }
   else if (key === "items") downloadRowsAsCsv([["ID", "Name", "SKU", "Category", "Unit", "HSN", "Buy Price", "Retail Price", "Wholesale Price", "GST %", "Stock", "Alert Qty"], ...state.items.map(i => [i.id, i.name, i.sku || "", i.category, i.unit, i.hsn || "", i.buyPrice, i.sellPrice, i.wholesalePrice || 0, i.gstRate || 0, i.stock, i.alertQty || 0])], "products_stock");
   else if (key === "services") downloadRowsAsCsv([["ID", "Name", "Category", "Unit", "SAC", "Rate", "GST %"], ...state.services.map(s => [s.id, s.name, s.category, s.unit, s.sac || "", s.rate, s.gstRate || 0])], "services");
   else if (key === "categories") downloadRowsAsCsv([["Category"], ...state.categories.map(c => [c])], "categories");
   else if (key === "units") downloadRowsAsCsv([["Code", "Label"], ...state.units.map(u => [u.code, u.label])], "units");
-  else if (key === "quotations") downloadRowsAsCsv([["Quote #", "Date", "Customer", "Phone", "Item", "Qty", "Rate", "Total", "Status"], ...state.quotations.map(q => [q.id, q.date, q.customer, q.phone || "", q.itemName, q.qty, q.rate, q.total, q.status])], "quotations");
-  else if (key === "saleOrders") downloadRowsAsCsv([["Order #", "Date", "Customer", "Phone", "Item", "Qty", "Rate", "Total", "Status"], ...state.saleOrders.map(o => [o.id, o.date, o.customer, o.phone || "", o.itemName, o.qty, o.rate, o.total, o.status])], "sale_orders");
-  else if (key === "challans") downloadRowsAsCsv([["Challan #", "Date", "Customer", "Purpose", "Item", "Qty", "Rate", "Total", "Status"], ...state.challans.map(c => [c.id, c.date, c.customer, c.purpose, c.itemName, c.qty, c.rate, c.total, c.status])], "delivery_challans");
-  else if (key === "paymentIns") downloadRowsAsCsv([["Receipt #", "Date", "Party", "Invoice #", "Mode", "Amount", "Note"], ...(state.paymentIns || []).map(p => [p.id, p.date, p.party, getPayInInvoiceLabel(p), describeMode(p.mode), p.amount, p.note || ""])], "payment_ins");
-  else if (key === "purchases") downloadRowsAsCsv([["Bill #", "Date", "Terms (Days)", "Payable Due Date", "Supplier", "Item", "Qty", "Buy Price", "Total", "Paid", "Due", "Mode"], ...state.purchases.map(p => [p.id, p.date, p.paymentTermsDays || 0, p.dueDate || "", p.supplier, p.itemName, p.qty, p.buyPrice, p.total, p.paid || 0, p.due ?? Math.max(0, (p.total || 0) - (p.paid || 0)), describeMode(p.mode)])], "purchases");
-  else if (key === "paymentOuts") downloadRowsAsCsv([["Receipt #", "Date", "Supplier", "Bill #", "Mode", "Amount", "Note"], ...state.paymentOuts.map(p => [p.id, p.date, p.supplier, p.billId || "", describeMode(p.mode), p.amount, p.note || ""])], "payment_outs");
-  else if (key === "purchaseReturns") downloadRowsAsCsv([["Return #", "Date", "Supplier", "Item", "Qty", "Rate", "Total"], ...state.purchaseReturns.map(p => [p.id, p.date, p.supplier, p.itemName, p.qty, p.rate, p.total])], "purchase_returns");
-  else if (key === "purchaseOrders") downloadRowsAsCsv([["PO #", "Date", "Supplier", "Sale Order Ref", "Item", "Qty", "Rate", "Total", "Status"], ...state.purchaseOrders.map(p => [p.id, p.date, p.supplier, p.sourceSaleOrderId || "", p.itemName, p.qty, p.buyPrice, p.total, p.status])], "purchase_orders");
+  else if (key === "quotations") { const rows = []; (state.quotations || []).forEach(q => { const ls = getDocLinesNormalized(q, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([q.id, q.date, q.customer, q.phone || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), q.total, q.status])); }); downloadRowsAsCsv([["Quote #", "Date", "Customer", "Phone", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Quote Total", "Status"], ...rows], "quotations"); }
+  else if (key === "saleOrders") { const rows = []; (state.saleOrders || []).forEach(o => { const ls = getDocLinesNormalized(o, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([o.id, o.date, o.customer, o.phone || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), o.total, o.status])); }); downloadRowsAsCsv([["Order #", "Date", "Customer", "Phone", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Order Total", "Status"], ...rows], "sale_orders"); }
+  else if (key === "challans") { const rows = []; (state.challans || []).forEach(c => { const ls = getDocLinesNormalized(c, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([c.id, c.date, c.customer, c.purpose || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), c.total, c.status])); }); downloadRowsAsCsv([["Challan #", "Date", "Customer", "Purpose", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Challan Total", "Status"], ...rows], "delivery_challans"); }
+  else if (key === "paymentIns") { const rows = []; (state.paymentIns || []).forEach(p => { const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(p) : []; const ls = allocs.length ? allocs.map(a => ({ refId: a.invoiceId || "-", amt: Number(a.amount || 0) })) : [{ refId: p.invoiceId || "Advance / On-Account", amt: Number(p.amount || 0) }]; ls.forEach(ln => { const sale = (state.sales || []).find(s => s.id === ln.refId); const dueDt = sale ? resolveDueDateForRecord(sale, p.party) : ""; rows.push([p.id, formatSlashDate(p.date), p.party || "", ln.refId, dueDt ? formatSlashDate(dueDt) : "-", ln.amt, Number(p.amount || 0), describeMode(p.mode), p.note || "-"]); }); }); downloadRowsAsCsv([["Receipt #", "Date", "Customer", "Invoice #", "Payment Due Date", "Allocated Amount", "Receipt Total", "Mode", "Note"], ...rows], "payment_ins"); }
+  else if (key === "purchases") { const rows = []; (state.purchases || []).forEach(p => { const ls = getDocLinesNormalized(p, "buyPrice"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([p.id, p.date, p.paymentTermsDays || 0, p.dueDate || "", p.supplier, ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), p.total, p.paid || 0, p.due ?? Math.max(0, (p.total || 0) - (p.paid || 0)), describeMode(p.mode)])); }); downloadRowsAsCsv([["Bill #", "Date", "Terms (Days)", "Payable Due Date", "Supplier", "Item", "HSN/SAC", "Qty", "Unit", "Buy Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Bill Total", "Paid", "Due", "Mode"], ...rows], "purchases"); }
+  else if (key === "paymentOuts") { const rows = []; (state.paymentOuts || []).forEach(p => { const allocs = typeof getPayOutAllocations === "function" ? getPayOutAllocations(p) : []; const ls = allocs.length ? allocs.map(a => ({ refId: a.billId || "-", amt: Number(a.amount || 0) })) : [{ refId: p.billId || "On Account", amt: Number(p.amount || 0) }]; ls.forEach(ln => { const pur = (state.purchases || []).find(x => x.id === ln.refId); const dueDt = pur ? resolveDueDateForRecord(pur, p.supplier) : ""; rows.push([p.id, formatSlashDate(p.date), p.supplier || "", ln.refId, dueDt ? formatSlashDate(dueDt) : "-", ln.amt, Number(p.amount || 0), describeMode(p.mode), p.note || "-"]); }); }); downloadRowsAsCsv([["Voucher #", "Date", "Supplier", "Purchase Bill #", "Payment Due Date", "Allocated Amount", "Voucher Total", "Mode", "Note"], ...rows], "payment_outs"); }
+  else if (key === "purchaseReturns") { const rows = []; (state.purchaseReturns || []).forEach(p => { const ls = getDocLinesNormalized(p, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([p.id, p.date, p.supplier, ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), p.total])); }); downloadRowsAsCsv([["Return #", "Date", "Supplier", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "Return Total"], ...rows], "purchase_returns"); }
+  else if (key === "purchaseOrders") { const rows = []; (state.purchaseOrders || []).forEach(p => { const ls = getDocLinesNormalized(p, "rate"); (ls.length ? ls : [{ name: "-", hsn: "-", qty: 0, unit: "-", rate: 0, discPct: 0, discAmt: 0, gstRate: 0, taxAmt: 0, total: 0 }]).forEach(ln => rows.push([p.id, p.date, p.supplier, p.sourceSaleOrderId || "", ln.name || "-", ln.hsn || "-", Number(ln.qty || 0), ln.unit || "PCS", Number(ln.rate || 0), Number(ln.discPct || 0), Number(ln.discAmt || 0), Number(ln.gstRate || 0), Number(ln.taxAmt || 0), Number(ln.total || 0), p.total, p.status])); }); downloadRowsAsCsv([["PO #", "Date", "Supplier", "Sale Order Ref", "Item", "HSN/SAC", "Qty", "Unit", "Rate", "Disc %", "Disc Amt", "GST %", "GST Amt", "Line Total", "PO Total", "Status"], ...rows], "purchase_orders"); }
   else if (key === "expenses") downloadRowsAsCsv([["ID", "Date", "Category", "Description", "Schedule", "Mode", "Amount"], ...state.expenses.map(e => [e.id, e.date, e.category, e.title, e.recurring || "none", describeMode(e.mode), e.amount])], "expenses");
   else if (key === "expenseCategories") downloadRowsAsCsv([["Category", "Type"], ...state.expenseCategories.map(c => [c.name, c.type || "Indirect"])], "expense_categories");
   else if (key === "expenseItems") downloadRowsAsCsv([["Name", "Default Rate"], ...state.expenseItems.map(x => [x.name, x.defaultRate || 0])], "expense_items");
@@ -15546,8 +15742,16 @@ function exportRawDataExcel(key) {
     const rowsHtml = state.challans.map(c => `<tr><td>${escapeHtml(c.id)}</td><td>${escapeHtml(c.date)}</td><td>${escapeHtml(c.customer)}</td><td>${escapeHtml(c.purpose)}</td><td>${escapeHtml(c.itemName)}</td><td>${c.qty}</td><td>${c.total}</td><td>${escapeHtml(c.status)}</td></tr>`).join("");
     downloadHtmlAsExcel(`<table border="1"><thead><tr><th>Challan #</th><th>Date</th><th>Customer</th><th>Purpose</th><th>Item</th><th>Qty</th><th>Amount</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `resaledesk-challans-${TODAY}.xls`);
   } else if (key === "paymentIns") {
-    const rowsHtml = (state.paymentIns || []).map(p => `<tr><td>${escapeHtml(p.id)}</td><td>${escapeHtml(p.date)}</td><td>${escapeHtml(p.party)}</td><td>${escapeHtml(getPayInInvoiceLabel(p))}</td><td>${escapeHtml(describeMode(p.mode))}</td><td>${p.amount}</td><td>${escapeHtml(p.note || "-")}</td></tr>`).join("");
-    downloadHtmlAsExcel(`<table border="1"><thead><tr><th>Receipt #</th><th>Date</th><th>Party</th><th>Invoice #</th><th>Mode</th><th>Amount</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `resaledesk-payment-ins-${TODAY}.xls`);
+    const rowsHtml = (state.paymentIns || []).map(p => {
+      const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(p) : [];
+      const ls = allocs.length ? allocs.map(a => ({ refId: a.invoiceId || "-", amt: Number(a.amount || 0) })) : [{ refId: p.invoiceId || "Advance / On-Account", amt: Number(p.amount || 0) }];
+      return ls.map(ln => {
+        const sale = (state.sales || []).find(s => s.id === ln.refId);
+        const dueDt = sale ? resolveDueDateForRecord(sale, p.party) : "";
+        return `<tr><td>${escapeHtml(p.id)}</td><td>${escapeHtml(formatSlashDate(p.date))}</td><td>${escapeHtml(p.party || "")}</td><td>${escapeHtml(ln.refId)}</td><td>${escapeHtml(dueDt ? formatSlashDate(dueDt) : "-")}</td><td>${ln.amt}</td><td>${Number(p.amount || 0)}</td><td>${escapeHtml(describeMode(p.mode))}</td><td>${escapeHtml(p.note || "-")}</td></tr>`;
+      }).join("");
+    }).join("");
+    downloadHtmlAsExcel(`<table border="1"><thead><tr><th>Receipt #</th><th>Date</th><th>Customer</th><th>Invoice #</th><th>Payment Due Date</th><th>Allocated Amount</th><th>Receipt Total</th><th>Mode</th><th>Note</th></tr></thead><tbody>${rowsHtml}</tbody></table>`, `resaledesk-payment-ins-${TODAY}.xls`);
   }
 }
 
@@ -15638,16 +15842,28 @@ function xlsxColName(idx) {
   return s;
 }
 function buildXlsxBlob(sheets) {
-  const safeSheets = sheets.map((sh, i) => ({
-    name: String(sh.sheetName || sh.title || ("Sheet" + (i + 1))).replace(/[\\/?*\[\]:]/g, " ").trim().slice(0, 31) || ("Sheet" + (i + 1)),
-    headers: sh.headers || [],
-    rows: sh.rows || []
-  }));
+  const usedNames = new Set();
+  const safeSheets = (sheets || []).map((sh, i) => {
+    let base = String(sh.sheetName || sh.title || ("Sheet" + (i + 1))).replace(/[\\/?*\[\]:]/g, " ").replace(/\s+/g, " ").trim().slice(0, 31) || ("Sheet" + (i + 1));
+    let name = base;
+    let suffix = 2;
+    while (usedNames.has(name.toLowerCase())) {
+      const tag = " " + suffix++;
+      name = base.slice(0, 31 - tag.length).trim() + tag;
+    }
+    usedNames.add(name.toLowerCase());
+    return {
+      name,
+      headers: sh.headers || [],
+      rows: sh.rows || []
+    };
+  });
+  const styleRelId = "rId" + (safeSheets.length + 1);
   const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${safeSheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}</Types>`;
   const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
-  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}</Relationships>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${safeSheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="${styleRelId}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
   const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${safeSheets.map((s, i) => `<sheet name="${xmlEsc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
-  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="1" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE2E8F0"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs></styleSheet>`;
   const zipFiles = [
     { name: "[Content_Types].xml", data: contentTypes },
     { name: "_rels/.rels", data: rootRels },
@@ -15665,7 +15881,7 @@ function buildXlsxBlob(sheets) {
         if (!isHeader && typeof val === "number" && Number.isFinite(val)) {
           return `<c r="${ref}" t="n"${sAttr}><v>${val}</v></c>`;
         }
-        return `<c r="${ref}" t="inlineStr"${sAttr}><is><t>${xmlEsc(val)}</t></is></c>`;
+        return `<c r="${ref}" t="inlineStr"${sAttr}><is><t xml:space="preserve">${xmlEsc(val)}</t></is></c>`;
       }).join("");
       return `<row r="${rIdx + 1}">${cellsXml}</row>`;
     }).join("");
