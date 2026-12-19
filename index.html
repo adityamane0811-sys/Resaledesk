@@ -1786,14 +1786,16 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
 
         <div class="card" id="saleInvoicesCard">
           <div class="section-head">
-            <div class="card-title">Sale Invoices List</div>
+            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">Sale Invoices List</div>
+              <span class="badge badge-ok" id="saleInvoicesSummaryPill" style="font-size:12px;padding:5px 10px;">Total: ₹0.00 • Paid: ₹0.00 • Due: ₹0.00 (0 invoices)</span>
+            </div>
             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <select id="saleInvoiceCustomerFilter" style="max-width:190px;" onchange="renderSaleInvoicesTable()"><option value="">All Customers</option></select>
               <select id="saleInvoiceFilter" style="max-width:165px;" onchange="renderSaleInvoicesTable()"><option value="all">All Bills</option><option value="due">Pending Due</option><option value="overdue">Overdue</option><option value="paid">Fully Paid</option><option value="duplicates">Duplicate Invoices</option></select>
               <input type="search" id="saleInvoiceSearch" placeholder="Search invoice, party, item, date, mode..." style="max-width:240px;" oninput="renderSaleInvoicesTable()" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','csv','sale_invoices_list')">All CSV</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','xlsx','sale_invoices_list')">All Excel</button>
-              <button type="button" class="btn btn-secondary btn-sm" onclick="exportRawDataExcel('sales')">All Excel</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="exportCardTable('saleInvoicesCard','pdf','Sale Invoices List')">All PDF</button>
               <button type="button" class="btn btn-primary btn-sm" onclick="exportCardTable('saleInvoicesCard','print','Sale Invoices List')">All Print</button>
             </div>
@@ -10785,6 +10787,13 @@ function renderSaleInvoicesTable() {
     const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id));
     return mCust && mTxt && mF;
   });
+  const sumPill = document.getElementById("saleInvoicesSummaryPill");
+  if (sumPill) {
+    const sumTotal = list.reduce((a, b) => a + Number(b.total || 0), 0);
+    const sumPaid = list.reduce((a, b) => a + Number(b.paid || 0), 0);
+    const sumDue = list.reduce((a, b) => a + Number(b.due || 0), 0);
+    sumPill.textContent = `Total: ${fmtINR(sumTotal)} • Paid: ${fmtINR(sumPaid)} • Due: ${fmtINR(sumDue)} (${list.length} invoice${list.length === 1 ? "" : "s"})`;
+  }
   const tbody = document.getElementById("saleInvoicesTableBody");
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No sale invoices found.</td></tr>`; syncTableMultiSelect("sales", "saleInvoicesCard", "saleInvoicesTableBody", "Sale Invoices List"); return; }
   tbody.innerHTML = list.map(s => {
