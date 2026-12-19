@@ -5765,6 +5765,8 @@ function printErpHtml(erpHtml, title = "Full Page Print Preview (A4)") {
       <button type="button" class="btn btn-primary" onclick="triggerDirectPrint()">Print Full Page (A4)</button>
     </div>
   `;
+  const copySel = document.getElementById("erpCopySelect");
+  if (copySel) copySel.value = activePrintCopyLabel || "ORIGINAL FOR RECIPIENT";
   updateExportFormatButtons();
   modalBackdrop.classList.add("open");
 }
@@ -16356,7 +16358,8 @@ function openBillModal(billId) {
   document.getElementById("modalTitle").textContent = (isGst ? "GST Tax Invoice " : "Bill Receipt ") + b.id;
   modalBody.innerHTML = `
     <div id="receiptPrintable" style="margin:12px 0;">${erpHtml}</div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;align-items:center;">
+      <select id="erpCopySelect" style="width:auto;padding:5px 8px;font-size:12px;" onchange="changeErpCopyLabel(this.value)"><option value="ORIGINAL FOR RECIPIENT">Original for Recipient</option><option value="DUPLICATE FOR TRANSPORTER">Duplicate for Transporter</option><option value="TRIPLICATE FOR SUPPLIER">Triplicate for Supplier</option></select>
       <button class="btn btn-secondary btn-sm" onclick="exportSingleSaleCsv('${b.id}')">Download CSV</button>
       <button class="btn btn-secondary btn-sm" onclick="exportSingleSaleExcel('${b.id}')">Download Excel</button>
       <button class="btn btn-success btn-sm" onclick="shareOnWhatsApp('sale','${b.id}')">Share WhatsApp</button>
@@ -16365,6 +16368,8 @@ function openBillModal(billId) {
       <button class="btn btn-success btn-sm" onclick="downloadErpA4Pdf()">Download Full Page A4 PDF</button>
       <button class="btn btn-primary" onclick="printReceipt()">Print Full Page (A4)</button>
     </div>`;
+  const billCopySel = document.getElementById("erpCopySelect");
+  if (billCopySel) billCopySel.value = activePrintCopyLabel || "ORIGINAL FOR RECIPIENT";
   modalBackdrop.classList.add("open");
 }
 
