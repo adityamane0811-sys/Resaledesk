@@ -6108,7 +6108,11 @@ function ensureAppClosedOverlay() {
     ov.innerHTML = `<div style="max-width:420px;width:100%;background:var(--surface,#fff);color:var(--text,#111827);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
       <div style="font-size:20px;font-weight:700;margin-bottom:8px;">ResaleDesk Saved &amp; Closed</div>
       <div style="font-size:13.5px;color:var(--muted,#4b5563);margin-bottom:20px;">All saved records have been stored safely in this device. You can safely close this browser tab or app window now.</div>
-      <button type="button" class="btn btn-primary" onclick="reopenClosedApp()">Reopen App</button>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger" onclick="closeBrowserWindowNow()">Close Window</button>
+        <button type="button" class="btn btn-primary" onclick="reopenClosedApp()">Reopen App</button>
+      </div>
+      <div id="closeWindowBlockedTip" style="display:none;margin-top:12px;font-size:12px;color:var(--muted,#6b7280);">Your browser blocked closing this tab automatically — press <strong>Ctrl + W</strong> (or <strong>Cmd + W</strong> on Mac), or swipe this tab away on mobile.</div>
     </div>`;
     document.body.appendChild(ov);
   }
@@ -6225,6 +6229,14 @@ async function performCloseApp() {
       : `Auto-backup downloaded as ${backupRes.fileName} to your Downloads folder. You can safely close this tab or app window now.`;
   }
   ov.style.display = "flex";
+}
+function closeBrowserWindowNow() {
+  try { window.open("", "_self"); } catch (_) {}
+  try { window.close(); } catch (_) {}
+  setTimeout(() => {
+    const tip = document.getElementById("closeWindowBlockedTip");
+    if (tip) tip.style.display = "block";
+  }, 250);
 }
 function reopenClosedApp() {
   _allowAppUnload = false;
