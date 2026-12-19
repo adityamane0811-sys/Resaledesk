@@ -1291,6 +1291,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
       <button class="btn btn-secondary btn-sm" id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Dark/Light Mode">Theme</button>
       <button class="btn btn-secondary btn-sm" id="companySwitchBtn" onclick="switchView('company')">Companies</button>
       <button class="btn btn-secondary btn-sm" id="lockNowBtn" title="Lock app">Lock</button>
+      <button type="button" class="btn btn-danger btn-sm" id="closeAppBtn" onclick="requestCloseApp()" title="Save &amp; close app">Close</button>
       <button class="btn btn-primary btn-sm" id="quickSaleBtn">+ Sale Invoice</button>
     </div>
   </header>
@@ -4343,6 +4344,7 @@ function openWarningModal(title, message, onConfirm) {
 function closeWarningModal() {
   warningBackdrop.classList.remove("open");
   pendingWarningAction = null;
+  if (typeof _closePromptOpen !== "undefined") _closePromptOpen = false;
 }
 
 warningCancelBtn.addEventListener("click", closeWarningModal);
@@ -6092,6 +6094,125 @@ function turnOffPinLock() {
   });
 }
 
+let _allowAppUnload = false;
+let _closePromptOpen = false;
+function ensureAppClosedOverlay() {
+  let ov = document.getElementById("appClosedOverlay");
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "appClosedOverlay";
+    ov.style.cssText = "position:fixed;inset:0;z-index:999999;background:var(--bg,#0f172a);color:var(--text,#f8fafc);display:none;align-items:center;justify-content:center;padding:24px;text-align:center;";
+    ov.innerHTML = `<div style="max-width:420px;width:100%;background:var(--surface,#fff);color:var(--text,#111827);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:28px 22px;box-shadow:0 20px 50px rgba(0,0,0,0.28);">
+      <div style="font-size:20px;font-weight:700;margin-bottom:8px;">ResaleDesk Saved &amp; Closed</div>
+      <div style="font-size:13.5px;color:var(--muted,#4b5563);margin-bottom:20px;">All saved records have been stored safely in this device. You can safely close this browser tab or app window now.</div>
+      <button type="button" class="btn btn-primary" onclick="reopenClosedApp()">Reopen App</button>
+    </div>`;
+    document.body.appendChild(ov);
+  }
+  return ov;
+}
+function performCloseApp() {
+  try { if (typeof saveState === "function") saveState(); } catch (_) {}
+  _allowAppUnload = true;
+  _closePromptOpen = false;
+  try { window.close(); } catch (_) {}
+  const ov = ensureAppClosedOverlay();
+  ov.style.display = "flex";
+}
+function reopenClosedApp() {
+  _allowAppUnload = false;
+  const ov = document.getElementById("appClosedOverlay");
+  if (ov) ov.style.display = "none";
+  pushAppHistoryGuard(currentActiveView || "dashboard");
+}
+function requestCloseApp() {
+  try { if (typeof saveState === "function") saveState(); } catch (_) {}
+  if (_closePromptOpen) return;
+  _closePromptOpen = true;
+  const msg = "Your saved work has been backed up to this device. Any unsubmitted form edits will be lost if you close now. Close ResaleDesk?";
+  if (typeof openWarningModal === "function") {
+    openWarningModal("Close App Confirmation", msg, () => {
+      performCloseApp();
+    });
+
+  } else {
+    if (window.confirm(msg)) performCloseApp();
+    else _closePromptOpen = false;
+  }
+}
+function pushAppHistoryGuard(viewName) {
+  try {
+    if (window.history && typeof window.history.pushState === "function") {
+      window.history.pushState({ resaledeskView: viewName || currentActiveView || "dashboard", ts: Date.now() }, "");
+    }
+  } catch (_) {}
+}
+function closeTopOpenOverlayForBack() {
+  const navBackdrop = document.getElementById("navHubBackdrop");
+  if (navBackdrop && (navBackdrop.classList.contains("open") || navBackdrop.style.display === "flex" || navBackdrop.style.display === "block")) {
+    if (typeof closeDrawer === "function") closeDrawer();
+    return true;
+  }
+  const modalIds = [
+    "warningBackdrop", "billModalBackdrop", "quickStockShortfallModal",
+    "rcvPoModalWrap", "entryErrorsModalBackdrop", "mrpReorderModalBackdrop",
+    "shelfLabelsModalBackdrop", "cloudSyncModalBackdrop"
+  ];
+  for (const id of modalIds) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const isVisible = el.classList.contains("open") || el.classList.contains("active") || (el.style.display && el.style.display !== "none");
+    if (isVisible) {
+      if (id === "warningBackdrop") {
+        if (typeof closeWarningModal === "function") closeWarningModal();
+        else { _closePromptOpen = false; el.classList.remove("open", "active"); }
+      } else {
+        const closeTrigger = el.querySelector("[data-dismiss], .modal-close, .close-btn");
+        if (closeTrigger && typeof closeTrigger.click === "function") closeTrigger.click();
+        else { el.classList.remove("open", "active"); el.style.display = "none"; }
+      }
+      return true;
+    }
+  }
+  const anyOpen = document.querySelector(".modal-backdrop.open, .modal-backdrop.active, .modal-overlay.open");
+  if (anyOpen) {
+    anyOpen.classList.remove("open", "active");
+    anyOpen.style.display = "none";
+    return true;
+  }
+  return false;
+}
+(function initMobileBackAndUnloadGuard() {
+  try {
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState({ resaledeskView: "dashboard", root: true }, "");
+      window.history.pushState({ resaledeskView: "dashboard", guard: true }, "");
+    }
+  } catch (_) {}
+  window.addEventListener("popstate", () => {
+    if (_allowAppUnload) return;
+    if (closeTopOpenOverlayForBack()) {
+      pushAppHistoryGuard(currentActiveView || "dashboard");
+      return;
+    }
+    if (Array.isArray(viewNavHistory) && viewNavHistory.length > 0 && currentActiveView !== "dashboard") {
+      let prev = viewNavHistory.pop();
+      while (prev && prev === currentActiveView && viewNavHistory.length > 0) prev = viewNavHistory.pop();
+      switchView(prev || "dashboard", true);
+      pushAppHistoryGuard(prev || "dashboard");
+      return;
+    }
+    pushAppHistoryGuard("dashboard");
+    requestCloseApp();
+  });
+  window.addEventListener("beforeunload", (e) => {
+    try { if (typeof saveState === "function") saveState(); } catch (_) {}
+    if (_allowAppUnload) return;
+    e.preventDefault();
+    e.returnValue = "Your work is saved on this device. Leave ResaleDesk?";
+    return e.returnValue;
+  });
+})();
 let viewNavHistory = ["dashboard"];
 function switchView(viewName, skipHistory = false) {
   if (typeof closeDrawer === "function") closeDrawer();
@@ -6099,6 +6220,7 @@ function switchView(viewName, skipHistory = false) {
   if (!skipHistory && currentActiveView && currentActiveView !== viewName) {
     viewNavHistory.push(currentActiveView);
     if (viewNavHistory.length > 25) viewNavHistory.shift();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard(viewName);
   }
   currentActiveView = viewName;
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
