@@ -9241,9 +9241,27 @@ function recalcMultiSummary(key) {
   let marginRow = "";
   if (key === "quote" && sessionRole !== "staff") {
     const comp = getMultiLineComputation("quote");
-    const cost = comp.lines.reduce((a, b) => a + getEffectiveItemBuyCost({ kind: b.kind || "product", id: b.itemId, name: b.name, buyPrice: b.buyPrice }) * Number(b.qty || 0), 0);
+    let cost = 0, missingCostCnt = 0;
+    const qCostRows = comp.lines.map((b, idx) => {
+      const lnKind = b.kind || "product";
+      const lnPass = lnKind === "service" || isZeroCostChargeItem(b.name);
+      const uCost = lnPass ? 0 : getEffectiveItemBuyCost({ kind: lnKind, id: b.itemId, name: b.name, buyPrice: b.buyPrice });
+      if (!lnPass && uCost <= 0 && Number(b.qty || 0) > 0) missingCostCnt++;
+      const lnQty = Number(b.qty || 0);
+      const lnCost = Number((uCost * lnQty).toFixed(2));
+      const lnTaxable = Number((Number(b.lineTotal || 0) - Number(b.taxAmt || 0)).toFixed(2));
+      const lnProf = lnPass ? 0 : Number((lnTaxable - lnCost).toFixed(2));
+      if (!lnPass) cost += lnCost;
+      const missBadge = (!lnPass && uCost <= 0) ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">No Buy Cost</span>` : "";
+      return `<tr><td>${idx + 1}. ${escapeHtml(b.name)}${missBadge}</td><td>${lnQty}</td><td>${fmtINR(uCost)}</td><td>${fmtINR(lnCost)}</td><td>${fmtINR(lnTaxable)}</td><td style="color:${lnProf >= 0 ? "var(--success)" : "var(--danger)"};font-weight:600;">${fmtINR(lnProf)}</td></tr>`;
+    }).join("");
     const prof = comp.taxableTotal - cost;
-    marginRow = `<div class="summary-row owner-only"><span>Est. Profit &amp; Margin</span><span>${fmtINR(prof)} ${getMarginBadgeHtml(comp.taxableTotal, prof)}</span></div>`;
+    const missNote = missingCostCnt > 0 ? ` <span class="badge badge-low" style="font-size:10.5px;padding:2px 6px;" title="Add a Purchase Bill or PO for missing cost items to calculate actual profit">Missing cost: ${missingCostCnt}</span>` : "";
+    const open = !!window._quoteProfitBreakdownOpen;
+    marginRow = `<div class="summary-row owner-only"><span>Est. Profit &amp; Margin <button type="button" class="btn btn-secondary btn-sm" style="padding:1px 6px;font-size:10.5px;margin-left:4px;" onclick="window._quoteProfitBreakdownOpen=!window._quoteProfitBreakdownOpen;const el=document.getElementById('quoteProfitBreakdownWrap');if(el)el.style.display=window._quoteProfitBreakdownOpen?'block':'none';">Cost Breakdown</button></span><span>${fmtINR(prof)} ${getMarginBadgeHtml(comp.taxableTotal, prof)}${missNote}</span></div>` +
+      `<div id="quoteProfitBreakdownWrap" class="owner-only" style="display:${open ? "block" : "none"};margin:6px 0 8px 0;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);overflow-x:auto;">` +
+      `<div style="font-size:11.5px;color:var(--muted);margin-bottom:6px;">Uses latest Purchase Bill / PO buy rate automatically &bull; Taxable (${fmtINR(comp.taxableTotal)}) &minus; Total Cost (${fmtINR(cost)}) = <strong>${fmtINR(prof)}</strong></div>` +
+      `<table style="width:100%;font-size:11.5px;margin:0;"><thead><tr><th>Item</th><th>Qty</th><th>Buy Cost/Unit</th><th>Total Cost</th><th>Sale Taxable</th><th>Profit</th></tr></thead><tbody>${qCostRows || '<tr><td colspan="6" class="empty-state">No items</td></tr>'}</tbody></table></div>`;
   }
   sumEl.innerHTML = `
     <div class="summary-row"><span>Discount</span><span style="color:var(--warning);font-weight:600;">&minus; ${fmtINR(discTotal)}</span></div>
@@ -10442,9 +10460,9 @@ function getEffectiveItemBuyCost(entry, linkedPoIds = []) {
     const poHist = getPurchaseRateHistoryForItem(entry.id, entry.name, linkedPoIds).filter(h => h.isPreferred);
     if (poHist.length && Number(poHist[0].rate) > 0) return Number(poHist[0].rate);
   }
-  if (Number(entry.buyPrice || 0) > 0) return Number(entry.buyPrice);
   const lastBuy = typeof getLastBuyRateForItem === "function" ? getLastBuyRateForItem(entry.id, entry.name) : null;
   if (lastBuy && Number(lastBuy.rate) > 0) return Number(lastBuy.rate);
+  if (Number(entry.buyPrice || 0) > 0) return Number(entry.buyPrice);
   return 0;
 }
 function computeItemNetInOutStock(itemId, itemName) {
