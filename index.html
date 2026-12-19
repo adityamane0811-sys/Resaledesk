@@ -8954,15 +8954,18 @@ function toggleProductRatesRow(id) {
 function getItemPoSoRateRows(it) {
   if (!it) return [];
   const normName = String(it.name || "").trim().toLowerCase();
+  const normKey = typeof normalizeItemDupKey === "function" ? normalizeItemDupKey(it.name || "") : normName;
   const rows = [];
   const pushFromDocs = (docs, typeLabel, partyKey, fallbackRateKey) => {
     (docs || []).forEach(doc => {
       const lines = typeof getDocLinesNormalized === "function" ? getDocLinesNormalized(doc, fallbackRateKey) : [];
       lines.forEach(l => {
+        const lineName = String(l.name || "").trim().toLowerCase();
+        const lineKey = typeof normalizeItemDupKey === "function" ? normalizeItemDupKey(l.name || "") : lineName;
         const matchId = l.itemId && it.id && l.itemId === it.id;
-        const matchName = !l.itemId && normName && String(l.name || "").trim().toLowerCase() === normName;
-        const matchNameFallback = normName && String(l.name || "").trim().toLowerCase() === normName;
-        if (!matchId && !matchName && !matchNameFallback) return;
+        const matchName = normName && lineName === normName;
+        const matchNormKey = normKey && lineKey && lineKey === normKey;
+        if (!matchId && !matchName && !matchNormKey) return;
         const qty = Number(l.qty || 1);
         const rate = Number(l.rate || 0);
         const discPct = Number(l.discPct || 0);
@@ -8985,14 +8988,18 @@ function getItemPoSoRateRows(it) {
     });
   };
   pushFromDocs(state.purchaseOrders, "Purchase Order", "supplier", "buyPrice");
+  pushFromDocs(state.purchases, "Purchase Bill", "supplier", "buyPrice");
   pushFromDocs(state.saleOrders, "Sale Order", "customer", "sellPrice");
+  pushFromDocs(state.sales, "Sale Invoice", "customer", "sellPrice");
   rows.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.docId || "").localeCompare(String(a.docId || "")));
   return rows;
 }
 function buildProductPoSoRatesSubrowHtml(it) {
   const rateRows = getItemPoSoRateRows(it);
   const poCount = rateRows.filter(r => r.type === "Purchase Order").length;
+  const purCount = rateRows.filter(r => r.type === "Purchase Bill").length;
   const soCount = rateRows.filter(r => r.type === "Sale Order").length;
+  const invCount = rateRows.filter(r => r.type === "Sale Invoice").length;
   const innerHtml = rateRows.length
     ? `<div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);">
         <table style="margin:0;width:100%;font-size:12px;">
@@ -9011,7 +9018,7 @@ function buildProductPoSoRatesSubrowHtml(it) {
           </thead>
           <tbody>
             ${rateRows.map(r => {
-              const badgeCls = r.type === "Purchase Order" ? "badge-low" : "badge-ok";
+              const badgeCls = (r.type === "Purchase Order" || r.type === "Purchase Bill") ? "badge-low" : "badge-ok";
               const discText = r.discPct > 0 ? `${r.discPct}%` : "-";
               return `<tr>
                 <td><span class="badge ${badgeCls}">${escapeHtml(r.type)}</span></td>
@@ -9028,11 +9035,11 @@ function buildProductPoSoRatesSubrowHtml(it) {
           </tbody>
         </table>
       </div>`
-    : `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">No Purchase Order or Sale Order rate history found for <strong>${escapeHtml(it.name || "this item")}</strong>.</div>`;
+    : `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">No Purchase Order, Purchase Bill, Sale Order, or Sale Invoice rate history found for <strong>${escapeHtml(it.name || "this item")}</strong>.</div>`;
   return `<tr class="prod-rates-subrow" data-rates-for="${escapeHtml(it.id)}" data-no-export="1">
     <td colspan="11" style="background:var(--surface-alt,#f8fafc);padding:10px 14px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-        <div style="font-size:12px;font-weight:700;">Purchase Order &amp; Sale Order Rates — ${escapeHtml(it.name || "")} <span style="font-weight:500;color:var(--muted);">(${poCount} PO, ${soCount} SO)</span></div>
+        <div style="font-size:12px;font-weight:700;">Purchase &amp; Sale Rate History — ${escapeHtml(it.name || "")} <span style="font-weight:500;color:var(--muted);">(${poCount} PO, ${purCount} Bill, ${soCount} SO, ${invCount} Inv)</span></div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleProductRatesRow('${it.id}')">Hide Rates</button>
       </div>
       ${innerHtml}
@@ -9076,7 +9083,7 @@ function renderProductsTable() {
     else if (Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
     const isDup = (dupKeyCounts.get(normalizeItemDupKey(it.name)) || 0) > 1;
     const dupBadge = isDup ? ` <span class="badge badge-out" title="Near-duplicate item name detected">Duplicate</span>` : "";
-    const showRates = Boolean(itemFilter && itemFilter === it.id) || window._expandedProductRatesIds.has(it.id);
+    const showRates = window._expandedProductRatesIds.has(it.id);
     const ratesBtnLabel = showRates ? "Hide Rates" : "Rates";
     const mainRow = `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${highlightMatchHtml(it.unit || "PCS", q)}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}${dupBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${showRates ? "btn-primary" : "btn-secondary"} btn-sm" onclick="toggleProductRatesRow('${it.id}')">${ratesBtnLabel}</button><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
     return showRates ? mainRow + buildProductPoSoRatesSubrowHtml(it) : mainRow;
