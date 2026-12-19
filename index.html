@@ -2014,7 +2014,8 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
                 <option value="low">Low Stock</option>
                 <option value="out">Out of Stock</option>
               </select>
-              <input type="search" id="itemSearch" placeholder="Search products / SKU..." style="max-width:190px;" />
+              <select id="prodStockItemFilter" style="max-width:210px;" onchange="onProdStockItemFilterChange()"><option value="">All Items</option></select>
+              <input type="search" id="itemSearch" placeholder="Search any keyword (case-insensitive)..." style="max-width:220px;" />
               <button type="button" class="btn btn-secondary btn-sm" onclick="recalcAllItemStockFromInOut(false)" title="Recalculate item stock from In (Purchases/Returns) minus Out (Sales/Returns)">Sync Stock (In &minus; Out)</button>
               <button type="button" class="btn btn-secondary btn-sm owner-only" onclick="resetAllProductsStockAndMinZero()" title="Set Stock Qty and Min Stock Alert to 0 for all products">Reset Stock &amp; Min = 0</button>
               <button type="button" class="btn btn-secondary btn-sm" onclick="downloadItemsCsvTemplate()">CSV Template</button>
@@ -8923,26 +8924,148 @@ function exportSingleProductPdf(id) {
   exportSingleRecordPdf("Product: " + it.name, "Inventory Item Details", [["Name", it.name], ["SKU", it.sku || "-"], ["Category", it.category || "General"], ["Unit", it.unit || "PCS"], ["HSN Code", it.hsn || "-"], ["Retail Price", formatPlainINR(it.sellPrice)], ["Wholesale Price", formatPlainINR(it.wholesalePrice || it.sellPrice)], ["GST %", (it.gstRate || 0) + "%"], ["Current Stock", String(it.stock)], ["Low Stock Alert", String(it.alertQty || 0)], ["Serials", (it.serials || []).join(", ") || "-"]]);
 }
 
+window._expandedProductRatesIds = window._expandedProductRatesIds || new Set();
+function syncProdStockItemFilterSelect() {
+  const sel = document.getElementById("prodStockItemFilter");
+  if (!sel) return "";
+  const prev = sel.value || "";
+  const itemsSorted = [...(state.items || [])].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+  sel.innerHTML = `<option value="">All Items (${itemsSorted.length})</option>` + itemsSorted.map(it => {
+    const label = `${it.name || "Item"}${it.sku ? ` (${it.sku})` : ""}`;
+    return `<option value="${escapeHtml(it.id)}">${escapeHtml(label)}</option>`;
+  }).join("");
+  if (prev && itemsSorted.some(it => it.id === prev)) sel.value = prev;
+  else sel.value = "";
+  if (typeof syncSearchableSelect === "function") syncSearchableSelect(sel);
+  return sel.value || "";
+}
+function onProdStockItemFilterChange() {
+  const sel = document.getElementById("prodStockItemFilter");
+  const val = sel ? (sel.value || "") : "";
+  if (val) window._expandedProductRatesIds.add(val);
+  renderProductsTable();
+}
+function toggleProductRatesRow(id) {
+  if (!id) return;
+  if (window._expandedProductRatesIds.has(id)) window._expandedProductRatesIds.delete(id);
+  else window._expandedProductRatesIds.add(id);
+  renderProductsTable();
+}
+function getItemPoSoRateRows(it) {
+  if (!it) return [];
+  const normName = String(it.name || "").trim().toLowerCase();
+  const rows = [];
+  const pushFromDocs = (docs, typeLabel, partyKey, fallbackRateKey) => {
+    (docs || []).forEach(doc => {
+      const lines = typeof getDocLinesNormalized === "function" ? getDocLinesNormalized(doc, fallbackRateKey) : [];
+      lines.forEach(l => {
+        const matchId = l.itemId && it.id && l.itemId === it.id;
+        const matchName = !l.itemId && normName && String(l.name || "").trim().toLowerCase() === normName;
+        const matchNameFallback = normName && String(l.name || "").trim().toLowerCase() === normName;
+        if (!matchId && !matchName && !matchNameFallback) return;
+        const qty = Number(l.qty || 1);
+        const rate = Number(l.rate || 0);
+        const discPct = Number(l.discPct || 0);
+        const discAmt = Number(l.discAmt || 0);
+        const netRate = discPct > 0
+          ? Number((rate * (1 - discPct / 100)).toFixed(2))
+          : (discAmt > 0 && qty > 0 ? Number(Math.max(0, rate - (discAmt / qty)).toFixed(2)) : Number(rate.toFixed(2)));
+        rows.push({
+          type: typeLabel,
+          docId: doc.id || "-",
+          date: doc.date || "",
+          party: doc[partyKey] || "-",
+          qty,
+          rate,
+          discPct,
+          netRate,
+          gstRate: Number(l.gstRate || 0)
+        });
+      });
+    });
+  };
+  pushFromDocs(state.purchaseOrders, "Purchase Order", "supplier", "buyPrice");
+  pushFromDocs(state.saleOrders, "Sale Order", "customer", "sellPrice");
+  rows.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.docId || "").localeCompare(String(a.docId || "")));
+  return rows;
+}
+function buildProductPoSoRatesSubrowHtml(it) {
+  const rateRows = getItemPoSoRateRows(it);
+  const poCount = rateRows.filter(r => r.type === "Purchase Order").length;
+  const soCount = rateRows.filter(r => r.type === "Sale Order").length;
+  const innerHtml = rateRows.length
+    ? `<div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);">
+        <table style="margin:0;width:100%;font-size:12px;">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Doc #</th>
+              <th>Date</th>
+              <th>Party</th>
+              <th>Qty</th>
+              <th>Rate</th>
+              <th>Disc %</th>
+              <th>Net Rate</th>
+              <th>GST %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rateRows.map(r => {
+              const badgeCls = r.type === "Purchase Order" ? "badge-low" : "badge-ok";
+              const discText = r.discPct > 0 ? `${r.discPct}%` : "-";
+              return `<tr>
+                <td><span class="badge ${badgeCls}">${escapeHtml(r.type)}</span></td>
+                <td><strong>${escapeHtml(r.docId)}</strong></td>
+                <td>${escapeHtml(r.date ? (typeof formatSlashDate === "function" ? formatSlashDate(r.date) : r.date) : "-")}</td>
+                <td>${escapeHtml(r.party)}</td>
+                <td>${r.qty}</td>
+                <td>${fmtINR(r.rate)}</td>
+                <td>${discText}</td>
+                <td><strong>${fmtINR(r.netRate)}</strong></td>
+                <td>${r.gstRate}%</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>`
+    : `<div style="font-size:12px;color:var(--muted);padding:6px 2px;">No Purchase Order or Sale Order rate history found for <strong>${escapeHtml(it.name || "this item")}</strong>.</div>`;
+  return `<tr class="prod-rates-subrow" data-rates-for="${escapeHtml(it.id)}" data-no-export="1">
+    <td colspan="11" style="background:var(--surface-alt,#f8fafc);padding:10px 14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+        <div style="font-size:12px;font-weight:700;">Purchase Order &amp; Sale Order Rates — ${escapeHtml(it.name || "")} <span style="font-weight:500;color:var(--muted);">(${poCount} PO, ${soCount} SO)</span></div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="toggleProductRatesRow('${it.id}')">Hide Rates</button>
+      </div>
+      ${innerHtml}
+    </td>
+  </tr>`;
+}
+
 document.getElementById("itemSearch").addEventListener("input", renderProductsTable);
 function renderProductsTable() {
   updateMergeDuplicatesBtn();
+  const itemFilter = syncProdStockItemFilterSelect();
   const q = (document.getElementById("itemSearch").value || "").toLowerCase().trim();
   const filterOn = document.getElementById("prodFilterToggle") && document.getElementById("prodFilterToggle").checked;
   const catFilter = filterOn ? (document.getElementById("prodFilterCategory").value || "") : "";
   const stkFilter = filterOn ? (document.getElementById("prodFilterStock").value || "all") : "all";
   const tbody = document.getElementById("productsTableBody");
-  if (filterOn && !q && !catFilter && stkFilter === "all") {
-    tbody.innerHTML = `<tr><td colspan="11" class="empty-state">Filter Mode is ON — select a Category, Stock status, or type to search items.</td></tr>`;
+  if (filterOn && !q && !itemFilter && !catFilter && stkFilter === "all") {
+    tbody.innerHTML = `<tr><td colspan="11" class="empty-state">Filter Mode is ON — select an Item, Category, Stock status, or type to search items.</td></tr>`;
     return;
   }
   const list = state.items.filter(i => {
-    const matchText = !q || matchesCaseInsensitiveTokens(`${i.name || ""} ${i.category || ""} ${i.sku || ""} ${i.hsn || ""} ${i.desc || ""}`, q);
+    const matchItem = !itemFilter || i.id === itemFilter;
+    let statusWord = "in stock";
+    if (Number(i.stock) === 0) statusWord = "out of stock out";
+    else if (Number(i.alertQty || 0) > 0 && Number(i.stock) <= Number(i.alertQty || 0)) statusWord = "low stock low";
+    const hay = `${i.name || ""} ${i.category || "General"} ${i.sku || ""} ${i.unit || "PCS"} ${i.hsn || ""} ${i.desc || ""} ${i.buyPrice ?? ""} ${i.sellPrice ?? ""} ${i.wholesalePrice ?? i.sellPrice ?? ""} ${i.gstRate ?? 0}% ${i.stock ?? 0} ${statusWord}`;
+    const matchText = !q || matchesCaseInsensitiveTokens(hay, q);
     const matchCat = !catFilter || (i.category || "General") === catFilter;
     let matchStk = true;
     if (stkFilter === "out") matchStk = Number(i.stock) === 0;
     else if (stkFilter === "low") matchStk = Number(i.alertQty || 0) > 0 && Number(i.stock) > 0 && Number(i.stock) <= Number(i.alertQty || 0);
     else if (stkFilter === "in") matchStk = Number(i.stock) > 0 && (Number(i.alertQty || 0) <= 0 || Number(i.stock) > Number(i.alertQty || 0));
-    return matchText && matchCat && matchStk;
+    return matchItem && matchText && matchCat && matchStk;
   });
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No products found matching your filter.</td></tr>`; return; }
   const dupKeyCounts = new Map();
@@ -8953,7 +9076,10 @@ function renderProductsTable() {
     else if (Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
     const isDup = (dupKeyCounts.get(normalizeItemDupKey(it.name)) || 0) > 1;
     const dupBadge = isDup ? ` <span class="badge badge-out" title="Near-duplicate item name detected">Duplicate</span>` : "";
-    return `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${escapeHtml(it.unit || "PCS")}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}${dupBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
+    const showRates = Boolean(itemFilter && itemFilter === it.id) || window._expandedProductRatesIds.has(it.id);
+    const ratesBtnLabel = showRates ? "Hide Rates" : "Rates";
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${highlightMatchHtml(it.unit || "PCS", q)}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}${dupBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${showRates ? "btn-primary" : "btn-secondary"} btn-sm" onclick="toggleProductRatesRow('${it.id}')">${ratesBtnLabel}</button><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
+    return showRates ? mainRow + buildProductPoSoRatesSubrowHtml(it) : mainRow;
   }).join("");
 }
 
@@ -11850,6 +11976,11 @@ function renderPayOutSupplierSelect() {
   (state.purchases || []).forEach(p => addSup(p.supplier));
   (state.purchaseOrders || []).forEach(po => addSup(po.supplier));
   (state.paymentOuts || []).forEach(po => addSup(po.supplier));
+  (state.paymentIns || []).forEach(pi => {
+    const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+    const isAdv = !allocs.length || pi.invoiceId === "Advance / On-Account";
+    if (isAdv && pi.party) addSup(pi.party);
+  });
   const supps = [...map.values()].sort((a, b) => a.localeCompare(b));
   const sel = document.getElementById("payOutSupplier");
   const prev = sel.value;
@@ -11919,7 +12050,21 @@ function onPayOutSupplierChange() {
     return { bill: { ...ct, total: ct.amount }, availDue, dueDt: ct.date, isPo: false, isCashRef: true };
   }).filter(x => x.availDue > 0.005 || Boolean(editAllocMap[x.bill.id]));
 
-  payOutAvailableBills = [...billItems, ...poItems, ...cashItems].sort((a, b) => {
+  const advPayInItems = (state.paymentIns || []).filter(pi => {
+    if (normPayOutSupplierKey(pi.party) !== normPayOutSupplierKey(supplier)) return false;
+    const allocs = typeof getPayInAllocations === "function" ? getPayInAllocations(pi) : [];
+    return !allocs.length || pi.invoiceId === "Advance / On-Account";
+  }).map(pi => {
+    const paidAgainstAdv = (state.paymentOuts || []).reduce((sum, pOut) => {
+      if (editId && pOut.id === editId) return sum;
+      const alloc = getPayOutAllocations(pOut).find(a => a.billId === pi.id);
+      return sum + (alloc ? Number(alloc.amount || 0) : 0);
+    }, 0);
+    const availDue = Number((Math.max(0, Number(pi.amount || 0) - paidAgainstAdv) + (editAllocMap[pi.id] || 0)).toFixed(2));
+    return { bill: { ...pi, total: pi.amount }, availDue, dueDt: pi.date, isPo: false, isCashRef: false, isAdvancePayIn: true };
+  }).filter(x => x.availDue > 0.005 || Boolean(editAllocMap[x.bill.id]));
+
+  payOutAvailableBills = [...billItems, ...poItems, ...cashItems, ...advPayInItems].sort((a, b) => {
     const da = a.dueDt || a.bill.date || "9999-12-31";
     const db = b.dueDt || b.bill.date || "9999-12-31";
     if (da !== db) return da.localeCompare(db);
@@ -11946,16 +12091,17 @@ function onPayOutSupplierChange() {
       const isOverdue = dueDt && dueDt < TODAY;
       const isChecked = oldAlloc > 0;
       const paidVal = isChecked ? oldAlloc.toFixed(2) : "";
-      const primaryBillNo = item.isCashRef ? b.id : ((!item.isPo && b.supplierInvoiceNo) ? b.supplierInvoiceNo : b.id);
-      const primaryBillDate = (!item.isPo && !item.isCashRef && b.supplierInvoiceDate) ? formatSlashDate(b.supplierInvoiceDate) : formatSlashDate(b.date);
-      const entryRefText = (!item.isPo && !item.isCashRef && b.supplierInvoiceNo) ? `Entry: ${b.id}` : "";
-      const poRefText = !item.isPo && !item.isCashRef && b.sourcePoId ? `PO: ${b.sourcePoId}` : "";
-      const cashNoteText = item.isCashRef && b.note ? b.note : "";
-      const subMetaParts = [primaryBillDate, entryRefText, poRefText, cashNoteText].filter(Boolean);
-      const searchStr = [b.id, b.date, formatSlashDate(b.date), dueDtStr, b.supplierInvoiceNo || "", b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : "", b.sourcePoId || "", b.note || "", Number(b.total || 0).toFixed(2), availBal.toFixed(2)].join(" ").toLowerCase();
-      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-is-cash="${item.isCashRef ? "1" : "0"}" data-bill-search="${escapeAttr(searchStr)}">
+      const primaryBillNo = (item.isCashRef || item.isAdvancePayIn) ? b.id : ((!item.isPo && b.supplierInvoiceNo) ? b.supplierInvoiceNo : b.id);
+      const primaryBillDate = (!item.isPo && !item.isCashRef && !item.isAdvancePayIn && b.supplierInvoiceDate) ? formatSlashDate(b.supplierInvoiceDate) : formatSlashDate(b.date);
+      const entryRefText = (!item.isPo && !item.isCashRef && !item.isAdvancePayIn && b.supplierInvoiceNo) ? `Entry: ${b.id}` : "";
+      const poRefText = !item.isPo && !item.isCashRef && !item.isAdvancePayIn && b.sourcePoId ? `PO: ${b.sourcePoId}` : "";
+      const cashNoteText = (item.isCashRef || item.isAdvancePayIn) && b.note ? b.note : "";
+      const modeRefText = item.isAdvancePayIn && b.mode ? `Mode: ${describeMode(b.mode)}` : "";
+      const subMetaParts = [primaryBillDate, modeRefText, entryRefText, poRefText, cashNoteText].filter(Boolean);
+      const searchStr = [b.id, b.date, formatSlashDate(b.date), dueDtStr, b.supplierInvoiceNo || "", b.supplierInvoiceDate ? formatSlashDate(b.supplierInvoiceDate) : "", b.sourcePoId || "", b.note || "", item.isAdvancePayIn ? "advance on-account payment in" : "", Number(b.total || 0).toFixed(2), availBal.toFixed(2)].join(" ").toLowerCase();
+      return `<tr data-bill-id="${escapeAttr(b.id)}" data-is-po="${item.isPo ? "1" : "0"}" data-is-cash="${item.isCashRef ? "1" : "0"}" data-is-adv-pin="${item.isAdvancePayIn ? "1" : "0"}" data-bill-search="${escapeAttr(searchStr)}">
         <td class="select-col" data-label="Select"><input type="checkbox" class="payout-bill-chk" value="${escapeAttr(b.id)}" data-balance="${availBal}" ${isChecked ? "checked" : ""} onchange="onPayOutBillRowCheck(this)" /></td>
-        <td data-label="Bill Number"><strong>${escapeHtml(primaryBillNo)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}${item.isCashRef ? ` <span class="badge badge-low" style="font-size:10px;">Cash Entry</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(subMetaParts.join(" • "))}</div></td>
+        <td data-label="Bill Number"><strong>${escapeHtml(primaryBillNo)}</strong>${item.isPo ? ` <span class="badge badge-low" style="font-size:10px;">PO / Proforma</span>` : ""}${item.isCashRef ? ` <span class="badge badge-low" style="font-size:10px;">Cash Entry</span>` : ""}${item.isAdvancePayIn ? ` <span class="badge badge-ok" style="font-size:10px;">Advance / On-Account (Pay In)</span>` : ""}<div style="font-size:11px;color:var(--muted);">${escapeHtml(subMetaParts.join(" • "))}</div></td>
         <td data-label="Due Date">${escapeHtml(dueDtStr)}${isOverdue ? ` <span class="badge badge-out" style="font-size:10px;padding:1px 5px;">Overdue</span>` : ""}</td>
         <td data-label="Bill Amount">${formatPlainINR(b.total || 0)}</td>
         <td data-label="Balance Amount" style="color:var(--danger);font-weight:700;">${formatPlainINR(availBal)}</td>
@@ -12199,7 +12345,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     const inp = tr.querySelector(".payout-bill-amt");
     if (chk && chk.checked) {
       const amt = parseFloat(inp?.value || "0") || 0;
-      if (amt > 0) rowAllocations.push({ billId: tr.dataset.billId, amount: Number(amt.toFixed(2)), isPo: tr.dataset.isPo === "1", isCashRef: tr.dataset.isCash === "1" });
+      if (amt > 0) rowAllocations.push({ billId: tr.dataset.billId, amount: Number(amt.toFixed(2)), isPo: tr.dataset.isPo === "1", isCashRef: tr.dataset.isCash === "1", isAdvancePayIn: tr.dataset.isAdvPin === "1" });
     }
   });
 
@@ -12224,7 +12370,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
       const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
       const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
       const maxDue = bill
-        ? ((item && (item.isPo || item.isCashRef)) ? item.availDue : Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2))))
+        ? ((item && (item.isPo || item.isCashRef || item.isAdvancePayIn)) ? item.availDue : Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2))))
         : a.amount;
       if (a.amount > maxDue + 0.01) {
         if (editId && oldAllocBackup.length) {
@@ -12243,7 +12389,7 @@ document.getElementById("paymentOutForm").addEventListener("submit", e => {
     rowAllocations.forEach(a => {
       const item = payOutAvailableBills.find(x => x.bill.id === a.billId);
       const bill = item ? item.bill : state.purchases.find(p => p.id === a.billId);
-      if (bill && !a.isPo && !a.isCashRef) {
+      if (bill && !a.isPo && !a.isCashRef && !a.isAdvancePayIn) {
         bill.paid = Number((Number(bill.paid || 0) + a.amount).toFixed(2));
         bill.due = Math.max(0, Number((Number(bill.total || 0) - Number(bill.paid || 0)).toFixed(2)));
       }
