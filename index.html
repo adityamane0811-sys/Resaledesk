@@ -8997,9 +8997,25 @@ function getItemPoSoRateRows(it) {
 function buildProductPoSoRatesSubrowHtml(it) {
   const rateRows = getItemPoSoRateRows(it);
   const poCount = rateRows.filter(r => r.type === "Purchase Order").length;
-  const purCount = rateRows.filter(r => r.type === "Purchase Bill").length;
+  const purRows = rateRows.filter(r => r.type === "Purchase Bill");
+  const purCount = purRows.length;
   const soCount = rateRows.filter(r => r.type === "Sale Order").length;
-  const invCount = rateRows.filter(r => r.type === "Sale Invoice").length;
+  const invRows = rateRows.filter(r => r.type === "Sale Invoice");
+  const invCount = invRows.length;
+  const totalPurQty = Number(purRows.reduce((s, r) => s + Number(r.qty || 0), 0).toFixed(2));
+  const totalPurVal = Number(purRows.reduce((s, r) => s + (Number(r.qty || 0) * Number(r.netRate || 0)), 0).toFixed(2));
+  const totalSaleQty = Number(invRows.reduce((s, r) => s + Number(r.qty || 0), 0).toFixed(2));
+  const totalSaleVal = Number(invRows.reduce((s, r) => s + (Number(r.qty || 0) * Number(r.netRate || 0)), 0).toFixed(2));
+  const itemProfit = Number((totalSaleVal - totalPurVal).toFixed(2));
+  const profitPct = totalSaleVal > 0 ? ((itemProfit / totalSaleVal) * 100) : 0;
+  const unitLabel = escapeHtml(it.unit || "PCS");
+  const profitColor = itemProfit >= 0 ? "var(--success, #15803d)" : "var(--danger, #b91c1c)";
+  const profitBadgeCls = itemProfit >= 0 ? "badge-ok" : "badge-out";
+  const summaryStripHtml = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+        <span class="badge badge-low" style="font-size:12px;padding:5px 10px;">Total Purchase Value: <strong>${fmtINR(totalPurVal)}</strong> <span style="font-weight:500;">(${totalPurQty} ${unitLabel} &bull; ${purCount} Bill${purCount === 1 ? "" : "s"})</span></span>
+        <span class="badge badge-ok" style="font-size:12px;padding:5px 10px;">Total Sale Value: <strong>${fmtINR(totalSaleVal)}</strong> <span style="font-weight:500;">(${totalSaleQty} ${unitLabel} &bull; ${invCount} Inv)</span></span>
+        <span class="badge ${profitBadgeCls}" style="font-size:12px;padding:5px 10px;color:${profitColor};">Item Profit: <strong>${fmtINR(itemProfit)}</strong>${totalSaleVal > 0 ? ` <span style="font-weight:500;">(${profitPct.toFixed(1)}%)</span>` : ""}</span>
+      </div>`;
   const innerHtml = rateRows.length
     ? `<div style="overflow-x:auto;border:1px solid var(--border);border-radius:8px;background:var(--surface,#fff);">
         <table style="margin:0;width:100%;font-size:12px;">
@@ -9042,6 +9058,7 @@ function buildProductPoSoRatesSubrowHtml(it) {
         <div style="font-size:12px;font-weight:700;">Purchase &amp; Sale Rate History — ${escapeHtml(it.name || "")} <span style="font-weight:500;color:var(--muted);">(${poCount} PO, ${purCount} Bill, ${soCount} SO, ${invCount} Inv)</span></div>
         <button type="button" class="btn btn-secondary btn-sm" onclick="toggleProductRatesRow('${it.id}')">Hide Rates</button>
       </div>
+      ${summaryStripHtml}
       ${innerHtml}
     </td>
   </tr>`;
@@ -9084,7 +9101,7 @@ function renderProductsTable() {
     const isDup = (dupKeyCounts.get(normalizeItemDupKey(it.name)) || 0) > 1;
     const dupBadge = isDup ? ` <span class="badge badge-out" title="Near-duplicate item name detected">Duplicate</span>` : "";
     const showRates = window._expandedProductRatesIds.has(it.id);
-    const ratesBtnLabel = showRates ? "Hide Rates" : "Rates";
+    const ratesBtnLabel = showRates ? "Hide Rates" : "Show Rates";
     const mainRow = `<tr><td><strong>${highlightMatchHtml(it.name, q)}</strong>${it.sku ? `<div style="font-size:11px;color:var(--muted);">${highlightMatchHtml(it.sku, q)}</div>` : ""}</td><td>${highlightMatchHtml(it.category || "General", q)}</td><td>${highlightMatchHtml(it.unit || "PCS", q)}</td><td>${highlightMatchHtml(it.hsn || "-", q)}</td><td class="owner-only">${fmtINR(it.buyPrice)}</td><td>${fmtINR(it.sellPrice)}</td><td>${fmtINR(it.wholesalePrice || it.sellPrice)}</td><td>${Number(it.gstRate || 0)}%</td><td>${it.stock}</td><td>${badge}${dupBadge}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn ${showRates ? "btn-primary" : "btn-secondary"} btn-sm" onclick="toggleProductRatesRow('${it.id}')">${ratesBtnLabel}</button><button class="btn btn-secondary btn-sm" onclick="openItemStockLedger('${it.id}')">Stock</button><button class="btn btn-secondary btn-sm" onclick="openShelfLabelsModal('${it.id}')">Label</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductCsv('${it.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleProductPdf('${it.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditProduct('${it.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteProduct('${it.id}')">Delete</button></td></tr>`;
     return showRates ? mainRow + buildProductPoSoRatesSubrowHtml(it) : mainRow;
   }).join("");
