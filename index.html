@@ -4334,9 +4334,10 @@ const warningBackdrop = document.getElementById("warningBackdrop");
 const warningConfirmBtn = document.getElementById("warningConfirmBtn");
 const warningCancelBtn = document.getElementById("warningCancelBtn");
 
-function openWarningModal(title, message, onConfirm) {
+function openWarningModal(title, message, onConfirm, confirmLabel = "Yes, Delete") {
   document.getElementById("warningTitle").textContent = title || "Warning: Confirm Delete";
   document.getElementById("warningMessage").textContent = message || "This action cannot be undone. Do you want to proceed?";
+  if (warningConfirmBtn) warningConfirmBtn.textContent = confirmLabel || "Yes, Delete";
   pendingWarningAction = onConfirm;
   warningBackdrop.classList.add("open");
 }
@@ -4344,6 +4345,7 @@ function openWarningModal(title, message, onConfirm) {
 function closeWarningModal() {
   warningBackdrop.classList.remove("open");
   pendingWarningAction = null;
+  if (warningConfirmBtn) warningConfirmBtn.textContent = "Yes, Delete";
   if (typeof _closePromptOpen !== "undefined") _closePromptOpen = false;
 }
 
@@ -6035,6 +6037,7 @@ const MENU_TREE = {
       { id: "set_pin", icon: "lock", title: "Change Owner PIN", desc: "Set or update your 4–6 digit Owner PIN", action: () => { closeDrawer(); setLockedState(true, "change"); } },
       { id: "set_pinoff", icon: "lock", title: "Turn Off PIN Lock", desc: "Disable PIN prompt when opening the app", action: () => { closeDrawer(); turnOffPinLock(); } },
       { id: "set_backup", icon: "backup", title: "Backup (.json)", desc: "Download full multi-company backup file", action: () => { closeDrawer(); triggerBackupDownload(); } },
+      { id: "set_backup_folder", icon: "backup", title: "Choose Backup Folder", desc: "Pick system folder for auto-backup on Close (Chrome/Edge)", action: () => { closeDrawer(); chooseAutoBackupFolder(); } },
       { id: "set_restore", icon: "restore", title: "Restore (.json)", desc: "Restore companies & records from backup file", action: () => { closeDrawer(); document.getElementById("restoreFileInput").click(); } },
       { id: "set_reset", icon: "danger", title: "Reset Sample Data", desc: "Restore default sample data for active company", danger: true, action: () => { closeDrawer(); requestResetDemo(); } }
     ]
@@ -6111,12 +6114,116 @@ function ensureAppClosedOverlay() {
   }
   return ov;
 }
-function performCloseApp() {
+function _idbOpenBackupDb() {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+    const req = indexedDB.open("ResaleDeskBackupHandles", 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains("handles")) db.createObjectStore("handles");
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error("IndexedDB open failed"));
+  });
+}
+async function saveBackupDirHandle(handle) {
+  const db = await _idbOpenBackupDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction("handles", "readwrite");
+    tx.objectStore("handles").put(handle, "autoBackupDir");
+    tx.oncomplete = () => resolve(true);
+    tx.onerror = () => reject(tx.error || new Error("Handle save failed"));
+  });
+}
+async function loadBackupDirHandle() {
+  try {
+    const db = await _idbOpenBackupDb();
+    return await new Promise((resolve) => {
+      const tx = db.transaction("handles", "readonly");
+      const req = tx.objectStore("handles").get("autoBackupDir");
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+async function chooseAutoBackupFolder() {
+  if (typeof window.showDirectoryPicker !== "function") {
+    showToast("Folder picker not supported on this browser. Close will auto-download backup to Downloads.");
+    return;
+  }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+    if (handle) {
+      await saveBackupDirHandle(handle);
+      showToast(`Auto-backup folder set: ${handle.name}`);
+    }
+  } catch (err) {
+    if (err && err.name !== "AbortError") {
+      showToast("Could not set backup folder. Close will download backup to Downloads.");
+    }
+  }
+}
+function buildFullBackupPayloadString() {
+  const payload = {
+    version: 6,
+    exportedAt: new Date().toISOString(),
+    activeCompanyId,
+    companies: getCompaniesList(),
+    states: Object.fromEntries(getCompaniesList().map(c => [c.id, loadCompanyState(c.id)]))
+  };
+  return JSON.stringify(payload, null, 2);
+}
+async function runAutoBackupBeforeClose() {
+  const fileName = `resaledesk-backup-${TODAY}.json`;
+  const jsonText = buildFullBackupPayloadString();
+  try {
+    const dirHandle = await loadBackupDirHandle();
+    if (dirHandle && typeof dirHandle.getFileHandle === "function") {
+      let perm = "granted";
+      if (typeof dirHandle.queryPermission === "function") {
+        perm = await dirHandle.queryPermission({ mode: "readwrite" });
+        if (perm !== "granted" && typeof dirHandle.requestPermission === "function") {
+          perm = await dirHandle.requestPermission({ mode: "readwrite" });
+        }
+      }
+      if (perm === "granted") {
+        const fileHandle = await dirHandle.getFileHandle(fileName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(jsonText);
+        await writable.close();
+        lsSet(LAST_BACKUP_KEY, String(Date.now()));
+        if (typeof checkBackupReminder === "function") checkBackupReminder();
+        return { ok: true, method: "folder", folderName: dirHandle.name || "selected folder", fileName };
+      }
+    }
+  } catch (_) {}
+  try {
+    if (typeof triggerBackupDownload === "function") triggerBackupDownload();
+    await new Promise(r => setTimeout(r, 650));
+    return { ok: true, method: "download", folderName: "Downloads", fileName };
+  } catch (_) {
+    return { ok: false, method: "none", folderName: "", fileName };
+  }
+}
+async function performCloseApp() {
   try { if (typeof saveState === "function") saveState(); } catch (_) {}
+  if (typeof showToast === "function") showToast("Saving backup before closing...");
+  const backupRes = await runAutoBackupBeforeClose();
+  if (backupRes.ok && typeof showToast === "function") {
+    showToast(`Backup saved (${backupRes.fileName}) — closing app...`);
+  }
   _allowAppUnload = true;
   _closePromptOpen = false;
   try { window.close(); } catch (_) {}
   const ov = ensureAppClosedOverlay();
+  const msgEl = ov.querySelector("div > div:nth-child(2)");
+  if (msgEl && backupRes.ok) {
+    msgEl.textContent = backupRes.method === "folder"
+      ? `Auto-backup saved as ${backupRes.fileName} in "${backupRes.folderName}". You can safely close this tab or app window now.`
+      : `Auto-backup downloaded as ${backupRes.fileName} to your Downloads folder. You can safely close this tab or app window now.`;
+  }
   ov.style.display = "flex";
 }
 function reopenClosedApp() {
@@ -6129,11 +6236,11 @@ function requestCloseApp() {
   try { if (typeof saveState === "function") saveState(); } catch (_) {}
   if (_closePromptOpen) return;
   _closePromptOpen = true;
-  const msg = "Your saved work has been backed up to this device. Any unsubmitted form edits will be lost if you close now. Close ResaleDesk?";
+  const msg = "Closing will automatically save a full JSON backup (resaledesk-backup-" + TODAY + ".json) to your chosen backup folder (or Downloads on mobile), then close the app. Unsubmitted form edits will be lost. Close ResaleDesk?";
   if (typeof openWarningModal === "function") {
     openWarningModal("Close App Confirmation", msg, () => {
       performCloseApp();
-    });
+    }, "Yes, Close");
 
   } else {
     if (window.confirm(msg)) performCloseApp();
