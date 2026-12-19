@@ -10792,7 +10792,7 @@ function renderSaleInvoicesTable() {
     const sumTotal = list.reduce((a, b) => a + Number(b.total || 0), 0);
     const sumPaid = list.reduce((a, b) => a + Number(b.paid || 0), 0);
     const sumDue = list.reduce((a, b) => a + Number(b.due || 0), 0);
-    sumPill.textContent = `Total: ${fmtINR(sumTotal)} • Paid: ${fmtINR(sumPaid)} • Due: ${fmtINR(sumDue)} (${list.length} invoice${list.length === 1 ? "" : "s"})`;
+    sumPill.innerHTML = `Total: ${fmtINR(sumTotal)} &bull; Paid: ${fmtINR(sumPaid)} &bull; Due: ${fmtINR(sumDue)} (${list.length} invoice${list.length === 1 ? "" : "s"})`;
   }
   const tbody = document.getElementById("saleInvoicesTableBody");
   if (!list.length) { tbody.innerHTML = `<tr><td colspan="11" class="empty-state">No sale invoices found.</td></tr>`; syncTableMultiSelect("sales", "saleInvoicesCard", "saleInvoicesTableBody", "Sale Invoices List"); return; }
