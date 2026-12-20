@@ -13461,7 +13461,51 @@ function clearPoShipTo() {
   showToast("Ship To cleared — enter manual delivery address");
 }
 function resetPoForm() { document.getElementById("editPoId").value = ""; if (document.getElementById("poSourceLinkBadge")) document.getElementById("poSourceLinkBadge").textContent = "Direct Purchase Order (or pull pending items against a Sale Order)"; document.getElementById("poForm").reset(); resetDocNoField("poDocNo", "poDocMode", "PO-", "purchaseOrders"); renderPoBillToPreview(); copyCompanyToPoShip(false); if (document.getElementById("poSupplierRefNo")) document.getElementById("poSupplierRefNo").value = ""; if (document.getElementById("poSupplierRefDate")) document.getElementById("poSupplierRefDate").value = ""; document.getElementById("poDate").value = TODAY; document.getElementById("poPaymentTermsDays").value = 0; updateDocDuePreview("po"); document.getElementById("poTerms").value = STANDARD_TERMS.poTerms; populateMultiLines("po", []); document.getElementById("poFormTitle").textContent = "Create Purchase Order"; document.getElementById("savePoBtn").textContent = "Save Purchase Order"; document.getElementById("cancelPoEditBtn").style.display = "none"; }
-function startEditPo(id) { const po = state.purchaseOrders.find(x => x.id === id); if (!po) return; switchView("purchase"); switchPurchaseSubtab("orders"); document.getElementById("editPoId").value = po.id; setDocNoForEdit("poDocNo", "poDocMode", po.id); document.getElementById("poSupplier").value = po.supplier; if (document.getElementById("poSupplierRefNo")) document.getElementById("poSupplierRefNo").value = po.supplierRefNo || ""; if (document.getElementById("poSupplierRefDate")) document.getElementById("poSupplierRefDate").value = po.supplierRefDate || ""; if (document.getElementById("poSaleOrderRef")) document.getElementById("poSaleOrderRef").value = po.sourceSaleOrderId || ""; document.getElementById("poDate").value = po.date; document.getElementById("poPaymentTermsDays").value = po.paymentTermsDays || 0; updateDocDuePreview("po"); if (document.getElementById("poStatus")) { document.getElementById("poStatus").value = (po.status === "Draft") ? "Draft" : "Sent"; } document.getElementById("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("poRoundOff")) document.getElementById("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : true; renderPoBillToPreview(); if (po.shipToName || po.shipToAddress) { fillShipTo("poShip", po); } else { copyCompanyToPoShip(false); } document.getElementById("poNotes").value = po.notes || ""; document.getElementById("poTerms").value = po.terms || STANDARD_TERMS.poTerms; document.getElementById("poStdTerms").value = po.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice }); document.getElementById("poFormTitle").textContent = "Edit PO " + po.id; document.getElementById("savePoBtn").textContent = "Update PO"; document.getElementById("cancelPoEditBtn").style.display = "inline-flex"; initAllSearchableControls(); scrollToAndFocusForm("poFormTitle", "poDocNo"); }
+function startEditPo(id) {
+  const targetId = String(id ?? "").trim();
+  const po = (state.purchaseOrders || []).find(x => x.id === id || String(x.id ?? "").trim() === targetId);
+  if (!po) { showToast("Purchase Order not found: " + targetId); return; }
+  if (typeof currentActiveView === "undefined" || currentActiveView !== "purchase") {
+    try { switchView("purchase"); } catch (err) { console.error("switchView error:", err); }
+  }
+  switchPurchaseSubtab("orders");
+  const g = elId => document.getElementById(elId);
+  if (g("editPoId")) g("editPoId").value = po.id;
+  setDocNoForEdit("poDocNo", "poDocMode", po.id);
+  if (g("poSupplier")) g("poSupplier").value = po.supplier || "";
+  if (g("poSupplierRefNo")) g("poSupplierRefNo").value = po.supplierRefNo || "";
+  if (g("poSupplierRefDate")) g("poSupplierRefDate").value = po.supplierRefDate || "";
+  if (g("poSaleOrderRef")) { g("poSaleOrderRef").value = po.sourceSaleOrderId || ""; if (typeof syncSearchableSelect === "function") syncSearchableSelect(g("poSaleOrderRef")); }
+  if (g("poDate")) g("poDate").value = po.date || TODAY;
+  if (g("poPaymentTermsDays")) g("poPaymentTermsDays").value = po.paymentTermsDays || 0;
+  try { updateDocDuePreview("po"); } catch (_) {}
+  if (g("poStatus")) { g("poStatus").value = (po.status === "Draft") ? "Draft" : "Sent"; if (typeof syncSearchableSelect === "function") syncSearchableSelect(g("poStatus")); }
+  if (g("poTaxMode")) { g("poTaxMode").value = po.taxMode || (Number(po.gstTotal || 0) > 0 ? "add" : "none"); if (typeof syncSearchableSelect === "function") syncSearchableSelect(g("poTaxMode")); }
+  if (g("poRoundOff")) g("poRoundOff").checked = po.autoRoundOff !== undefined ? Boolean(po.autoRoundOff) : true;
+  if (g("poSourceLinkBadge")) {
+    g("poSourceLinkBadge").innerHTML = po.sourceSaleOrderId
+      ? `Linked to Sale Order <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>`
+      : "Direct Purchase Order (or pull pending items against a Sale Order)";
+  }
+  try { renderPoBillToPreview(); } catch (_) {}
+  try {
+    if (po.shipToName || po.shipToAddress) { fillShipTo("poShip", po); } else { copyCompanyToPoShip(false); }
+  } catch (_) {}
+  if (g("poNotes")) g("poNotes").value = po.notes || "";
+  if (g("poTerms")) g("poTerms").value = po.terms || (STANDARD_TERMS && STANDARD_TERMS.poTerms) || "";
+  if (g("poStdTerms")) g("poStdTerms").value = po.stdTerms || (typeof BILLING_STANDARD_TERMS !== "undefined" ? BILLING_STANDARD_TERMS : "");
+  if (g("poFormTitle")) g("poFormTitle").textContent = "Edit PO " + po.id;
+  if (g("savePoBtn")) g("savePoBtn").textContent = "Update PO";
+  if (g("cancelPoEditBtn")) g("cancelPoEditBtn").style.display = "inline-flex";
+  try {
+    populateMultiLines("po", po.lines, { itemId: po.itemId, qty: po.qty, rate: po.buyPrice });
+  } catch (err) {
+    console.error("populateMultiLines error in startEditPo:", err);
+  }
+  try { initAllSearchableControls(); } catch (_) {}
+  scrollToAndFocusForm("poFormTitle", "poDocNo");
+  if (typeof showToast === "function") showToast("Loaded PO " + po.id + " for editing");
+}
 function getLastSoldRateForPartyItem(customerName, itemId, itemName) {
   const cust = String(customerName || "").trim().toLowerCase();
   if (!cust) return null;
@@ -14152,7 +14196,7 @@ function renderPoTable() {
           <button class="btn btn-secondary btn-sm" onclick="sharePoOnWhatsApp('${escapeAttr(po.id)}')">WA</button>
           <button class="btn btn-secondary btn-sm" onclick="clonePo('${escapeAttr(po.id)}')">Clone</button>
           <button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('po','${escapeAttr(po.id)}')">Flow</button>
-          <button class="btn btn-secondary btn-sm" onclick="startEditPo('${escapeAttr(po.id)}')">Edit</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation();startEditPo('${escapeAttr(po.id)}')">Edit</button>
           ${po.status === "Draft" ? `<button class="btn btn-secondary btn-sm" onclick="markPoSent('${escapeAttr(po.id)}')">Mark Sent</button>` : ""}
           ${totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="receivePurchaseOrder('${escapeAttr(po.id)}')">Receive</button>` : ""}${(() => { const invP = getPoPendingToInvoiceLines(po); return invP.pendingQty > 0 ? `<button class="btn btn-primary btn-sm" onclick="invoicePendingFromPo('${escapeAttr(po.id)}')">To Invoice (${invP.pendingQty})</button>` : ""; })()}
           <button class="btn btn-danger btn-sm owner-only" onclick="deletePo('${escapeAttr(po.id)}')">Delete</button>
