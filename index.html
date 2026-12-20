@@ -2170,6 +2170,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <input type="hidden" id="editPurchaseId" />
             <input type="hidden" id="purchaseSourceSaleOrderId" />
             <input type="hidden" id="purchaseSourcePoId" />
+            <input type="hidden" id="purchaseSourcePoIds" />
             <div style="grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface-alt);padding:8px 12px;border-radius:8px;border:1px solid var(--border);">
               <span style="font-size:12px;color:var(--muted);" id="purchaseSourceLinkBadge">Direct Purchase Bill (or pull pending items against a Sale Order)</span>
               <button type="button" class="pending-pick-btn" onclick="openPendingSourceModal('purchase')">&#128269; Select Pending Sale Order</button>
@@ -2179,7 +2180,20 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
             <div class="form-group mob-half"><label for="purchaseSupplierInvNo">Supplier Invoice No.</label><input type="text" id="purchaseSupplierInvNo" placeholder="e.g., INV-2026-045" /></div>
             <div class="form-group mob-half"><label for="purchaseSupplierInvDate">Supplier Invoice Date</label><input type="date" id="purchaseSupplierInvDate" /></div>
             <div class="form-group"><label for="purchaseSupplier">Supplier Name *</label><input type="text" id="purchaseSupplier" onchange="refreshAllHintsForForm('purchase');renderPurchaseLinkPoSelect()" class="party-autocomplete" data-party-kind="supplier" placeholder="Search or type supplier..." autocomplete="off" oninput="autoFillPartyTerms('purchase');renderPurchaseLinkPoSelect()" required /></div>
-            <div class="form-group"><label for="purchaseLinkPoSelect">Against Purchase Order (Optional)</label><select id="purchaseLinkPoSelect" onchange="onPurchaseLinkPoChange(this.value)"><option value="">-- Optional / Direct Purchase --</option></select></div>
+            <div class="form-group" style="position:relative;">
+              <label for="purchaseLinkPoBtn">Against Purchase Order(s) (Optional)</label>
+              <div class="ss-wrap" id="purchaseLinkPoMultiWrap">
+                <button type="button" id="purchaseLinkPoBtn" class="ss-trigger" onclick="togglePurchasePoDropdown(event)">-- Optional / Direct Purchase --</button>
+                <div class="ss-dropdown" id="purchaseLinkPoDropdown">
+                  <div class="ss-search-box" style="display:flex;gap:6px;align-items:center;">
+                    <input type="text" id="purchaseLinkPoSearch" class="ss-search-input" placeholder="Search PO #, supplier, SO..." autocomplete="off" oninput="filterPurchasePoOptions()" />
+                    <button type="button" class="btn btn-secondary btn-sm" onclick="clearPurchasePoSelections()" style="padding:4px 8px;font-size:11px;flex-shrink:0;">Clear</button>
+                  </div>
+                  <div class="ss-list" id="purchaseLinkPoList" style="max-height:230px;overflow-y:auto;"></div>
+                </div>
+              </div>
+              <div id="purchaseSelectedPoChips" style="display:flex;flex-wrap:wrap;gap:5px;margin-top:5px;"></div>
+            </div>
             <div class="form-group"><label for="purchasePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="purchasePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updatePurchaseDueDatePreview()" /><div id="purchaseDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
             <div class="form-group"><label for="purchaseMode">Payment Account</label><select id="purchaseMode"></select></div>
             <div class="form-group"><label for="purchaseTaxMode">GST Mode</label><select id="purchaseTaxMode" onchange="recalcMultiSummary('purchase')"><option value="add">Add GST (+GST)</option><option value="inclusive">Rate Includes GST</option><option value="none">No GST</option></select></div>
@@ -6678,9 +6692,10 @@ function openDocumentFlowModal(docType, docId) {
       }
     });
     state.purchases.forEach(p => {
-      if (purSet.has(p.id) || (p.sourcePoId && poSet.has(p.sourcePoId)) || (p.sourceSaleOrderId && soSet.has(p.sourceSaleOrderId))) {
+      const pPoIds = getPurchaseSourcePoIds(p);
+      if (purSet.has(p.id) || pPoIds.some(id => poSet.has(id)) || (p.sourceSaleOrderId && soSet.has(p.sourceSaleOrderId))) {
         purSet.add(p.id);
-        if (p.sourcePoId) poSet.add(p.sourcePoId);
+        pPoIds.forEach(id => poSet.add(id));
         if (p.sourceSaleOrderId) soSet.add(p.sourceSaleOrderId);
       }
     });
@@ -10195,10 +10210,10 @@ function syncUpstreamOnSaleOrderDelete(soId, so) {
 }
 
 function syncUpstreamOnPurchaseDelete(purId, pur) {
-  const pPoId = (pur && pur.sourcePoId) || "";
+  const pPoIds = getPurchaseSourcePoIds(pur);
   (state.purchaseOrders || []).forEach(po => {
     const linkedIds = Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : (po.linkedPurchaseId ? [po.linkedPurchaseId] : []);
-    if (linkedIds.includes(purId) || po.linkedPurchaseId === purId || (pPoId && po.id === pPoId)) {
+    if (linkedIds.includes(purId) || po.linkedPurchaseId === purId || pPoIds.includes(po.id)) {
       const remainingIds = linkedIds.filter(id => id !== purId && state.purchases.some(p => p.id === id));
       po.linkedPurchaseIds = remainingIds;
       po.linkedPurchaseId = remainingIds.length ? remainingIds[remainingIds.length - 1] : "";
@@ -10435,65 +10450,218 @@ function onSaleLinkSoChange(val) {
   syncSaleLinkedPoDisplay(val || "");
 }
 
+function getPurchaseSourcePoIds(p) {
+  if (!p) return [];
+  const raw = [];
+  if (Array.isArray(p.sourcePoIds)) raw.push(...p.sourcePoIds);
+  if (p.sourcePoId) raw.push(...String(p.sourcePoId).split(",").map(s => s.trim()));
+  return [...new Set(raw.map(x => String(x || "").trim()).filter(Boolean))];
+}
+
+function getSelectedPurchasePoIds() {
+  const multiEl = document.getElementById("purchaseSourcePoIds");
+  const singleEl = document.getElementById("purchaseSourcePoId");
+  const raw = [];
+  if (multiEl && multiEl.value) {
+    try {
+      const parsed = JSON.parse(multiEl.value);
+      if (Array.isArray(parsed)) raw.push(...parsed);
+    } catch (_) {
+      raw.push(...multiEl.value.split(","));
+    }
+  } else if (singleEl && singleEl.value) {
+    raw.push(...singleEl.value.split(","));
+  }
+  return [...new Set(raw.map(x => String(x || "").trim()).filter(Boolean))];
+}
+
+function setSelectedPurchasePoIds(ids) {
+  const clean = [...new Set((ids || []).map(x => String(x || "").trim()).filter(Boolean))];
+  const singleEl = document.getElementById("purchaseSourcePoId");
+  const multiEl = document.getElementById("purchaseSourcePoIds");
+  if (singleEl) singleEl.value = clean[0] || "";
+  if (multiEl) multiEl.value = JSON.stringify(clean);
+
+  const btn = document.getElementById("purchaseLinkPoBtn");
+  const chipsEl = document.getElementById("purchaseSelectedPoChips");
+  const badge = document.getElementById("purchaseSourceLinkBadge");
+  const soHid = document.getElementById("purchaseSourceSaleOrderId");
+  const supInp = document.getElementById("purchaseSupplier");
+
+  if (btn) {
+    if (!clean.length) {
+      const supVal = (supInp?.value || "").trim();
+      btn.textContent = supVal ? "-- Optional / Direct Purchase --" : "-- Optional / Direct Purchase --";
+      btn.classList.remove("has-value");
+    } else if (clean.length === 1) {
+      const po = state.purchaseOrders.find(x => x.id === clean[0]);
+      btn.textContent = po ? `${po.id} — ${po.supplier}` : clean[0];
+      btn.classList.add("has-value");
+    } else {
+      btn.textContent = `${clean.length} POs selected (${clean.join(", ")})`;
+      btn.classList.add("has-value");
+    }
+  }
+
+  if (chipsEl) {
+    chipsEl.innerHTML = clean.map(poId => {
+      const po = state.purchaseOrders.find(x => x.id === poId);
+      const tip = po ? `${po.supplier || ""}${po.sourceSaleOrderId ? " • SO: " + po.sourceSaleOrderId : ""}` : poId;
+      return `<span class="badge badge-ok" style="display:inline-flex;align-items:center;gap:5px;padding:3px 8px;font-size:11.5px;" title="${escapeAttr(tip)}">${escapeHtml(poId)}<button type="button" onclick="togglePurchasePoSelection('${escapeAttr(poId)}', false)" style="border:none;background:transparent;color:inherit;cursor:pointer;font-weight:800;font-size:13px;line-height:1;padding:0;" title="Remove PO">&times;</button></span>`;
+    }).join("");
+  }
+
+  if (clean.length) {
+    const matchedPos = clean.map(id => state.purchaseOrders.find(x => x.id === id)).filter(Boolean);
+    if (supInp && !supInp.value.trim() && matchedPos[0]?.supplier) supInp.value = matchedPos[0].supplier;
+    const soIds = [...new Set(matchedPos.map(p => p.sourceSaleOrderId).filter(Boolean))];
+    if (soHid && soIds.length) soHid.value = soIds[0];
+    if (badge) {
+      badge.innerHTML = `Linked to PO${clean.length > 1 ? "s" : ""} <strong>${clean.map(escapeHtml).join(", ")}</strong>${soIds.length ? ` &rarr; SO <strong>${soIds.map(escapeHtml).join(", ")}</strong>` : ""}`;
+    }
+  } else if (badge) {
+    badge.textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)";
+  }
+}
+
+function togglePurchasePoDropdown(e) {
+  if (e) e.stopPropagation();
+  const dd = document.getElementById("purchaseLinkPoDropdown");
+  const wrap = document.getElementById("purchaseLinkPoMultiWrap");
+  if (!dd) return;
+  const isOpen = dd.classList.contains("open");
+  closeAllSearchDropdowns(wrap);
+  if (isOpen) { dd.classList.remove("open"); return; }
+  const searchInp = document.getElementById("purchaseLinkPoSearch");
+  if (searchInp) searchInp.value = "";
+  renderPurchaseLinkPoSelect();
+  dd.classList.add("open");
+  if (searchInp) setTimeout(() => searchInp.focus(), 10);
+}
+
+function filterPurchasePoOptions() {
+  const q = (document.getElementById("purchaseLinkPoSearch")?.value || "").trim();
+  document.querySelectorAll("#purchaseLinkPoList .po-multi-opt").forEach(el => {
+    const hay = el.dataset.search || el.textContent || "";
+    el.style.display = (!q || matchesCaseInsensitiveTokens(hay, q)) ? "flex" : "none";
+  });
+}
+
+function togglePurchasePoSelection(poId, checked) {
+  const cur = getSelectedPurchasePoIds();
+  const next = checked
+    ? [...new Set([...cur, poId])]
+    : cur.filter(id => id !== poId);
+  setSelectedPurchasePoIds(next);
+  renderPurchaseLinkPoSelect();
+}
+
+function clearPurchasePoSelections() {
+  setSelectedPurchasePoIds([]);
+  renderPurchaseLinkPoSelect();
+}
+
 let bypass3WayMatchAudit = false;
-function getPoThreeWayDiscrepancies(poId, billLines, excludePurId = "") {
-  const po = state.purchaseOrders.find(x => x.id === poId);
-  if (!po) return [];
-  const poLines = getDocLinesNormalized(po, "buyPrice");
+function getPoThreeWayDiscrepancies(poIdsInput, billLines, excludePurId = "") {
+  const poIds = Array.isArray(poIdsInput)
+    ? [...new Set(poIdsInput.map(x => String(x || "").trim()).filter(Boolean))]
+    : (poIdsInput ? [String(poIdsInput).trim()] : []);
+  const pos = poIds.map(id => state.purchaseOrders.find(x => x.id === id)).filter(Boolean);
+  if (!pos.length) return [];
+
+  // Combine ordered qty and best (lowest) net rate across ALL selected POs
+  const combinedPoMap = new Map();
+  pos.forEach(po => {
+    getDocLinesNormalized(po, "buyPrice").forEach(pl => {
+      const k = normalizeItemNameKey(pl.name) || (pl.itemId || "").toLowerCase();
+      const poNetRate = Number((Number(pl.rate || 0) * (1 - (Number(pl.discPct || 0) / 100))).toFixed(2));
+      const existing = combinedPoMap.get(k);
+      if (!existing) {
+        combinedPoMap.set(k, {
+          key: k,
+          itemId: pl.itemId || "",
+          name: pl.name,
+          ordQty: Number(pl.qty || 0),
+          poNetRate
+        });
+      } else {
+        existing.ordQty += Number(pl.qty || 0);
+        if (poNetRate > 0 && (existing.poNetRate <= 0 || poNetRate > existing.poNetRate)) {
+          existing.poNetRate = poNetRate;
+        }
+      }
+    });
+  });
+
+  // Combine already received qty across purchases linked to ANY of the selected POs
   const prevRecMap = {};
-  state.purchases.filter(p => p.id !== excludePurId && (p.sourcePoId === po.id || (Array.isArray(po.linkedPurchaseIds) && po.linkedPurchaseIds.includes(p.id)))).forEach(p => {
+  const poIdSet = new Set(pos.map(p => p.id));
+  const seenPurIds = new Set();
+  state.purchases.filter(p => {
+    if (p.id === excludePurId || seenPurIds.has(p.id)) return false;
+    const pPoIds = getPurchaseSourcePoIds(p);
+    const matchesPo = pPoIds.some(id => poIdSet.has(id)) || pos.some(po => Array.isArray(po.linkedPurchaseIds) && po.linkedPurchaseIds.includes(p.id));
+    if (matchesPo) { seenPurIds.add(p.id); return true; }
+    return false;
+  }).forEach(p => {
     getDocLinesNormalized(p, "buyPrice").forEach(pl => {
-      const k = (pl.itemId || pl.name || "").toLowerCase();
+      const k = normalizeItemNameKey(pl.name) || (pl.itemId || "").toLowerCase();
       prevRecMap[k] = (prevRecMap[k] || 0) + Number(pl.qty || 0);
     });
   });
+
+  const poLabel = pos.map(p => p.id).join(", ");
   const issues = [];
   billLines.forEach(bl => {
-    const k = (bl.itemId || bl.name || "").toLowerCase();
-    const poLn = poLines.find(pl => (pl.itemId || pl.name || "").toLowerCase() === k || normalizeItemNameKey(pl.name) === normalizeItemNameKey(bl.name));
+    const k = normalizeItemNameKey(bl.name) || (bl.itemId || "").toLowerCase();
+    let poLn = combinedPoMap.get(k);
+    if (!poLn && bl.itemId) {
+      poLn = [...combinedPoMap.values()].find(x => x.itemId && x.itemId === bl.itemId);
+    }
     if (!poLn) {
-      issues.push(`${bl.name}: Not present in PO ${po.id}`);
+      issues.push(`${bl.name}: Not present in PO(s) ${poLabel}`);
       return;
     }
-    const poPendQty = Math.max(0, Number(poLn.qty || 0) - Number(prevRecMap[k] || 0));
+    const poPendQty = Math.max(0, Number(poLn.ordQty || 0) - Number(prevRecMap[poLn.key] || 0));
     if (Number(bl.qty || 0) > poPendQty) {
       issues.push(`${bl.name}: Bill Qty (${bl.qty}) exceeds PO Pending Qty (${poPendQty})`);
     }
-    const poNetRate = Number((Number(poLn.rate || 0) * (1 - (Number(poLn.discPct || 0) / 100))).toFixed(2));
     const billNetRate = Number((Number(bl.rate || 0) * (1 - (Number(bl.discPct || 0) / 100))).toFixed(2));
-    if (poNetRate > 0 && billNetRate > poNetRate + 0.05) {
-      issues.push(`${bl.name}: Bill Net Rate (${formatPlainINR(billNetRate)}) > PO Net Rate (${formatPlainINR(poNetRate)})`);
+    if (poLn.poNetRate > 0 && billNetRate > poLn.poNetRate + 0.05) {
+      issues.push(`${bl.name}: Bill Net Rate (${formatPlainINR(billNetRate)}) > PO Net Rate (${formatPlainINR(poLn.poNetRate)})`);
     }
   });
   return issues;
 }
 
 function renderPurchaseLinkPoSelect() {
-  const poSel = document.getElementById("purchaseLinkPoSelect");
-  if (poSel) {
-    const cur = document.getElementById("purchaseSourcePoId")?.value || "";
-    const supVal = (document.getElementById("purchaseSupplier")?.value || "").trim().toLowerCase();
-    const list = sortDocsSequentialDesc(state.purchaseOrders).filter(po => !supVal || (po.supplier || "").trim().toLowerCase() === supVal || po.id === cur);
-    const emptyOpt = supVal && !list.length ? `-- No POs for ${escapeHtml(document.getElementById("purchaseSupplier").value.trim())} --` : "-- Optional / Direct Purchase --";
-    poSel.innerHTML = `<option value="">${emptyOpt}</option>` + list.map(po => `<option value="${escapeAttr(po.id)}">${escapeHtml(po.id)} — ${escapeHtml(po.supplier)}${po.sourceSaleOrderId ? " (SO: " + escapeHtml(po.sourceSaleOrderId) + ")" : ""}</option>`).join("");
-    poSel.value = cur;
-    syncSearchableSelect(poSel);
+  const listEl = document.getElementById("purchaseLinkPoList");
+  const curIds = getSelectedPurchasePoIds();
+  const curSet = new Set(curIds);
+  const supVal = (document.getElementById("purchaseSupplier")?.value || "").trim().toLowerCase();
+  const list = sortDocsSequentialDesc(state.purchaseOrders).filter(po => !supVal || (po.supplier || "").trim().toLowerCase() === supVal || curSet.has(po.id));
+
+  if (listEl) {
+    if (!list.length) {
+      const supName = (document.getElementById("purchaseSupplier")?.value || "").trim();
+      listEl.innerHTML = `<div class="ss-empty">${supName ? `No POs for "${escapeHtml(supName)}"` : "No Purchase Orders found"}</div>`;
+    } else {
+      const q = (document.getElementById("purchaseLinkPoSearch")?.value || "").trim();
+      listEl.innerHTML = list.map(po => {
+        const isChk = curSet.has(po.id);
+        const searchStr = `${po.id} ${po.supplier || ""} ${po.sourceSaleOrderId || ""} ${po.date || ""}`;
+        const disp = (!q || matchesCaseInsensitiveTokens(searchStr, q)) ? "flex" : "none";
+        return `<label class="ss-opt po-multi-opt${isChk ? " ss-opt-selected" : ""}" data-search="${escapeAttr(searchStr)}" style="display:${disp};align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;">
+          <input type="checkbox" ${isChk ? "checked" : ""} onchange="togglePurchasePoSelection('${escapeAttr(po.id)}', this.checked)" style="width:15px;height:15px;flex-shrink:0;" />
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(po.id)}</strong> — ${escapeHtml(po.supplier || "")}${po.sourceSaleOrderId ? ` <span style="color:var(--muted);font-size:11px;">(SO: ${escapeHtml(po.sourceSaleOrderId)})</span>` : ""}</span>
+        </label>`;
+      }).join("");
+    }
   }
+  setSelectedPurchasePoIds(curIds);
 }
 function onPurchaseLinkPoChange(val) {
-  const el = document.getElementById("purchaseSourcePoId");
-  if (el) el.value = val || "";
-  const po = val ? state.purchaseOrders.find(x => x.id === val) : null;
-  const soHid = document.getElementById("purchaseSourceSaleOrderId");
-  const badge = document.getElementById("purchaseSourceLinkBadge");
-  if (po) {
-    const supInp = document.getElementById("purchaseSupplier");
-    if (supInp && !supInp.value.trim() && po.supplier) supInp.value = po.supplier;
-    if (po.sourceSaleOrderId && soHid) soHid.value = po.sourceSaleOrderId;
-    if (badge) badge.innerHTML = `Linked to PO <strong>${escapeHtml(po.id)}</strong> (${escapeHtml(po.supplier)})${po.sourceSaleOrderId ? ` &rarr; Auto-linked SO <strong>${escapeHtml(po.sourceSaleOrderId)}</strong>` : ""}`;
-  } else if (badge) {
-    badge.textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)";
-  }
+  setSelectedPurchasePoIds(val ? [val] : []);
 }
 
 function getDocPendingQtyForInvoice(doc, linkField, rateKey) {
@@ -12065,14 +12233,16 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   const docNo = resolveDocNo("purchaseDocNo", editId, "PUR-", "purchases"); if (!docNo) return;
   const { taxMode, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, lines } = getMultiLineComputation("purchase");
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
-  const chkPoId = (document.getElementById("purchaseSourcePoId") && document.getElementById("purchaseSourcePoId").value) || "";
-  if (chkPoId && !bypass3WayMatchAudit) {
-    const issues = getPoThreeWayDiscrepancies(chkPoId, lines, editId);
+  const chkPoIds = getSelectedPurchasePoIds();
+  if (chkPoIds.length && !bypass3WayMatchAudit) {
+    const issues = getPoThreeWayDiscrepancies(chkPoIds, lines, editId);
     if (issues.length) {
-      openWarningModal("SAP 3-Way Match Audit Alert", `Found ${issues.length} discrepancy(s) vs PO ${chkPoId}:\n• ${issues.slice(0, 5).join("\n• ")}${issues.length > 5 ? `\n(+${issues.length - 5} more)` : ""}\n\nSave Purchase Bill anyway?`, () => {
+      const poLabel = chkPoIds.join(", ");
+      const confirmLbl = editId ? "Yes, Update" : "Yes, Save";
+      openWarningModal("SAP 3-Way Match Audit Alert", `Found ${issues.length} discrepancy(s) vs PO${chkPoIds.length > 1 ? "s" : ""} ${poLabel}:\n• ${issues.slice(0, 5).join("\n• ")}${issues.length > 5 ? `\n(+${issues.length - 5} more)` : ""}\n\n${editId ? "Update" : "Save"} Purchase Bill anyway?`, () => {
         bypass3WayMatchAudit = true;
         document.getElementById("purchaseForm").requestSubmit();
-      });
+      }, confirmLbl);
       return;
     }
   }
@@ -12092,8 +12262,8 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
   const pDateVal = document.getElementById("purchaseDate").value || TODAY;
   const pTermsDays = Math.max(0, parseInt(document.getElementById("purchasePaymentTermsDays").value, 10) || 0);
   const srcSoP = (document.getElementById('purchaseSourceSaleOrderId') && document.getElementById('purchaseSourceSaleOrderId').value) || '';
-  const srcPoP = (document.getElementById('purchaseSourcePoId') && document.getElementById('purchaseSourcePoId').value) || '';
-  oldLinks = { sourceSaleOrderId: srcSoP || oldLinks.sourceSaleOrderId || "", sourcePoId: srcPoP };
+  const srcPoIds = getSelectedPurchasePoIds();
+  oldLinks = { sourceSaleOrderId: srcSoP || oldLinks.sourceSaleOrderId || "", sourcePoId: srcPoIds[0] || "", sourcePoIds: srcPoIds };
   const suppInvNo = (document.getElementById("purchaseSupplierInvNo")?.value || "").trim();
   const suppInvDate = document.getElementById("purchaseSupplierInvDate")?.value || "";
   const rec = {
@@ -12121,19 +12291,24 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
     showToast("Purchase updated");
   }
   else { state.purchases.push(rec); logActivity("Purchase Bill", `${rec.id} (${rec.supplier})`); showToast("Purchase bill saved"); }
-  if (rec.sourcePoId) {
-    const linkedPo = state.purchaseOrders.find(x => x.id === rec.sourcePoId);
-    if (linkedPo) {
-      if (!Array.isArray(linkedPo.linkedPurchaseIds)) linkedPo.linkedPurchaseIds = linkedPo.linkedPurchaseId ? [linkedPo.linkedPurchaseId] : [];
-      if (!linkedPo.linkedPurchaseIds.includes(rec.id)) linkedPo.linkedPurchaseIds.push(rec.id);
-      linkedPo.linkedPurchaseId = rec.id;
-      linkedPo.status = getPoFulfillmentSummary(linkedPo).computedStatus;
+  const newPoSet = new Set(getPurchaseSourcePoIds(rec));
+  state.purchaseOrders.forEach(po => {
+    const hasLink = Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds.includes(rec.id) : (po.linkedPurchaseId === rec.id);
+    if (newPoSet.has(po.id)) {
+      if (!Array.isArray(po.linkedPurchaseIds)) po.linkedPurchaseIds = po.linkedPurchaseId ? [po.linkedPurchaseId] : [];
+      if (!po.linkedPurchaseIds.includes(rec.id)) po.linkedPurchaseIds.push(rec.id);
+      po.linkedPurchaseId = rec.id;
+      po.status = getPoFulfillmentSummary(po).computedStatus;
+    } else if (hasLink) {
+      po.linkedPurchaseIds = (Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : []).filter(id => id !== rec.id);
+      po.linkedPurchaseId = po.linkedPurchaseIds.length ? po.linkedPurchaseIds[po.linkedPurchaseIds.length - 1] : "";
+      po.status = getPoFulfillmentSummary(po).computedStatus;
     }
-  }
+  });
   saveState(); resetPurchaseForm(); renderAll();
 });
-function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; ["purchaseSourceSaleOrderId","purchaseSourcePoId"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); if (document.getElementById("purchaseSourceLinkBadge")) document.getElementById("purchaseSourceLinkBadge").textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)"; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); fillShipTo("purchaseShip", null); document.getElementById("purchaseDate").value = TODAY; if (document.getElementById("purchaseSupplierInvNo")) document.getElementById("purchaseSupplierInvNo").value = ""; if (document.getElementById("purchaseSupplierInvDate")) document.getElementById("purchaseSupplierInvDate").value = ""; if (document.getElementById("purchaseMode")) document.getElementById("purchaseMode").value = getDefaultBankPaymentMode(); document.getElementById("purchasePaymentTermsDays").value = 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
-function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; if (p.locked) { showToast(`Purchase ${p.id} is Locked. Unlock it in Owner Mode first.`); return; } document.getElementById("editPurchaseId").value = p.id; if (document.getElementById("purchaseSourceSaleOrderId")) document.getElementById("purchaseSourceSaleOrderId").value = p.sourceSaleOrderId || ""; if (document.getElementById("purchaseSourcePoId")) document.getElementById("purchaseSourcePoId").value = p.sourcePoId || ""; setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; renderPurchaseLinkPoSelect(); document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; if (document.getElementById("purchaseSupplierInvNo")) document.getElementById("purchaseSupplierInvNo").value = p.supplierInvoiceNo || ""; if (document.getElementById("purchaseSupplierInvDate")) document.getElementById("purchaseSupplierInvDate").value = p.supplierInvoiceDate || ""; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("purchaseRoundOff")) document.getElementById("purchaseRoundOff").checked = p.autoRoundOff !== undefined ? Boolean(p.autoRoundOff) : true; fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); scrollToAndFocusForm("purchaseForm", "purchaseDocNo"); }
+function resetPurchaseForm() { document.getElementById("editPurchaseId").value = ""; ["purchaseSourceSaleOrderId","purchaseSourcePoId","purchaseSourcePoIds"].forEach(x=>{const e=document.getElementById(x);if(e)e.value="";}); setSelectedPurchasePoIds([]); if (document.getElementById("purchaseSourceLinkBadge")) document.getElementById("purchaseSourceLinkBadge").textContent = "Direct Purchase Bill (or pull pending items against a Sale Order)"; document.getElementById("purchaseForm").reset(); resetDocNoField("purchaseDocNo", "purchaseDocMode", "PUR-", "purchases"); fillShipTo("purchaseShip", null); document.getElementById("purchaseDate").value = TODAY; if (document.getElementById("purchaseSupplierInvNo")) document.getElementById("purchaseSupplierInvNo").value = ""; if (document.getElementById("purchaseSupplierInvDate")) document.getElementById("purchaseSupplierInvDate").value = ""; if (document.getElementById("purchaseMode")) document.getElementById("purchaseMode").value = getDefaultBankPaymentMode(); document.getElementById("purchasePaymentTermsDays").value = 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTerms").value = STANDARD_TERMS.purchaseTerms; populateMultiLines("purchase", []); document.getElementById("purchaseFormTitle").textContent = "Record Purchase Bill"; document.getElementById("savePurchaseBtn").textContent = "Save Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "none"; }
+function startEditPurchase(id) { const p = state.purchases.find(x => x.id === id); if (!p) return; if (p.locked) { showToast(`Purchase ${p.id} is Locked. Unlock it in Owner Mode first.`); return; } document.getElementById("editPurchaseId").value = p.id; if (document.getElementById("purchaseSourceSaleOrderId")) document.getElementById("purchaseSourceSaleOrderId").value = p.sourceSaleOrderId || ""; setSelectedPurchasePoIds(getPurchaseSourcePoIds(p)); setDocNoForEdit("purchaseDocNo", "purchaseDocMode", p.id); document.getElementById("purchaseSupplier").value = p.supplier; renderPurchaseLinkPoSelect(); document.getElementById("purchasePaidNow").value = p.paid || 0; document.getElementById("purchaseMode").value = p.mode || "Cash"; document.getElementById("purchaseDate").value = p.date; if (document.getElementById("purchaseSupplierInvNo")) document.getElementById("purchaseSupplierInvNo").value = p.supplierInvoiceNo || ""; if (document.getElementById("purchaseSupplierInvDate")) document.getElementById("purchaseSupplierInvDate").value = p.supplierInvoiceDate || ""; document.getElementById("purchasePaymentTermsDays").value = p.paymentTermsDays || 0; updatePurchaseDueDatePreview(); document.getElementById("purchaseTaxMode").value = p.taxMode || (Number(p.gstTotal || 0) > 0 ? "add" : "none"); if (document.getElementById("purchaseRoundOff")) document.getElementById("purchaseRoundOff").checked = p.autoRoundOff !== undefined ? Boolean(p.autoRoundOff) : true; fillShipTo("purchaseShip", p); document.getElementById("purchaseTransport").value = p.transportName || ""; document.getElementById("purchaseVehicle").value = p.vehicleNo || ""; document.getElementById("purchaseTerms").value = p.terms || STANDARD_TERMS.purchaseTerms; document.getElementById("purchaseStdTerms").value = p.stdTerms || BILLING_STANDARD_TERMS; populateMultiLines("purchase", p.lines, { itemId: p.itemId, qty: p.qty, rate: p.buyPrice }); document.getElementById("purchaseFormTitle").textContent = "Edit Purchase " + p.id; document.getElementById("savePurchaseBtn").textContent = "Update Purchase"; document.getElementById("cancelEditPurchaseBtn").style.display = "inline-flex"; switchView("purchase"); switchPurchaseSubtab("bills"); initAllSearchableControls(); scrollToAndFocusForm("purchaseForm", "purchaseDocNo"); }
 function deletePurchase(id) {
   const p = state.purchases.find(x => x.id === id); if (!p) return;
   if (p.locked) { showToast(`Purchase ${p.id} is Locked. Unlock it in Owner Mode first.`); return; }
@@ -13478,7 +13653,7 @@ function getPoFulfillmentSummary(po) {
     ...(Array.isArray(po.linkedPurchaseIds) ? po.linkedPurchaseIds : []),
     ...(po.linkedPurchaseId ? [po.linkedPurchaseId] : [])
   ]);
-  const linkedPurDocs = state.purchases.filter(p => p.sourcePoId === po.id || linkedIdSet.has(p.id));
+  const linkedPurDocs = state.purchases.filter(p => getPurchaseSourcePoIds(p).includes(po.id) || linkedIdSet.has(p.id));
   const linkedPurs = linkedPurDocs.map(p => p.id);
 
   const actualRecMap = {};
