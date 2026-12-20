@@ -12746,6 +12746,18 @@ function computeSupplierBalances() {
       rec.unlinkedPayIn = Number(((rec.unlinkedPayIn || 0) + unlinkedInAmt).toFixed(2));
     }
   });
+  (state.cashTransfers || []).forEach(ct => {
+    if (!ct || ct.type !== "cash_in") return;
+    const pName = String(ct.partyName || "").trim();
+    if (!pName) return;
+    const amt = Number(ct.amount || 0);
+    if (amt <= 0.005) return;
+    const rec = ensureSup(pName);
+    if (!rec) return;
+    rec.purchased = Number((rec.purchased + amt).toFixed(2));
+    rec.due = Number((rec.due + amt).toFixed(2));
+    rec.cashInFromParty = Number(((rec.cashInFromParty || 0) + amt).toFixed(2));
+  });
   (state.paymentOuts || []).forEach(po => {
     if (!po || !po.supplier) return;
     const rec = ensureSup(po.supplier);
@@ -15269,9 +15281,13 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
         dueDateCell = `<span style="color:var(--muted);">On Receipt</span>`;
       }
     }
-    const subCount = supBills.length + unlinkedPayIns.length + unlinkedPayOuts.length;
-    const canExpand = supBills.length > 1 || unlinkedPayIns.length > 0 || unlinkedPayOuts.length > 0;
-    const expandHtml = canExpand ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, subCount, dueOnly && !unlinkedPayIns.length && !unlinkedPayOuts.length ? "Due" : "All")}</div>` : "";
+    const cashInEntries = (state.cashTransfers || []).filter(ct =>
+      ct && ct.type === "cash_in" && String(ct.partyName || "").trim() &&
+      normPayOutSupplierKey(ct.partyName) === supKey && Number(ct.amount || 0) > 0.005
+    ).sort((a, b) => sortOrder === "asc" ? String(a.date || "").localeCompare(String(b.date || "")) : String(b.date || "").localeCompare(String(a.date || "")));
+    const subCount = supBills.length + cashInEntries.length + unlinkedPayIns.length + unlinkedPayOuts.length;
+    const canExpand = supBills.length > 1 || cashInEntries.length > 0 || unlinkedPayIns.length > 0 || unlinkedPayOuts.length > 0;
+    const expandHtml = canExpand ? `<div style="margin-top:4px;">${renderDocExpandBtn(docKey, subCount, dueOnly && !cashInEntries.length && !unlinkedPayIns.length && !unlinkedPayOuts.length ? "Due" : "All")}</div>` : "";
     const statusBadge = isOnAccountOnly ? `<span class="badge badge-ok">On Account</span>` : `<span class="badge badge-ok">Settled</span>`;
     const mainRow = `<tr><td><strong>${escapeHtml(s.supplier)}</strong>${expandHtml}</td><td>${escapeHtml(phone || "-")}</td><td>${fmtINR(s.purchased)}</td><td>${fmtINR(s.paid)}</td><td style="color:${s.due > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due)}</td><td>${dueDateCell}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportTableRowPdf(this,'Supplier Payable: ${escapeAttr(s.supplier)}')">PDF</button>${s.due > 0.005 ? `<button class="btn btn-success btn-sm" onclick="quickPaySupplier('${escapeAttr(s.supplier)}')">Pay Out</button>` : statusBadge}</td></tr>`;
     if (canExpand && isExp) {
@@ -15294,7 +15310,19 @@ function buildSupplierPayableRowsHtml(supps, keyPrefix = "suppay", opts = {}) {
         const unlinkedAmt = Math.max(0, Number((Number(pi.amount || 0) - linkedAmt).toFixed(2)));
         return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(pi.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(pi.date)}${pi.note ? " • " + escapeHtml(pi.note) : ""})</span></td><td></td><td style="font-weight:600;">${fmtINR(unlinkedAmt)}</td><td>-</td><td style="color:var(--danger);font-weight:600;">${fmtINR(unlinkedAmt)}</td><td><span style="color:var(--muted);">Returnable / Advance</span></td><td><button class="btn btn-secondary btn-sm" onclick="exportSinglePayInPdf('${escapeAttr(pi.id)}')">PDF</button></td></tr>`;
       }).join("");
-      return mainRow + billSubRows + payInSubRows + payOutSubRows;
+      const cashInSubRows = cashInEntries.map(ct => {
+        const ctAmt = Number(ct.amount || 0);
+        let ctPaid = 0;
+        (state.paymentOuts || []).forEach(pOut => {
+          (typeof getPayOutAllocations === "function" ? getPayOutAllocations(pOut) : []).forEach(al => {
+            if (al.billId === ct.id) ctPaid += Number(al.amount || 0);
+          });
+        });
+        ctPaid = Number(ctPaid.toFixed(2));
+        const ctDue = Math.max(0, Number((ctAmt - ctPaid).toFixed(2)));
+        return `<tr class="doc-sub-row"><td style="padding-left:22px;"><span style="color:var(--muted);">&#8627;</span> <strong>${escapeHtml(ct.id)}</strong> <span style="color:var(--muted);font-size:11px;">(${escapeHtml(ct.date)} • Cash Added to Drawer${ct.note ? " • " + escapeHtml(ct.note) : ""})</span></td><td></td><td style="font-weight:600;">${fmtINR(ctAmt)}</td><td>${ctPaid > 0.005 ? fmtINR(ctPaid) : "-"}</td><td style="color:${ctDue > 0.005 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(ctDue)}</td><td><span style="color:var(--muted);">${ctDue > 0.005 ? "Cash in Drawer" : "Settled"}</span></td><td><span class="badge badge-low">Cash In</span></td></tr>`;
+      }).join("");
+      return mainRow + billSubRows + cashInSubRows + payInSubRows + payOutSubRows;
     }
     return mainRow;
   }).join("");
