@@ -1744,7 +1744,7 @@ textarea.auto-grow { resize: none; overflow: hidden; min-height: 38px; line-heig
           </div>
           <div class="form-grid" style="margin-bottom:14px;">
             <div class="form-group"><label for="saleDocNo">Invoice No. (Prefix &amp; Seq)</label><div class="doc-no-wrap"><select id="saleDocMode" class="doc-mode-sel" onchange="onDocModeChange('saleDocNo','saleDocMode','saleDocPrefix','sales')"><option value="auto">Auto</option><option value="manual">Manual</option></select><input type="text" id="saleDocPrefix" class="doc-prefix-inp" value="BILL-" placeholder="Prefix" oninput="onDocPrefixChange('saleDocNo','saleDocMode','saleDocPrefix','sales')" /><input type="text" id="saleDocNo" readonly required /></div></div>
-            <div class="form-group"><label for="saleCustomer">Customer Name</label><input type="text" id="saleCustomer" oninput="checkCustomerCreditAlert();autoFillPartyTerms('sale')" onchange="refreshAllHintsForForm('sale');autoFillPartyTerms('sale')" class="party-autocomplete" data-party-kind="customer" data-phone-target="salePhone" placeholder="Search or type Walk-in Customer..." autocomplete="off" /><div id="saleCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
+            <div class="form-group"><label for="saleCustomer">Customer Name</label><input type="text" id="saleCustomer" oninput="checkCustomerCreditAlert();autoFillPartyTerms('sale');renderSaleSourceLinkSelects()" onchange="refreshAllHintsForForm('sale');autoFillPartyTerms('sale');renderSaleSourceLinkSelects()" class="party-autocomplete" data-party-kind="customer" data-phone-target="salePhone" placeholder="Search or type Walk-in Customer..." autocomplete="off" /><div id="saleCreditAlert" style="font-size:11.5px;color:var(--danger);font-weight:600;margin-top:2px;"></div></div>
             <div class="form-group"><label for="salePhone">Phone (Optional)</label><input type="tel" id="salePhone" placeholder="98xxxxxxxx" /></div>
             <div class="form-group"><label for="saleDate">Date</label><input type="date" id="saleDate" onchange="updateSaleDueDatePreview()" /></div>
             <div class="form-group"><label for="salePaymentTermsDays">Payment Terms (Days)</label><input type="number" id="salePaymentTermsDays" min="0" step="1" value="0" placeholder="e.g., 30" oninput="updateSaleDueDatePreview()" /><div id="saleDueDatePreview" style="font-size:11.5px;color:var(--primary);font-weight:700;margin-top:2px;"></div></div>
@@ -9639,15 +9639,34 @@ function getPoSourceSoIds(po) { return getDocRefIds(po, "sourceSaleOrderIds", "s
 function getSaleSourceSoIds(sale) { return getDocRefIds(sale, "sourceOrderIds", "sourceOrderId"); }
 function getCnInvoiceRefIds(cn) { return getDocRefIds(cn, "invoiceRefs", "invoiceRef"); }
 
+function formatDocItemsPreview(doc, rateKey = "rate") {
+  if (!doc) return { summary: "", tooltip: "" };
+  const lines = typeof getDocLinesNormalized === "function"
+    ? getDocLinesNormalized(doc, rateKey)
+    : (Array.isArray(doc.lines) ? doc.lines : []);
+  if (!lines.length) {
+    const nm = doc.itemName || "";
+    return { summary: nm, tooltip: nm ? `${nm}${doc.qty ? " × " + doc.qty : ""}` : "No items" };
+  }
+  const shortParts = lines.slice(0, 3).map(l => `${l.name || "Item"} (${Number(l.qty || 0)})`);
+  const summary = shortParts.join(" • ") + (lines.length > 3 ? ` +${lines.length - 3} more` : "");
+  const tooltip = lines.map(l => {
+    const rt = Number(l.rate ?? l.buyPrice ?? l.sellPrice ?? 0);
+    return `• ${l.name || "Item"} — Qty: ${Number(l.qty || 0)}${rt > 0 ? " @ " + formatPlainINR(rt) : ""}`;
+  }).join("\n");
+  return { summary, tooltip };
+}
+
 const MULTI_REF_CFG = {
   poSo: {
     wrapId: "poSaleOrderMultiWrap", btnId: "poSaleOrderBtn", ddId: "poSaleOrderDropdown",
     searchId: "poSaleOrderSearch", listId: "poSaleOrderList", chipsId: "poSelectedSoChips",
     singleHid: "poSaleOrderRef", multiHid: "poSaleOrderRefs",
     placeholder: "-- Optional / Direct PO --", labelPrefix: "SO",
-    getOptions: () => sortDocsSequentialDesc(state.saleOrders || []).map(so => ({
-      id: so.id, label: `${so.id} — ${so.customer || ""}`, meta: `${so.id} ${so.customer || ""} ${so.date || ""}`
-    })),
+    getOptions: () => sortDocsSequentialDesc(state.saleOrders || []).map(so => {
+      const prev = formatDocItemsPreview(so, "rate");
+      return { id: so.id, label: `${so.id} — ${so.customer || ""}`, sub: prev.summary, title: prev.tooltip, meta: `${so.id} ${so.customer || ""} ${so.date || ""} ${prev.summary}` };
+    }),
     onChange: ids => {
       const badge = document.getElementById("poSourceLinkBadge");
       if (badge) badge.innerHTML = ids.length ? `Linked to SO${ids.length > 1 ? "s" : ""} <strong>${ids.map(escapeHtml).join(", ")}</strong>` : "Direct Purchase Order (or pull pending items against a Sale Order)";
@@ -9658,9 +9677,25 @@ const MULTI_REF_CFG = {
     searchId: "saleLinkPoSearch", listId: "saleLinkPoList", chipsId: "",
     singleHid: "saleSourcePoId", multiHid: "saleSourcePoIds",
     placeholder: "-- Link PO(s) --", labelPrefix: "PO",
-    getOptions: () => sortDocsSequentialDesc(state.purchaseOrders || []).map(po => ({
-      id: po.id, label: `${po.id} (${po.supplier || ""})`, meta: `${po.id} ${po.supplier || ""} ${po.sourceSaleOrderId || ""} ${po.date || ""}`
-    })),
+    getOptions: () => {
+      const cust = (document.getElementById("saleCustomer")?.value || "").trim().toLowerCase();
+      const curSet = new Set(getSelectedMultiRefIds("salePo"));
+      const custSoIds = new Set(
+        (state.saleOrders || [])
+          .filter(so => cust && (so.customer || "").trim().toLowerCase() === cust)
+          .map(so => so.id)
+      );
+      return sortDocsSequentialDesc(state.purchaseOrders || [])
+        .filter(po => {
+          if (!cust || curSet.has(po.id)) return true;
+          if ((po.supplier || "").trim().toLowerCase() === cust) return true;
+          return getPoSourceSoIds(po).some(soId => custSoIds.has(soId));
+        })
+        .map(po => {
+          const prev = formatDocItemsPreview(po, "buyPrice");
+          return { id: po.id, label: `${po.id} (${po.supplier || ""})`, sub: prev.summary, title: prev.tooltip, meta: `${po.id} ${po.supplier || ""} ${getPoSourceSoIds(po).join(" ")} ${po.date || ""} ${prev.summary}` };
+        });
+    },
     onChange: ids => {
       if (typeof renderSaleSelectedRefChips === "function") renderSaleSelectedRefChips();
       const firstPo = ids.length ? (state.purchaseOrders || []).find(x => x.id === ids[0]) : null;
@@ -9675,9 +9710,16 @@ const MULTI_REF_CFG = {
     searchId: "saleLinkSoSearch", listId: "saleLinkSoList", chipsId: "",
     singleHid: "saleSourceOrderId", multiHid: "saleSourceOrderIds",
     placeholder: "-- Link SO(s) --", labelPrefix: "SO",
-    getOptions: () => sortDocsSequentialDesc(state.saleOrders || []).map(so => ({
-      id: so.id, label: `${so.id} (${so.customer || ""})`, meta: `${so.id} ${so.customer || ""} ${so.date || ""}`
-    })),
+    getOptions: () => {
+      const cust = (document.getElementById("saleCustomer")?.value || "").trim().toLowerCase();
+      const curSet = new Set(getSelectedMultiRefIds("saleSo"));
+      return sortDocsSequentialDesc(state.saleOrders || [])
+        .filter(so => !cust || (so.customer || "").trim().toLowerCase() === cust || curSet.has(so.id))
+        .map(so => {
+          const prev = formatDocItemsPreview(so, "rate");
+          return { id: so.id, label: `${so.id} (${so.customer || ""})`, sub: prev.summary, title: prev.tooltip, meta: `${so.id} ${so.customer || ""} ${so.date || ""} ${prev.summary}` };
+        });
+    },
     onChange: ids => {
       if (typeof renderSaleSelectedRefChips === "function") renderSaleSelectedRefChips();
       if (ids.length && typeof syncSaleLinkedPoDisplay === "function") syncSaleLinkedPoDisplay(ids[0]);
@@ -9763,7 +9805,7 @@ function renderMultiRefList(key) {
       listEl.innerHTML = opts.map(o => {
         const isChk = curSet.has(o.id);
         const disp = (!q || matchesCaseInsensitiveTokens(o.meta || o.label, q)) ? "flex" : "none";
-        return `<label class="ss-opt po-multi-opt${isChk ? " ss-opt-selected" : ""}" data-search="${escapeAttr(o.meta || o.label)}" style="display:${disp};align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" ${isChk ? "checked" : ""} onchange="toggleMultiRefSelection('${key}','${escapeAttr(o.id)}',this.checked)" style="width:15px;height:15px;flex-shrink:0;" /><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(o.label)}</span></label>`;
+        return `<label class="ss-opt po-multi-opt${isChk ? " ss-opt-selected" : ""}" title="${escapeAttr(o.title || "")}" data-search="${escapeAttr(o.meta || o.label)}" style="display:${disp};align-items:flex-start;justify-content:flex-start;gap:8px;cursor:pointer;"><input type="checkbox" ${isChk ? "checked" : ""} onchange="toggleMultiRefSelection('${key}','${escapeAttr(o.id)}',this.checked)" style="width:15px;height:15px;flex-shrink:0;margin-top:2px;" /><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3;">${escapeHtml(o.label)}${o.sub ? `<div style="font-size:10.5px;color:var(--muted);white-space:normal;word-break:break-word;margin-top:1px;">${escapeHtml(o.sub)}</div>` : ""}</span></label>`;
       }).join("");
     }
   }
@@ -10860,11 +10902,12 @@ function renderPurchaseLinkPoSelect() {
       const q = (document.getElementById("purchaseLinkPoSearch")?.value || "").trim();
       listEl.innerHTML = list.map(po => {
         const isChk = curSet.has(po.id);
-        const searchStr = `${po.id} ${po.supplier || ""} ${po.sourceSaleOrderId || ""} ${po.date || ""}`;
+        const prev = formatDocItemsPreview(po, "buyPrice");
+        const searchStr = `${po.id} ${po.supplier || ""} ${po.sourceSaleOrderId || ""} ${po.date || ""} ${prev.summary}`;
         const disp = (!q || matchesCaseInsensitiveTokens(searchStr, q)) ? "flex" : "none";
-        return `<label class="ss-opt po-multi-opt${isChk ? " ss-opt-selected" : ""}" data-search="${escapeAttr(searchStr)}" style="display:${disp};align-items:center;justify-content:flex-start;gap:8px;cursor:pointer;">
-          <input type="checkbox" ${isChk ? "checked" : ""} onchange="togglePurchasePoSelection('${escapeAttr(po.id)}', this.checked)" style="width:15px;height:15px;flex-shrink:0;" />
-          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;"><strong>${escapeHtml(po.id)}</strong> — ${escapeHtml(po.supplier || "")}${po.sourceSaleOrderId ? ` <span style="color:var(--muted);font-size:11px;">(SO: ${escapeHtml(po.sourceSaleOrderId)})</span>` : ""}</span>
+        return `<label class="ss-opt po-multi-opt${isChk ? " ss-opt-selected" : ""}" title="${escapeAttr(prev.tooltip)}" data-search="${escapeAttr(searchStr)}" style="display:${disp};align-items:flex-start;justify-content:flex-start;gap:8px;cursor:pointer;">
+          <input type="checkbox" ${isChk ? "checked" : ""} onchange="togglePurchasePoSelection('${escapeAttr(po.id)}', this.checked)" style="width:15px;height:15px;flex-shrink:0;margin-top:2px;" />
+          <span style="min-width:0;overflow:hidden;text-overflow:ellipsis;line-height:1.3;"><strong>${escapeHtml(po.id)}</strong> — ${escapeHtml(po.supplier || "")}${po.sourceSaleOrderId ? ` <span style="color:var(--muted);font-size:11px;">(SO: ${escapeHtml(po.sourceSaleOrderId)})</span>` : ""}${prev.summary ? `<div style="font-size:10.5px;color:var(--muted);white-space:normal;word-break:break-word;margin-top:1px;">${escapeHtml(prev.summary)}</div>` : ""}</span>
         </label>`;
       }).join("");
     }
