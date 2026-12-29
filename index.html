@@ -10987,6 +10987,17 @@ function getDocPendingQtyForInvoice(doc, linkField, rateKey) {
   return { totalOrd, totalBilled, totalPend };
 }
 
+function buildRefBadgeBtn(prefix, id, onclickJs, title = "", bg = "#dcfce7", color = "#166534", border = "#86efac") {
+  const safeId = escapeHtml(id);
+  const safeTitle = escapeAttr(title || (prefix ? `${prefix}: ${id}` : id));
+  const label = prefix ? `${escapeHtml(prefix)}: ${safeId}` : safeId;
+  return `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid ${border};background:${bg};color:${color};font-size:10.5px;padding:2px 6px;" title="${safeTitle}" onclick="event.stopPropagation();${onclickJs}">${label}</button>`;
+}
+
+function getSaleSourcePoIdsSafe(s) {
+  return typeof getDocRefIds === "function" ? getDocRefIds(s, "sourcePoIds", "sourcePoId") : (s && s.sourcePoId ? [s.sourcePoId] : []);
+}
+
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
   const qq = (document.getElementById("quoteListSearch")?.value || "").trim();
@@ -11011,7 +11022,13 @@ function renderQuotationsTable() {
     const isExp = expandedDocRows.has(docKey);
     const qtPend = getDocPendingQtyForInvoice(q, "sourceQuoteId", "rate");
     const qtDispStatus = (qtPend.totalBilled > 0 && qtPend.totalPend > 0) ? "Partial" : q.status;
-    const mainRow = `<tr><td><strong>${highlightMatchHtml(q.id, qq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(q.date), qq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), qq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(q.customer, qq)}</td><td>${highlightMatchHtml(q.itemName, qq)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${qtDispStatus === "Open" || qtDispStatus === "Partial" ? "badge-low" : "badge-ok"}">${escapeHtml(qtDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteCsv('${q.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteExcel('${q.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuotePdf('${q.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('quote','${q.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('quote','${escapeAttr(q.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button>` : ""}${qtPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice (${qtPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`;
+    const qtLinkedSos = [...new Set([...(q.linkedOrderId ? [q.linkedOrderId] : []), ...(state.saleOrders || []).filter(so => so.sourceQuoteId === q.id).map(so => so.id)])];
+    const qtLinkedDcs = [...new Set((state.challans || []).filter(dc => dc.sourceQuoteId === q.id).map(dc => dc.id))];
+    const qtLinkedInvs = [...new Set([...(q.linkedInvoiceId ? [q.linkedInvoiceId] : []), ...(state.sales || []).filter(b => b.sourceQuoteId === q.id).map(b => b.id)])];
+    const qtRefsHtml = (qtLinkedSos.length || qtLinkedDcs.length || qtLinkedInvs.length)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${qtLinkedSos.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${qtLinkedDcs.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}${qtLinkedInvs.map(id => buildRefBadgeBtn("Inv", id, `openBillModal('${escapeAttr(id)}')`, `View Invoice ${id}`)).join("")}</div>`
+      : "";
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(q.id, qq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(q.date), qq)}</td><td>${dueDt ? `<span class="badge badge-low">${highlightMatchHtml(formatSlashDate(dueDt), qq)}</span>` : "On Receipt"}</td><td>${highlightMatchHtml(q.customer, qq)}</td><td>${highlightMatchHtml(q.itemName, qq)} &times; ${q.qty}</td><td><strong>${fmtINR(q.total)}</strong></td><td><span class="badge ${qtDispStatus === "Open" || qtDispStatus === "Partial" ? "badge-low" : "badge-ok"}">${escapeHtml(qtDispStatus)}</span>${qtRefsHtml}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteCsv('${q.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuoteExcel('${q.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleQuotePdf('${q.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="shareOnWhatsApp('quote','${q.id}')">WA</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('quote','${escapeAttr(q.id)}')">Flow</button><button class="btn btn-secondary btn-sm" onclick="startEditQuote('${q.id}')">Edit</button>${q.status === "Open" ? `<button class="btn btn-secondary btn-sm" onclick="convertQuoteToOrder('${q.id}')">To Order</button>` : ""}${qtPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertQuoteToInvoice('${q.id}')">To Invoice (${qtPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteQuote('${q.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2, q, "sourceQuoteId") : mainRow;
   }).join("") : `<tr><td colspan="8" class="empty-state">No quotations yet.</td></tr>`;
   syncTableMultiSelect("quotations", "quoteListCard", "quotationsTableBody", "Quotations List");
@@ -11205,7 +11222,11 @@ function renderSaleOrdersTable() {
     const lines = getDocLinesNormalized(so, "rate");
     const docKey = "so:" + so.id;
     const isExp = expandedDocRows.has(docKey);
-    const poBadgesHtml = soPo.linkedPos.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soPo.linkedPos.map(po => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;" title="View PO ${escapeAttr(po.id)} (${escapeAttr(po.supplier || "")})" onclick="openPoDetailModal('${escapeAttr(po.id)}')">PO: ${escapeHtml(po.id)}</button>`).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>` : "";
+    const soQtIds = so.sourceQuoteId ? [so.sourceQuoteId] : [];
+    const soDcIds = [...new Set([...(so.linkedChallanId ? [so.linkedChallanId] : []), ...(state.challans || []).filter(dc => dc.sourceOrderId === so.id).map(dc => dc.id)])];
+    const poBadgesHtml = (soPo.linkedPos.length || soQtIds.length || soDcIds.length)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${soPo.linkedPos.map(po => buildRefBadgeBtn("PO", po.id, `openPoDetailModal('${escapeAttr(po.id)}')`, `View PO ${po.id} (${po.supplier || ""})`)).join("")}${soDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>`
+      : "";
     const linkedInvs = (state.sales || []).filter(b => getSaleSourceSoIds(b).includes(so.id) || (so.linkedInvoiceId && b.id === so.linkedInvoiceId));
     const invBadgesHtml = linkedInvs.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${linkedInvs.map(inv => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;" title="View Invoice ${escapeAttr(inv.id)} (${escapeAttr(formatSlashDate(inv.date))})" onclick="openBillModal('${escapeAttr(inv.id)}')">Inv: ${escapeHtml(inv.id)}</button>`).join("")}</div>` : "";
     const toPoLabel = soPo.linkedPos.length ? (soPo.totalBalancePoQty > 0 ? `To PO (Bal: ${soPo.totalBalancePoQty})` : "PO Issued (Full)") : "To PO";
@@ -11285,7 +11306,12 @@ function renderChallansTable() {
     const isExp = expandedDocRows.has(docKey);
     const dcPend = getDocPendingQtyForInvoice(c, "sourceChallanId", "rate");
     const dcDispStatus = (dcPend.totalBilled > 0 && dcPend.totalPend > 0) ? "Partial" : (dcPend.totalOrd > 0 && dcPend.totalPend === 0 ? "Invoiced" : c.status);
-    const mainRow = `<tr><td><strong>${highlightMatchHtml(c.id, cq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(c.date, cq)}</td><td>${highlightMatchHtml(c.customer, cq)}</td><td>${highlightMatchHtml(c.purpose, cq)}</td><td>${highlightMatchHtml(c.itemName, cq)} &times; ${c.qty}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${dcDispStatus === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(dcDispStatus)}</span></td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanCsv('${c.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanExcel('${c.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanPdf('${c.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${dcPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice (${dcPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`;
+    const dcSrcHtml = (c.sourceQuoteId || c.sourceOrderId)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${c.sourceQuoteId ? buildRefBadgeBtn("QT", c.sourceQuoteId, `openDocumentFlowModal('quote','${escapeAttr(c.sourceQuoteId)}')`, `View Quotation ${c.sourceQuoteId}`, "#f3e8ff", "#6b21a8", "#d8b4fe") : ""}${c.sourceOrderId ? buildRefBadgeBtn("SO", c.sourceOrderId, `openDocumentFlowModal('so','${escapeAttr(c.sourceOrderId)}')`, `View Sale Order ${c.sourceOrderId}`, "#dbeafe", "#1e40af", "#93c5fd") : ""}</div>`
+      : "";
+    const dcLinkedInvs = [...new Set([...(c.linkedInvoiceId ? [c.linkedInvoiceId] : []), ...(state.sales || []).filter(b => b.sourceChallanId === c.id).map(b => b.id)])];
+    const dcInvHtml = dcLinkedInvs.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${dcLinkedInvs.map(id => buildRefBadgeBtn("Inv", id, `openBillModal('${escapeAttr(id)}')`, `View Invoice ${id}`)).join("")}</div>` : "";
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(c.id, cq)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(c.date, cq)}</td><td>${highlightMatchHtml(c.customer, cq)}</td><td>${highlightMatchHtml(c.purpose, cq)}</td><td>${highlightMatchHtml(c.itemName, cq)} &times; ${c.qty}${dcSrcHtml}</td><td><strong>${fmtINR(c.total)}</strong></td><td><span class="badge ${dcDispStatus === "Invoiced" ? "badge-ok" : "badge-low"}">${escapeHtml(dcDispStatus)}</span>${dcInvHtml}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanCsv('${c.id}')">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanExcel('${c.id}')">Excel</button><button class="btn btn-secondary btn-sm" onclick="exportSingleChallanPdf('${c.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditChallan('${c.id}')">Edit</button>${dcPend.totalPend > 0 ? `<button class="btn btn-success btn-sm" onclick="convertChallanToInvoice('${c.id}')">To Invoice (${dcPend.totalPend})</button>` : ""}<button class="btn btn-danger btn-sm owner-only" onclick="deleteChallan('${c.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 2, c, "sourceChallanId") : mainRow;
   }).join("") : `<tr><td colspan="8" class="empty-state">No delivery challans yet.</td></tr>`;
   syncTableMultiSelect("challans", "challanListCard", "challansTableBody", "Delivery Challans List");
@@ -11740,7 +11766,8 @@ function renderSaleInvoicesTable() {
     const mCust = !cFilt || String(s.customer || "").trim() === cFilt;
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const sLines = getDocLinesNormalized(s, "sellPrice");
-    const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${formatSlashDate(s.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${s.customer || ""} ${s.phone || ""} ${sLines.map(l => l.name || "").join(" ")} ${describeMode(s.mode)} ${Number(s.total || 0).toFixed(2)} ${Number(s.paid || 0).toFixed(2)} ${Number(s.due || 0).toFixed(2)}`, q);
+    const refStr = `${getSaleSourceSoIds(s).join(" ")} ${getSaleSourcePoIdsSafe(s).join(" ")} ${s.sourceQuoteId || ""} ${s.sourceChallanId || ""}`;
+    const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${refStr} ${formatSlashDate(s.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${s.customer || ""} ${s.phone || ""} ${sLines.map(l => l.name || "").join(" ")} ${describeMode(s.mode)} ${Number(s.total || 0).toFixed(2)} ${Number(s.paid || 0).toFixed(2)} ${Number(s.due || 0).toFixed(2)}`, q);
     const dAmt = Number(s.due || 0);
     const hasMissingCost = sLines.some(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
     const mF = sFilt === "all" || (sFilt === "due" && dAmt > 0) || (sFilt === "paid" && dAmt <= 0) || (sFilt === "overdue" && dAmt > 0 && dueDt && dueDt < TODAY) || (sFilt === "duplicates" && dupSaleIds.has(s.id)) || (sFilt === "missing_cost" && hasMissingCost);
@@ -11764,9 +11791,16 @@ function renderSaleInvoicesTable() {
     const itemSummary = lines.length > 1 ? `${first.name} (+${lines.length - 1} more) × ${totalQty}` : `${first.name} × ${totalQty}`;
     const docKey = "sale:" + s.id;
     const isExp = expandedDocRows.has(docKey);
+    const sSoIds = getSaleSourceSoIds(s);
+    const sPoIds = getSaleSourcePoIdsSafe(s);
+    const sQtIds = s.sourceQuoteId ? [s.sourceQuoteId] : [];
+    const sDcIds = s.sourceChallanId ? [s.sourceChallanId] : [];
+    const sRefBadges = (sSoIds.length || sPoIds.length || sQtIds.length || sDcIds.length)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${sSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${sPoIds.map(id => buildRefBadgeBtn("PO", id, `openPoDetailModal('${escapeAttr(id)}')`, `View PO ${id}`)).join("")}${sQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${sDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}</div>`
+      : "";
     const mainRow = `
     <tr>
-      <td><strong>${highlightMatchHtml(s.id, q)}</strong>${dupSaleIds.has(s.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(s.date), q)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), q)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(s.customer, q)}</td><td>${highlightMatchHtml(itemSummary, q)}</td><td>${highlightMatchHtml(describeMode(s.mode), q)}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
+      <td><strong>${highlightMatchHtml(s.id, q)}</strong>${dupSaleIds.has(s.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${s.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(s.date), q)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), q)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(s.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${s.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(s.customer, q)}</td><td>${highlightMatchHtml(itemSummary, q)}${sRefBadges}</td><td>${highlightMatchHtml(describeMode(s.mode), q)}</td><td>${fmtINR(s.discTotal || 0)}</td><td><strong>${fmtINR(s.total)}</strong></td><td>${fmtINR(s.paid || 0)}</td>
       <td style="color:${Number(s.due || 0) > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${fmtINR(s.due || 0)}</td>
       <td style="display:flex;gap:5px;flex-wrap:wrap;">
         <button class="btn btn-secondary btn-sm" onclick="openBillModal('${s.id}')">Bill</button>
@@ -12522,7 +12556,9 @@ function renderCreditNotesTable() {
     const lines = getDocLinesNormalized(cn, "rate");
     const docKey = "cn:" + cn.id;
     const isExp = expandedDocRows.has(docKey);
-    const mainRow = `<tr><td><strong>${escapeHtml(cn.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(cn.date)}</td><td>${escapeHtml(cn.customer)}</td><td>${escapeHtml(cn.invoiceRef || "-")}</td><td>${escapeHtml(cn.itemName)} &times; ${cn.qty}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(cn.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleCnPdf('${cn.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCn('${cn.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCn('${cn.id}')">Delete</button></td></tr>`;
+    const cnInvIds = typeof getCnInvoiceRefIds === "function" ? getCnInvoiceRefIds(cn) : (cn.invoiceRef ? String(cn.invoiceRef).split(",").map(x => x.trim()).filter(Boolean) : []);
+    const cnInvHtml = cnInvIds.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;">${cnInvIds.map(id => buildRefBadgeBtn("Inv", id, `openBillModal('${escapeAttr(id)}')`, `View Invoice ${id}`)).join("")}</div>` : "-";
+    const mainRow = `<tr><td><strong>${escapeHtml(cn.id)}</strong>${renderDocExpandBtn(docKey, lines.length)}</td><td>${escapeHtml(cn.date)}</td><td>${escapeHtml(cn.customer)}</td><td>${cnInvHtml}</td><td>${escapeHtml(cn.itemName)} &times; ${cn.qty}</td><td style="color:var(--danger);font-weight:700;">${fmtINR(cn.total)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSingleCnPdf('${cn.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="startEditCn('${cn.id}')">Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deleteCn('${cn.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 1) : mainRow;
   }).join("") : `<tr><td colspan="7" class="empty-state">No sales returns / credit notes yet.</td></tr>`;
 }
@@ -12656,7 +12692,12 @@ function renderPurchasesTable() { const tbody = document.getElementById("purchas
     const lines = getDocLinesNormalized(p, "buyPrice");
     const docKey = "pur:" + p.id;
     const isExp = expandedDocRows.has(docKey);
-    const mainRow = `<tr><td><strong>${highlightMatchHtml(p.id, pq)}</strong>${p.supplierInvoiceNo ? `<div style="font-size:11px;color:var(--muted);">Supp Inv: <strong>${highlightMatchHtml(p.supplierInvoiceNo, pq)}</strong>${p.supplierInvoiceDate ? " (" + escapeHtml(formatSlashDate(p.supplierInvoiceDate)) + ")" : ""}</div>` : ""}${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(p.date), pq)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), pq)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(p.supplier, pq)}</td><td>${highlightMatchHtml(p.itemName, pq)} &times; ${p.qty}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
+    const pPoIds = getPurchaseSourcePoIds(p);
+    const pSoIds = [...new Set([...(p.sourceSaleOrderId ? [p.sourceSaleOrderId] : []), ...pPoIds.flatMap(poId => { const poObj = (state.purchaseOrders || []).find(x => x.id === poId); return poObj ? getPoSourceSoIds(poObj) : []; })])];
+    const pRefBadges = (pPoIds.length || pSoIds.length)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${pPoIds.map(id => buildRefBadgeBtn("PO", id, `openPoDetailModal('${escapeAttr(id)}')`, `View PO ${id}`)).join("")}${pSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}</div>`
+      : "";
+    const mainRow = `<tr><td><strong>${highlightMatchHtml(p.id, pq)}</strong>${p.supplierInvoiceNo ? `<div style="font-size:11px;color:var(--muted);">Supp Inv: <strong>${highlightMatchHtml(p.supplierInvoiceNo, pq)}</strong>${p.supplierInvoiceDate ? " (" + escapeHtml(formatSlashDate(p.supplierInvoiceDate)) + ")" : ""}</div>` : ""}${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(p.date), pq)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), pq)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(p.supplier, pq)}</td><td>${highlightMatchHtml(p.itemName, pq)} &times; ${p.qty}${pRefBadges}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
   }).join("") : `<tr><td colspan="9" class="empty-state">No purchase bills yet.</td></tr>`; const pPill = document.getElementById("purchaseBillsSummaryPill"); if (pPill) { const pTot = list.reduce((a, b) => a + Number(b.total || 0), 0); const pPaid = list.reduce((a, b) => a + Number(b.paid || 0), 0); const pDue = list.reduce((a, b) => a + (b.due !== undefined ? Number(b.due) : Math.max(0, Number(b.total || 0) - Number(b.paid || 0))), 0); pPill.innerHTML = `Total: ${fmtINR(pTot)} &bull; Paid: ${fmtINR(pPaid)} &bull; Due: ${fmtINR(pDue)} (${list.length} bill${list.length === 1 ? "" : "s"})`; } syncTableMultiSelect("purchases", "purchaseBillsCard", "purchasesTableBody", "Purchase Bills History"); }
 
@@ -14257,9 +14298,9 @@ function formatPurchaseBillBadgesHtml(purIds) {
     const pObj = (state.purchases || []).find(x => x.id === pId);
     const supInv = pObj && String(pObj.supplierInvoiceNo || "").trim();
     if (supInv) {
-      return `<span class="badge badge-ok" title="Entry: ${escapeAttr(pId)}">${escapeHtml(supInv)}</span><div style="font-size:10px;color:var(--muted);margin-top:2px;">Entry: ${escapeHtml(pId)}</div>`;
+      return `${buildRefBadgeBtn("", supInv, `openDocumentFlowModal('purchase','${escapeAttr(pId)}')`, `View Purchase Bill ${pId}`, "#ccfbf1", "#115e59", "#5eead4")}<div style="font-size:10px;color:var(--muted);margin-top:2px;">Entry: ${escapeHtml(pId)}</div>`;
     }
-    return `<span class="badge badge-ok">${escapeHtml(pId)}</span>`;
+    return buildRefBadgeBtn("", pId, `openDocumentFlowModal('purchase','${escapeAttr(pId)}')`, `View Purchase Bill ${pId}`, "#ccfbf1", "#115e59", "#5eead4");
   }).join(" ");
 }
 
@@ -14493,7 +14534,7 @@ function renderPoTable() {
         if (!soIds.length) return "-";
         return soIds.map(soId => {
           const soObj = state.saleOrders.find(s => s.id === soId);
-          return `<div style="margin-bottom:2px;"><span class="badge badge-ok">${escapeHtml(soId)}</span>${soObj && soObj.customer ? `<div style="font-size:10.5px;color:var(--muted);max-width:130px;white-space:normal;">${escapeHtml(soObj.customer)}</div>` : ""}</div>`;
+          return `<div style="margin-bottom:2px;">${buildRefBadgeBtn("SO", soId, `openDocumentFlowModal('so','${escapeAttr(soId)}')`, `View Sale Order ${soId}${soObj && soObj.customer ? " (" + soObj.customer + ")" : ""}`, "#dbeafe", "#1e40af", "#93c5fd")}${soObj && soObj.customer ? `<div style="font-size:10.5px;color:var(--muted);max-width:130px;white-space:normal;">${escapeHtml(soObj.customer)}</div>` : ""}</div>`;
         }).join("");
       })()}</td>
       <td style="min-width:150px;max-width:210px;white-space:normal;"><strong>${highlightMatchHtml(first.name, q)}</strong>${isMulti && !isExpanded ? ` <span style="font-size:11px;color:var(--muted);">(+${itemDetails.length - 1} more)</span>` : ""}</td>
@@ -14504,8 +14545,9 @@ function renderPoTable() {
       <td style="color:var(--success);font-weight:600;">${totalRec}</td>
       <td style="color:${totalPend > 0 ? "var(--danger)" : "var(--success)"};font-weight:700;">${totalPend}</td>
       <td><span class="badge ${statusBadgeClass}">${escapeHtml(isOverdue && computedStatus !== "Received" ? computedStatus + " (Overdue)" : computedStatus)}</span>${(() => {
-        const linkedInvs = state.sales.filter(b => b.sourcePoId === po.id || (po.sourceSaleOrderId && b.sourceOrderId === po.sourceSaleOrderId));
-        return linkedInvs.length ? `<div style="font-size:10.5px;color:var(--primary);margin-top:2px;">Inv: ${linkedInvs.map(b => escapeHtml(b.id)).join(", ")}</div>` : "";
+        const poSoIds = getPoSourceSoIds(po);
+        const linkedInvs = (state.sales || []).filter(b => getSaleSourcePoIdsSafe(b).includes(po.id) || (poSoIds.length && getSaleSourceSoIds(b).some(sid => poSoIds.includes(sid))));
+        return linkedInvs.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${linkedInvs.map(b => buildRefBadgeBtn("Inv", b.id, `openBillModal('${escapeAttr(b.id)}')`, `View Invoice ${b.id}`)).join("")}</div>` : "";
       })()}</td>
       <td style="min-width:175px;">
         <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
