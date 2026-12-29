@@ -11193,7 +11193,8 @@ function computeFifoStockOriginMap() {
     const sDirectPoIds = getSaleSourcePoIdsSafe(s);
     const sLinesForPoMatch = getDocLinesNormalized(s, "sellPrice");
     const sSoLinkedPoIds = sSoIds.flatMap(soId => (state.purchaseOrders || []).filter(po => getPoSourceSoIds(po).includes(soId) && poSharesItemWithLines(po, sLinesForPoMatch)).map(po => po.id));
-    const directPoSet = new Set([...sDirectPoIds, ...sSoLinkedPoIds]);
+    const filteredDirectPoIds = sDirectPoIds.filter(pid => { const poObj = poMap.get(pid); return !poObj || poSharesItemWithLines(poObj, sLinesForPoMatch); });
+    const directPoSet = new Set([...filteredDirectPoIds, ...sSoLinkedPoIds]);
 
     const lines = getDocLinesNormalized(s, "sellPrice");
     const poHits = new Map();
@@ -12075,7 +12076,8 @@ function renderSaleInvoicesTable() {
     const sSoIds = getSaleSourceSoIds(s);
     const sDirectPoIds = getSaleSourcePoIdsSafe(s);
     const sSoLinkedPoIds = sSoIds.flatMap(soId => (state.purchaseOrders || []).filter(po => getPoSourceSoIds(po).includes(soId) && poSharesItemWithLines(po, lines)).map(po => po.id));
-    const sPoIds = [...new Set([...sDirectPoIds, ...sSoLinkedPoIds])];
+    const sFilteredDirectPoIds = sDirectPoIds.filter(pid => { const poObj = (state.purchaseOrders || []).find(x => x.id === pid); return !poObj || poSharesItemWithLines(poObj, lines); });
+    const sPoIds = [...new Set([...sFilteredDirectPoIds, ...sSoLinkedPoIds])];
     const sPoSet = new Set(sPoIds);
     const sQtIds = s.sourceQuoteId ? [s.sourceQuoteId] : [];
     const sDcIds = s.sourceChallanId ? [s.sourceChallanId] : [];
