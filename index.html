@@ -6388,11 +6388,13 @@ function closeTopOpenOverlayForBack() {
       return;
     }
     if (Array.isArray(viewNavHistory) && viewNavHistory.length > 0) {
+      const curSnap = getCurrentNavSnapshot();
       let prev = viewNavHistory.pop();
-      while (prev && prev === currentActiveView && viewNavHistory.length > 0) prev = viewNavHistory.pop();
-      if (prev && prev !== currentActiveView) {
-        switchView(prev, true);
-        pushAppHistoryGuard(prev);
+      while (prev && sameNavSnapshot(prev, curSnap) && viewNavHistory.length > 0) prev = viewNavHistory.pop();
+      if (prev && !sameNavSnapshot(prev, curSnap)) {
+        const pv = typeof prev === "string" ? prev : prev.view;
+        restoreNavSnapshot(prev);
+        pushAppHistoryGuard(pv);
         return;
       }
     }
@@ -6408,14 +6410,57 @@ function closeTopOpenOverlayForBack() {
   });
 })();
 let viewNavHistory = [];
+function getActiveSubtabForView(viewName) {
+  const map = {
+    sale: { sel: ".subtab-btn[data-saletab].active", attr: "saletab" },
+    items: { sel: ".subtab-btn[data-itemtab].active", attr: "itemtab" },
+    purchase: { sel: ".subtab-btn[data-purchasetab].active", attr: "purchasetab" },
+    expense: { sel: ".subtab-btn[data-exptab].active", attr: "exptab" },
+    cashbank: { sel: ".subtab-btn[data-cbtab].active", attr: "cbtab" },
+  };
+  const cfg = map[viewName];
+  if (!cfg) return "";
+  const el = document.querySelector(cfg.sel);
+  return el ? (el.dataset[cfg.attr] || "") : "";
+}
+function getCurrentNavSnapshot() {
+  const v = currentActiveView || "dashboard";
+  return { view: v, subtab: getActiveSubtabForView(v) };
+}
+function sameNavSnapshot(a, b) {
+  if (!a || !b) return false;
+  const av = typeof a === "string" ? a : a.view;
+  const bv = typeof b === "string" ? b : b.view;
+  const as = typeof a === "string" ? "" : (a.subtab || "");
+  const bs = typeof b === "string" ? "" : (b.subtab || "");
+  return av === bv && as === bs;
+}
+function pushCurrentNavSnapshot() {
+  const snap = getCurrentNavSnapshot();
+  const top = viewNavHistory[viewNavHistory.length - 1];
+  if (!sameNavSnapshot(top, snap)) {
+    viewNavHistory.push(snap);
+    if (viewNavHistory.length > 40) viewNavHistory.shift();
+  }
+}
+function restoreNavSnapshot(snap) {
+  if (!snap) return;
+  const view = typeof snap === "string" ? snap : snap.view;
+  const subtab = typeof snap === "string" ? "" : (snap.subtab || "");
+  switchView(view, true);
+  if (subtab) {
+    if (view === "sale") switchSaleSubtab(subtab, true);
+    else if (view === "items") switchItemSubtab(subtab, true);
+    else if (view === "purchase") switchPurchaseSubtab(subtab, true);
+    else if (view === "expense") switchExpenseSubtab(subtab, true);
+    else if (view === "cashbank") switchCashBankSubtab(subtab, true);
+  }
+}
 function switchView(viewName, skipHistory = false) {
   if (typeof closeDrawer === "function") closeDrawer();
   if (viewName !== "reports") resetLinkedUnbilledFilter();
   if (!skipHistory && currentActiveView && currentActiveView !== viewName) {
-    if (viewNavHistory[viewNavHistory.length - 1] !== currentActiveView) {
-      viewNavHistory.push(currentActiveView);
-      if (viewNavHistory.length > 25) viewNavHistory.shift();
-    }
+    pushCurrentNavSnapshot();
     if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard(viewName);
   }
   currentActiveView = viewName;
@@ -6876,10 +6921,11 @@ function goBackView() {
     showToast("No previous window");
     return;
   }
+  const curSnap = getCurrentNavSnapshot();
   let prev = viewNavHistory.pop();
-  while (prev && prev === currentActiveView && viewNavHistory.length > 0) prev = viewNavHistory.pop();
-  if (prev && prev !== currentActiveView) {
-    switchView(prev, true);
+  while (prev && sameNavSnapshot(prev, curSnap) && viewNavHistory.length > 0) prev = viewNavHistory.pop();
+  if (prev && !sameNavSnapshot(prev, curSnap)) {
+    restoreNavSnapshot(prev);
   } else {
     showToast("No previous window");
   }
@@ -6918,24 +6964,57 @@ function injectWindowNavControls() {
   });
 }
 
-function switchSaleSubtab(tab) {
+function switchSaleSubtab(tab, skipHistory = false) {
+  const cur = getActiveSubtabForView("sale");
+  if (!skipHistory && currentActiveView === "sale" && cur && cur !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("sale");
+  }
   document.querySelectorAll(".subtab-btn[data-saletab]").forEach(b => b.classList.toggle("active", b.dataset.saletab === tab));
   document.querySelectorAll("#view-sale .subpanel").forEach(p => p.classList.toggle("active", p.id === "saletab-" + tab));
 }
-function openSaleSubtab(tab) { switchView("sale"); switchSaleSubtab(tab); }
-function switchItemSubtab(tab) {
+function openSaleSubtab(tab) {
+  const curSnap = getCurrentNavSnapshot();
+  if (curSnap.view !== "sale" || curSnap.subtab !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("sale");
+  }
+  switchView("sale", true);
+  switchSaleSubtab(tab, true);
+}
+function switchItemSubtab(tab, skipHistory = false) {
+  const cur = getActiveSubtabForView("items");
+  if (!skipHistory && currentActiveView === "items" && cur && cur !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("items");
+  }
   document.querySelectorAll(".subtab-btn[data-itemtab]").forEach(b => b.classList.toggle("active", b.dataset.itemtab === tab));
   document.querySelectorAll("#view-items .subpanel").forEach(p => p.classList.toggle("active", p.id === "itemtab-" + tab));
 }
-function switchPurchaseSubtab(tab) {
+function switchPurchaseSubtab(tab, skipHistory = false) {
+  const cur = getActiveSubtabForView("purchase");
+  if (!skipHistory && currentActiveView === "purchase" && cur && cur !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("purchase");
+  }
   document.querySelectorAll(".subtab-btn[data-purchasetab]").forEach(b => b.classList.toggle("active", b.dataset.purchasetab === tab));
   document.querySelectorAll("#view-purchase .subpanel").forEach(p => p.classList.toggle("active", p.id === "purchasetab-" + tab));
 }
-function switchExpenseSubtab(tab) {
+function switchExpenseSubtab(tab, skipHistory = false) {
+  const cur = getActiveSubtabForView("expense");
+  if (!skipHistory && currentActiveView === "expense" && cur && cur !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("expense");
+  }
   document.querySelectorAll(".subtab-btn[data-exptab]").forEach(b => b.classList.toggle("active", b.dataset.exptab === tab));
   document.querySelectorAll("#view-expense .subpanel").forEach(p => p.classList.toggle("active", p.id === "exptab-" + tab));
 }
-function switchCashBankSubtab(tab) {
+function switchCashBankSubtab(tab, skipHistory = false) {
+  const cur = getActiveSubtabForView("cashbank");
+  if (!skipHistory && currentActiveView === "cashbank" && cur && cur !== tab) {
+    pushCurrentNavSnapshot();
+    if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard("cashbank");
+  }
   document.querySelectorAll(".subtab-btn[data-cbtab]").forEach(b => b.classList.toggle("active", b.dataset.cbtab === tab));
   document.querySelectorAll("#view-cashbank .subpanel").forEach(p => p.classList.toggle("active", p.id === "cbtab-" + tab));
 }
