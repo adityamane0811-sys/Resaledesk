@@ -6387,14 +6387,16 @@ function closeTopOpenOverlayForBack() {
       pushAppHistoryGuard(currentActiveView || "dashboard");
       return;
     }
-    if (Array.isArray(viewNavHistory) && viewNavHistory.length > 0 && currentActiveView !== "dashboard") {
+    if (Array.isArray(viewNavHistory) && viewNavHistory.length > 0) {
       let prev = viewNavHistory.pop();
       while (prev && prev === currentActiveView && viewNavHistory.length > 0) prev = viewNavHistory.pop();
-      switchView(prev || "dashboard", true);
-      pushAppHistoryGuard(prev || "dashboard");
-      return;
+      if (prev && prev !== currentActiveView) {
+        switchView(prev, true);
+        pushAppHistoryGuard(prev);
+        return;
+      }
     }
-    pushAppHistoryGuard("dashboard");
+    pushAppHistoryGuard(currentActiveView || "dashboard");
     requestCloseApp();
   });
   window.addEventListener("beforeunload", (e) => {
@@ -6405,13 +6407,15 @@ function closeTopOpenOverlayForBack() {
     return e.returnValue;
   });
 })();
-let viewNavHistory = ["dashboard"];
+let viewNavHistory = [];
 function switchView(viewName, skipHistory = false) {
   if (typeof closeDrawer === "function") closeDrawer();
   if (viewName !== "reports") resetLinkedUnbilledFilter();
   if (!skipHistory && currentActiveView && currentActiveView !== viewName) {
-    viewNavHistory.push(currentActiveView);
-    if (viewNavHistory.length > 25) viewNavHistory.shift();
+    if (viewNavHistory[viewNavHistory.length - 1] !== currentActiveView) {
+      viewNavHistory.push(currentActiveView);
+      if (viewNavHistory.length > 25) viewNavHistory.shift();
+    }
     if (typeof pushAppHistoryGuard === "function") pushAppHistoryGuard(viewName);
   }
   currentActiveView = viewName;
@@ -6867,11 +6871,21 @@ function jumpToSapDocument(rawQuery) {
 }
 
 function goBackView() {
-  const prev = viewNavHistory.length ? viewNavHistory.pop() : "dashboard";
-  switchView(prev || "dashboard", true);
+  if (typeof closeTopOpenOverlayForBack === "function" && closeTopOpenOverlayForBack()) return;
+  if (!Array.isArray(viewNavHistory) || !viewNavHistory.length) {
+    showToast("No previous window");
+    return;
+  }
+  let prev = viewNavHistory.pop();
+  while (prev && prev === currentActiveView && viewNavHistory.length > 0) prev = viewNavHistory.pop();
+  if (prev && prev !== currentActiveView) {
+    switchView(prev, true);
+  } else {
+    showToast("No previous window");
+  }
 }
 function goHomeView() {
-  viewNavHistory = ["dashboard"];
+  viewNavHistory = [];
   switchView("dashboard", true);
 }
 function closeCurrentWindow() {
