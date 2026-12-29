@@ -11100,7 +11100,17 @@ function getSaleSourcePoIdsSafe(s) {
 
 function computeFifoStockOriginMap() {
   const poMap = new Map();
-  (state.purchaseOrders || []).forEach(po => { if (po && po.id) poMap.set(po.id, po); });
+  const poItemKeys = new Map();
+  (state.purchaseOrders || []).forEach(po => {
+    if (!po || !po.id) return;
+    poMap.set(po.id, po);
+    const idSet = new Set(), nmSet = new Set();
+    getDocLinesNormalized(po, "buyPrice").forEach(pl => {
+      if (pl.itemId) idSet.add(String(pl.itemId).trim());
+      if (pl.name) nmSet.add(normalizeItemNameKey(pl.name));
+    });
+    poItemKeys.set(po.id, { idSet, nmSet });
+  });
 
   const itemQueuesById = new Map();
   const itemQueuesByName = new Map();
@@ -11126,16 +11136,25 @@ function computeFifoStockOriginMap() {
       if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
       const qty = Number(ln.qty || 0);
       if (qty <= 0) return;
+      const idKey = ln.itemId ? String(ln.itemId).trim() : "";
+      const nmKey = ln.name ? normalizeItemNameKey(ln.name) : "";
+      let matchedPoIds = pPoIds;
+      if (pPoIds.length > 1) {
+        const filtered = pPoIds.filter(pid => {
+          const ks = poItemKeys.get(pid);
+          if (!ks) return false;
+          return (idKey && ks.idSet.has(idKey)) || (nmKey && ks.nmSet.has(nmKey));
+        });
+        if (filtered.length) matchedPoIds = [filtered[0]];
+      }
       const batch = {
         purId: p.id,
         supplierInvoiceNo: pSupInv,
         supplier: pSup,
         date: pDate,
-        poIds: pPoIds,
+        poIds: matchedPoIds,
         rem: qty
       };
-      const idKey = ln.itemId ? String(ln.itemId).trim() : "";
-      const nmKey = ln.name ? normalizeItemNameKey(ln.name) : "";
       if (idKey) pushBatch(itemQueuesById, idKey, batch);
       else if (nmKey) pushBatch(itemQueuesByName, nmKey, batch);
       if (idKey && nmKey) pushBatch(itemQueuesByName, nmKey, batch);
@@ -11151,20 +11170,24 @@ function computeFifoStockOriginMap() {
   const saleOrigins = new Map();
   chronSales.forEach(s => {
     const sDate = String(s.date || "");
+    const sSoIds = typeof getSaleSourceSoIds === "function" ? getSaleSourceSoIds(s) : (s.sourceOrderId ? [s.sourceOrderId] : []);
+    const sDirectPoIds = getSaleSourcePoIdsSafe(s);
+    const sSoLinkedPoIds = sSoIds.flatMap(soId => (state.purchaseOrders || []).filter(po => getPoSourceSoIds(po).includes(soId)).map(po => po.id));
+    const directPoSet = new Set([...sDirectPoIds, ...sSoLinkedPoIds]);
+
     const lines = getDocLinesNormalized(s, "sellPrice");
     const poHits = new Map();
     const purHits = new Map();
 
     const recordBatchHit = (batch, takeQty) => {
       if (batch.poIds && batch.poIds.length) {
-        batch.poIds.forEach(poId => {
-          const poObj = poMap.get(poId);
-          const sup = (poObj && poObj.supplier) ? String(poObj.supplier).trim() : batch.supplier;
-          if (!poHits.has(poId)) poHits.set(poId, { poId, supplier: sup, qty: 0, purIds: new Set(), poObj: poObj || null });
-          const rec = poHits.get(poId);
-          rec.qty += takeQty;
-          rec.purIds.add(batch.purId);
-        });
+        const poId = batch.poIds[0];
+        const poObj = poMap.get(poId);
+        const sup = (poObj && poObj.supplier) ? String(poObj.supplier).trim() : batch.supplier;
+        if (!poHits.has(poId)) poHits.set(poId, { poId, supplier: sup, qty: 0, purIds: new Set(), poObj: poObj || null });
+        const rec = poHits.get(poId);
+        rec.qty += takeQty;
+        rec.purIds.add(batch.purId);
       } else {
         if (!purHits.has(batch.purId)) purHits.set(batch.purId, { purId: batch.purId, supplierInvoiceNo: batch.supplierInvoiceNo, supplier: batch.supplier, qty: 0 });
         purHits.get(batch.purId).qty += takeQty;
@@ -11177,7 +11200,27 @@ function computeFifoStockOriginMap() {
       if (need <= 0) return;
       const idKey = ln.itemId ? String(ln.itemId).trim() : "";
       const nmKey = ln.name ? normalizeItemNameKey(ln.name) : "";
+
+      const coveredByDirectPo = [...directPoSet].some(pid => {
+        const ks = poItemKeys.get(pid);
+        if (!ks) return false;
+        return (idKey && ks.idSet.has(idKey)) || (nmKey && ks.nmSet.has(nmKey));
+      });
+
       const queue = (idKey && itemQueuesById.has(idKey)) ? itemQueuesById.get(idKey) : (nmKey && itemQueuesByName.has(nmKey) ? itemQueuesByName.get(nmKey) : []);
+
+      if (directPoSet.size) {
+        for (let i = 0; i < queue.length && need > 0.0001; i++) {
+          const b = queue[i];
+          if (b.rem <= 0.0001) continue;
+          if (!b.poIds || !b.poIds.some(pid => directPoSet.has(pid))) continue;
+          const take = Math.min(b.rem, need);
+          b.rem -= take;
+          need -= take;
+        }
+      }
+      if (coveredByDirectPo) return;
+
       for (let i = 0; i < queue.length && need > 0.0001; i++) {
         const b = queue[i];
         if (b.rem <= 0.0001) continue;
