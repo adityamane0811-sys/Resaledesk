@@ -11098,6 +11098,106 @@ function getSaleSourcePoIdsSafe(s) {
   return typeof getDocRefIds === "function" ? getDocRefIds(s, "sourcePoIds", "sourcePoId") : (s && s.sourcePoId ? [s.sourcePoId] : []);
 }
 
+function computeFifoStockOriginMap() {
+  const poMap = new Map();
+  (state.purchaseOrders || []).forEach(po => { if (po && po.id) poMap.set(po.id, po); });
+
+  const itemQueuesById = new Map();
+  const itemQueuesByName = new Map();
+  const pushBatch = (map, key, batch) => {
+    if (!key) return;
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(batch);
+  };
+
+  const chronPurchases = [...(state.purchases || [])].sort((a, b) => {
+    const da = String(a.date || ""), db = String(b.date || "");
+    if (da !== db) return da.localeCompare(db);
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
+
+  chronPurchases.forEach(p => {
+    const pDate = String(p.date || "");
+    const pPoIds = typeof getPurchaseSourcePoIds === "function" ? getPurchaseSourcePoIds(p) : (p.sourcePoId ? [p.sourcePoId] : []);
+    const pSup = String(p.supplier || "").trim();
+    const pSupInv = String(p.supplierInvoiceNo || "").trim();
+    const lines = getDocLinesNormalized(p, "buyPrice");
+    lines.forEach(ln => {
+      if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
+      const qty = Number(ln.qty || 0);
+      if (qty <= 0) return;
+      const batch = {
+        purId: p.id,
+        supplierInvoiceNo: pSupInv,
+        supplier: pSup,
+        date: pDate,
+        poIds: pPoIds,
+        rem: qty
+      };
+      const idKey = ln.itemId ? String(ln.itemId).trim() : "";
+      const nmKey = ln.name ? normalizeItemNameKey(ln.name) : "";
+      if (idKey) pushBatch(itemQueuesById, idKey, batch);
+      else if (nmKey) pushBatch(itemQueuesByName, nmKey, batch);
+      if (idKey && nmKey) pushBatch(itemQueuesByName, nmKey, batch);
+    });
+  });
+
+  const chronSales = [...(state.sales || [])].sort((a, b) => {
+    const da = String(a.date || ""), db = String(b.date || "");
+    if (da !== db) return da.localeCompare(db);
+    return String(a.id || "").localeCompare(String(b.id || ""));
+  });
+
+  const saleOrigins = new Map();
+  chronSales.forEach(s => {
+    const sDate = String(s.date || "");
+    const lines = getDocLinesNormalized(s, "sellPrice");
+    const poHits = new Map();
+    const purHits = new Map();
+
+    const recordBatchHit = (batch, takeQty) => {
+      if (batch.poIds && batch.poIds.length) {
+        batch.poIds.forEach(poId => {
+          const poObj = poMap.get(poId);
+          const sup = (poObj && poObj.supplier) ? String(poObj.supplier).trim() : batch.supplier;
+          if (!poHits.has(poId)) poHits.set(poId, { poId, supplier: sup, qty: 0, purIds: new Set(), poObj: poObj || null });
+          const rec = poHits.get(poId);
+          rec.qty += takeQty;
+          rec.purIds.add(batch.purId);
+        });
+      } else {
+        if (!purHits.has(batch.purId)) purHits.set(batch.purId, { purId: batch.purId, supplierInvoiceNo: batch.supplierInvoiceNo, supplier: batch.supplier, qty: 0 });
+        purHits.get(batch.purId).qty += takeQty;
+      }
+    };
+
+    lines.forEach(ln => {
+      if (ln.kind === "service" || isZeroCostChargeItem(ln.name)) return;
+      let need = Number(ln.qty || 0);
+      if (need <= 0) return;
+      const idKey = ln.itemId ? String(ln.itemId).trim() : "";
+      const nmKey = ln.name ? normalizeItemNameKey(ln.name) : "";
+      const queue = (idKey && itemQueuesById.has(idKey)) ? itemQueuesById.get(idKey) : (nmKey && itemQueuesByName.has(nmKey) ? itemQueuesByName.get(nmKey) : []);
+      for (let i = 0; i < queue.length && need > 0.0001; i++) {
+        const b = queue[i];
+        if (b.rem <= 0.0001) continue;
+        if (sDate && b.date && b.date > sDate) continue;
+        const take = Math.min(b.rem, need);
+        b.rem -= take;
+        need -= take;
+        recordBatchHit(b, take);
+      }
+    });
+
+    saleOrigins.set(s.id, {
+      pos: [...poHits.values()],
+      purs: [...purHits.values()]
+    });
+  });
+
+  return saleOrigins;
+}
+
 function renderQuotationsTable() {
   const tbody = document.getElementById("quotationsTableBody");
   const qq = (document.getElementById("quoteListSearch")?.value || "").trim();
@@ -11844,6 +11944,7 @@ function exportSingleSaleExcel(billId) {
 function exportSingleSalePdf(billId) { openBillModal(billId); printReceipt(); }
 
 function renderSaleInvoicesTable() {
+  const fifoOrigins = computeFifoStockOriginMap();
   const q = (document.getElementById("saleInvoiceSearch").value || "").toLowerCase().trim();
   const cSel = document.getElementById("saleInvoiceCustomerFilter");
   let cFilt = cSel ? cSel.value : "";
@@ -11868,7 +11969,9 @@ function renderSaleInvoicesTable() {
     const sLines = getDocLinesNormalized(s, "sellPrice");
     const sRefPoIds = getSaleSourcePoIdsSafe(s);
     const sRefPoSups = sRefPoIds.map(pid => { const poObj = (state.purchaseOrders || []).find(x => x.id === pid); return poObj && poObj.supplier ? poObj.supplier : ""; }).filter(Boolean).join(" ");
-    const refStr = `${getSaleSourceSoIds(s).join(" ")} ${sRefPoIds.join(" ")} ${sRefPoSups} ${s.sourceQuoteId || ""} ${s.sourceChallanId || ""}`;
+    const fOrig = fifoOrigins.get(s.id) || { pos: [], purs: [] };
+    const fStr = `${fOrig.pos.map(x => `${x.poId} ${x.supplier || ""}`).join(" ")} ${fOrig.purs.map(x => `${x.purId} ${x.supplierInvoiceNo || ""} ${x.supplier || ""}`).join(" ")}`;
+    const refStr = `${getSaleSourceSoIds(s).join(" ")} ${sRefPoIds.join(" ")} ${sRefPoSups} ${fStr} ${s.sourceQuoteId || ""} ${s.sourceChallanId || ""}`;
     const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${refStr} ${formatSlashDate(s.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${s.customer || ""} ${s.phone || ""} ${sLines.map(l => l.name || "").join(" ")} ${describeMode(s.mode)} ${Number(s.total || 0).toFixed(2)} ${Number(s.paid || 0).toFixed(2)} ${Number(s.due || 0).toFixed(2)}`, q);
     const dAmt = Number(s.due || 0);
     const hasMissingCost = sLines.some(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
@@ -11894,11 +11997,29 @@ function renderSaleInvoicesTable() {
     const docKey = "sale:" + s.id;
     const isExp = expandedDocRows.has(docKey);
     const sSoIds = getSaleSourceSoIds(s);
-    const sPoIds = getSaleSourcePoIdsSafe(s);
+    const sDirectPoIds = getSaleSourcePoIdsSafe(s);
+    const sSoLinkedPoIds = sSoIds.flatMap(soId => (state.purchaseOrders || []).filter(po => getPoSourceSoIds(po).includes(soId)).map(po => po.id));
+    const sPoIds = [...new Set([...sDirectPoIds, ...sSoLinkedPoIds])];
+    const sPoSet = new Set(sPoIds);
     const sQtIds = s.sourceQuoteId ? [s.sourceQuoteId] : [];
     const sDcIds = s.sourceChallanId ? [s.sourceChallanId] : [];
-    const sRefBadges = (sSoIds.length || sPoIds.length || sQtIds.length || sDcIds.length)
-      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${sSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${sPoIds.map(id => buildPoRefBadgeBtn(id)).join("")}${sQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${sDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}</div>`
+    const fOrigin = fifoOrigins.get(s.id) || { pos: [], purs: [] };
+    const fPoList = fOrigin.pos.filter(x => !sPoSet.has(x.poId));
+    const fPurList = fOrigin.purs;
+    const fifoPoBadgesHtml = fPoList.map(x => {
+      const sup = x.supplier ? ` (${x.supplier})` : "";
+      const qTxt = Number.isInteger(x.qty) ? x.qty : Number(x.qty || 0).toFixed(2).replace(/\.00$/, "");
+      const purTxt = [...x.purIds].join(", ");
+      return buildRefBadgeBtn("PO (Stock)", `${x.poId}${sup}`, `openPoDetailModal('${escapeAttr(x.poId)}')`, `FIFO Stock Origin: ${qTxt} qty via Purchase ${purTxt}${x.supplier ? " — " + x.supplier : ""}`, "#ecfdf5", "#047857", "#6ee7b7");
+    }).join("");
+    const fifoPurBadgesHtml = fPurList.map(x => {
+      const refLbl = x.supplierInvoiceNo || x.purId;
+      const sup = x.supplier ? ` (${x.supplier})` : "";
+      const qTxt = Number.isInteger(x.qty) ? x.qty : Number(x.qty || 0).toFixed(2).replace(/\.00$/, "");
+      return buildRefBadgeBtn("Stock PUR", `${refLbl}${sup}`, `openDocumentFlowModal('purchase','${escapeAttr(x.purId)}')`, `FIFO Stock Origin (No PO): ${qTxt} qty from Purchase ${x.purId}${x.supplier ? " — " + x.supplier : ""}`, "#f0fdfa", "#0f766e", "#5eead4");
+    }).join("");
+    const sRefBadges = (sSoIds.length || sPoIds.length || sQtIds.length || sDcIds.length || fifoPoBadgesHtml || fifoPurBadgesHtml)
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${sSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${sPoIds.map(id => buildPoRefBadgeBtn(id)).join("")}${fifoPoBadgesHtml}${fifoPurBadgesHtml}${sQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${sDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}</div>`
       : "";
     const mainRow = `
     <tr>
