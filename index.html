@@ -11087,6 +11087,13 @@ function buildRefBadgeBtn(prefix, id, onclickJs, title = "", bg = "#dcfce7", col
   return `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid ${border};background:${bg};color:${color};font-size:10.5px;padding:2px 6px;" title="${safeTitle}" onclick="event.stopPropagation();${onclickJs}">${label}</button>`;
 }
 
+function buildPoRefBadgeBtn(poId, poObjOverride = null) {
+  const poObj = poObjOverride || (state.purchaseOrders || []).find(x => x.id === poId);
+  const sup = poObj && poObj.supplier ? String(poObj.supplier).trim() : "";
+  const label = sup ? `${poId} (${sup})` : poId;
+  return buildRefBadgeBtn("PO", label, `openPoDetailModal('${escapeAttr(poId)}')`, `View PO ${poId}${sup ? " — " + sup : ""}`);
+}
+
 function getSaleSourcePoIdsSafe(s) {
   return typeof getDocRefIds === "function" ? getDocRefIds(s, "sourcePoIds", "sourcePoId") : (s && s.sourcePoId ? [s.sourcePoId] : []);
 }
@@ -11318,7 +11325,7 @@ function renderSaleOrdersTable() {
     const soQtIds = so.sourceQuoteId ? [so.sourceQuoteId] : [];
     const soDcIds = [...new Set([...(so.linkedChallanId ? [so.linkedChallanId] : []), ...(state.challans || []).filter(dc => dc.sourceOrderId === so.id).map(dc => dc.id)])];
     const poBadgesHtml = (soPo.linkedPos.length || soQtIds.length || soDcIds.length)
-      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${soPo.linkedPos.map(po => buildRefBadgeBtn("PO", po.id, `openPoDetailModal('${escapeAttr(po.id)}')`, `View PO ${po.id} (${po.supplier || ""})`)).join("")}${soDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>`
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${soQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${soPo.linkedPos.map(po => buildPoRefBadgeBtn(po.id, po)).join("")}${soDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}${soPo.totalBalancePoQty > 0 ? `<span class="badge badge-low" title="Remaining items/qty to issue PO">PO Bal: ${soPo.pendingPoLines.length} item(s) / ${soPo.totalBalancePoQty} qty</span>` : ""}</div>`
       : "";
     const linkedInvs = (state.sales || []).filter(b => getSaleSourceSoIds(b).includes(so.id) || (so.linkedInvoiceId && b.id === so.linkedInvoiceId));
     const invBadgesHtml = linkedInvs.length ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${linkedInvs.map(inv => `<button type="button" class="badge badge-ok" style="cursor:pointer;border:1px solid #86efac;" title="View Invoice ${escapeAttr(inv.id)} (${escapeAttr(formatSlashDate(inv.date))})" onclick="openBillModal('${escapeAttr(inv.id)}')">Inv: ${escapeHtml(inv.id)}</button>`).join("")}</div>` : "";
@@ -11859,7 +11866,9 @@ function renderSaleInvoicesTable() {
     const mCust = !cFilt || String(s.customer || "").trim() === cFilt;
     const dueDt = resolveDueDateForRecord(s, s.customer);
     const sLines = getDocLinesNormalized(s, "sellPrice");
-    const refStr = `${getSaleSourceSoIds(s).join(" ")} ${getSaleSourcePoIdsSafe(s).join(" ")} ${s.sourceQuoteId || ""} ${s.sourceChallanId || ""}`;
+    const sRefPoIds = getSaleSourcePoIdsSafe(s);
+    const sRefPoSups = sRefPoIds.map(pid => { const poObj = (state.purchaseOrders || []).find(x => x.id === pid); return poObj && poObj.supplier ? poObj.supplier : ""; }).filter(Boolean).join(" ");
+    const refStr = `${getSaleSourceSoIds(s).join(" ")} ${sRefPoIds.join(" ")} ${sRefPoSups} ${s.sourceQuoteId || ""} ${s.sourceChallanId || ""}`;
     const mTxt = !q || matchesCaseInsensitiveTokens(`${s.id || ""} ${refStr} ${formatSlashDate(s.date)} ${dueDt ? formatSlashDate(dueDt) : "On Receipt"} ${s.customer || ""} ${s.phone || ""} ${sLines.map(l => l.name || "").join(" ")} ${describeMode(s.mode)} ${Number(s.total || 0).toFixed(2)} ${Number(s.paid || 0).toFixed(2)} ${Number(s.due || 0).toFixed(2)}`, q);
     const dAmt = Number(s.due || 0);
     const hasMissingCost = sLines.some(ln => ln.kind !== "service" && !isZeroCostChargeItem(ln.name) && Number(ln.buyPrice || 0) <= 0);
@@ -11889,7 +11898,7 @@ function renderSaleInvoicesTable() {
     const sQtIds = s.sourceQuoteId ? [s.sourceQuoteId] : [];
     const sDcIds = s.sourceChallanId ? [s.sourceChallanId] : [];
     const sRefBadges = (sSoIds.length || sPoIds.length || sQtIds.length || sDcIds.length)
-      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${sSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${sPoIds.map(id => buildRefBadgeBtn("PO", id, `openPoDetailModal('${escapeAttr(id)}')`, `View PO ${id}`)).join("")}${sQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${sDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}</div>`
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${sSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}${sPoIds.map(id => buildPoRefBadgeBtn(id)).join("")}${sQtIds.map(id => buildRefBadgeBtn("QT", id, `openDocumentFlowModal('quote','${escapeAttr(id)}')`, `View Quotation ${id}`, "#f3e8ff", "#6b21a8", "#d8b4fe")).join("")}${sDcIds.map(id => buildRefBadgeBtn("DC", id, `openDocumentFlowModal('dc','${escapeAttr(id)}')`, `View Challan ${id}`, "#fef3c7", "#92400e", "#fcd34d")).join("")}</div>`
       : "";
     const mainRow = `
     <tr>
@@ -12788,7 +12797,7 @@ function renderPurchasesTable() { const tbody = document.getElementById("purchas
     const pPoIds = getPurchaseSourcePoIds(p);
     const pSoIds = [...new Set([...(p.sourceSaleOrderId ? [p.sourceSaleOrderId] : []), ...pPoIds.flatMap(poId => { const poObj = (state.purchaseOrders || []).find(x => x.id === poId); return poObj ? getPoSourceSoIds(poObj) : []; })])];
     const pRefBadges = (pPoIds.length || pSoIds.length)
-      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${pPoIds.map(id => buildRefBadgeBtn("PO", id, `openPoDetailModal('${escapeAttr(id)}')`, `View PO ${id}`)).join("")}${pSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}</div>`
+      ? `<div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:4px;">${pPoIds.map(id => buildPoRefBadgeBtn(id)).join("")}${pSoIds.map(id => buildRefBadgeBtn("SO", id, `openDocumentFlowModal('so','${escapeAttr(id)}')`, `View Sale Order ${id}`, "#dbeafe", "#1e40af", "#93c5fd")).join("")}</div>`
       : "";
     const mainRow = `<tr><td><strong>${highlightMatchHtml(p.id, pq)}</strong>${p.supplierInvoiceNo ? `<div style="font-size:11px;color:var(--muted);">Supp Inv: <strong>${highlightMatchHtml(p.supplierInvoiceNo, pq)}</strong>${p.supplierInvoiceDate ? " (" + escapeHtml(formatSlashDate(p.supplierInvoiceDate)) + ")" : ""}</div>` : ""}${dupPurIds.has(p.id) ? ` <span class="badge badge-out">Duplicate</span>` : ""}${p.locked ? ` <span class="badge badge-ok">Locked</span>` : ""}${renderDocExpandBtn(docKey, lines.length)}</td><td>${highlightMatchHtml(formatSlashDate(p.date), pq)}</td><td>${dueDt ? `<span class="badge ${isOverdue ? "badge-out" : "badge-low"}">${highlightMatchHtml(formatSlashDate(dueDt), pq)}</span>` : `<span style="color:var(--muted);">On Receipt</span>`}${Number(p.paymentTermsDays || 0) > 0 ? `<div style="font-size:10.5px;color:var(--muted);">${p.paymentTermsDays}d credit</div>` : ""}</td><td>${highlightMatchHtml(p.supplier, pq)}</td><td>${highlightMatchHtml(p.itemName, pq)} &times; ${p.qty}${pRefBadges}</td><td>${fmtINR(p.total)}</td><td>${fmtINR(p.paid || 0)}</td><td style="color:${bal > 0 ? "var(--danger)" : "var(--success)"};font-weight:600;">${fmtINR(bal)}</td><td style="display:flex;gap:5px;flex-wrap:wrap;"><button class="btn btn-secondary btn-sm" onclick="exportTableRowCsv(this)">CSV</button><button class="btn btn-secondary btn-sm" onclick="exportSinglePurchasePdf('${p.id}')">PDF</button><button class="btn btn-secondary btn-sm" onclick="openDocumentFlowModal('purchase','${escapeAttr(p.id)}')">Flow</button><button class="btn btn-secondary btn-sm owner-only" onclick="togglePurchaseLock('${escapeAttr(p.id)}')">${p.locked ? "Unlock" : "Lock"}</button><button class="btn btn-secondary btn-sm" onclick="startEditPurchase('${p.id}')" ${p.locked ? "disabled" : ""}>Edit</button><button class="btn btn-danger btn-sm owner-only" onclick="deletePurchase('${p.id}')">Delete</button></td></tr>`;
     return (lines.length > 1 && isExp) ? mainRow + buildDocItemSubRows(lines, 4, 3) : mainRow;
