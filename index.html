@@ -6982,6 +6982,44 @@ function openSaleSubtab(tab) {
   switchView("sale", true);
   switchSaleSubtab(tab, true);
 }
+function openGraphPointDetail(viewName, label) {
+  switchView(viewName || "dashboard");
+  if (viewName === "items") {
+    if (typeof switchItemSubtab === "function") switchItemSubtab("products", true);
+    const toggle = document.getElementById("prodFilterToggle");
+    const catSel = document.getElementById("prodFilterCategory");
+    const stkSel = document.getElementById("prodFilterStock");
+    const searchEl = document.getElementById("itemSearch");
+    if (searchEl) searchEl.value = "";
+    const itemSel = document.getElementById("prodStockItemFilter");
+    if (itemSel) { itemSel.value = ""; if (typeof syncSearchableSelect === "function") syncSearchableSelect(itemSel); }
+    if (toggle) {
+      toggle.checked = true;
+      if (typeof toggleProductFilterMode === "function") toggleProductFilterMode();
+    }
+    if (typeof renderProductsTable === "function") renderProductsTable();
+    if (catSel && label && label !== "No Stock") {
+      // Ensure option exists (case-insensitive match)
+      const opts = [...catSel.options];
+      const match = opts.find(o => String(o.value || "").trim().toLowerCase() === String(label || "").trim().toLowerCase());
+      if (match) catSel.value = match.value;
+      else {
+        const opt = document.createElement("option");
+        opt.value = label;
+        opt.textContent = label;
+        catSel.appendChild(opt);
+        catSel.value = label;
+      }
+      if (typeof syncSearchableSelect === "function") syncSearchableSelect(catSel);
+    }
+    if (stkSel) {
+      stkSel.value = "in";
+      if (typeof syncSearchableSelect === "function") syncSearchableSelect(stkSel);
+    }
+    if (typeof renderProductsTable === "function") renderProductsTable();
+  }
+}
+
 function switchItemSubtab(tab, skipHistory = false) {
   const cur = getActiveSubtabForView("items");
   if (!skipHistory && currentActiveView === "items" && cur && cur !== tab) {
@@ -7627,8 +7665,14 @@ function getDashboardGraphSeries() {
   }
   if (cat === "stock_category") {
     const map = {};
-    state.items.forEach(it => { const k = it.category || "General"; map[k] = (map[k] || 0) + Number(it.stock || 0) * Number(it.buyPrice || 0); });
-    const rows = Object.entries(map).map(([label, value]) => ({ label, value, color: "#7c3aed", view: "items" }));
+    state.items.forEach(it => {
+      if (isNonStockItem(it)) return;
+      const val = Number(it.stock || 0) * Number(it.buyPrice || 0);
+      if (val <= 0) return;
+      const k = it.category || "General";
+      map[k] = (map[k] || 0) + val;
+    });
+    const rows = Object.entries(map).sort((a, b) => b[1] - a[1]).map(([label, value]) => ({ label, value, color: "#7c3aed", view: "items" }));
     return { title: "Inventory Stock Value by Category", rows: rows.length ? rows : [{ label: "No Stock", value: 0, color: "#94a3b8", view: "items" }] };
   }
   if (cat === "party_dues") {
@@ -7659,8 +7703,15 @@ function renderDashboardGraph() {
   const totalSum = rows.reduce((s, r) => s + Math.max(0, Number(r.value || 0)), 0);
   const maxVal = Math.max(1, ...rows.map(r => Number(r.value || 0)));
 
-  const W = 680, H = 268, padL = 68, padR = 24, padT = 30, padB = 46;
-  const plotW = W - padL - padR, plotH = H - padT - padB, n = rows.length;
+  const n = rows.length, rotateLbl = n > 5;
+  const W = Math.max(680, rotateLbl ? n * 76 + 96 : 680), H = rotateLbl ? 302 : 268, padL = 72, padR = 28, padT = 32, padB = rotateLbl ? 80 : 46;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const makeXLabel = (cx, lbl) => {
+    const shortLbl = lbl.length > (rotateLbl ? 18 : 14) ? lbl.slice(0, rotateLbl ? 17 : 13) + "…" : lbl;
+    return rotateLbl
+      ? `<text x="${cx}" y="${padT + plotH + 14}" text-anchor="end" font-size="10.5" font-weight="600" fill="var(--text)" transform="rotate(-30 ${cx} ${padT + plotH + 14})">${escapeHtml(shortLbl)}</text>`
+      : `<text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${escapeHtml(shortLbl)}</text>`;
+  };
 
   let gridSvg = "";
   for (let i = 0; i <= 4; i++) {
@@ -7680,8 +7731,7 @@ function renderDashboardGraph() {
       const isSel = selectedGraphPointIdx === idx;
       seriesSvg += `<rect x="${x}" y="${y}" width="${barW}" height="${Math.max(2, bh)}" rx="6" fill="${r.color}" ${isSel ? `stroke="var(--text)" stroke-width="2.5"` : ""} style="cursor:pointer;" onmousemove="showGraphTooltip(event,'${escapeAttr(r.label)}',${val},'${share}')" onmouseleave="hideGraphTooltip()" onclick="selectGraphPoint(${idx})" />`;
       seriesSvg += `<text x="${x + barW / 2}" y="${y - 6}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${escapeHtml(formatPlainINR(val))}</text>`;
-      const shortLbl = r.label.length > 14 ? r.label.slice(0, 13) + "…" : r.label;
-      labelsSvg += `<text x="${x + barW / 2}" y="${H - 16}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${escapeHtml(shortLbl)}</text>`;
+      labelsSvg += makeXLabel(x + barW / 2, r.label);
     });
   } else {
     const stepX = n > 1 ? plotW / (n - 1) : plotW / 2;
@@ -7702,8 +7752,7 @@ function renderDashboardGraph() {
       const isSel = selectedGraphPointIdx === p.idx;
       seriesSvg += `<circle cx="${p.x}" cy="${p.y}" r="${isSel ? 8 : 6}" fill="${p.r.color}" stroke="var(--surface)" stroke-width="2" style="cursor:pointer;" onmousemove="showGraphTooltip(event,'${escapeAttr(p.r.label)}',${p.val},'${p.share}')" onmouseleave="hideGraphTooltip()" onclick="selectGraphPoint(${p.idx})" />`;
       seriesSvg += `<text x="${p.x}" y="${p.y - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text)">${escapeHtml(formatPlainINR(p.val))}</text>`;
-      const shortLbl = p.r.label.length > 14 ? p.r.label.slice(0, 13) + "…" : p.r.label;
-      labelsSvg += `<text x="${p.x}" y="${H - 16}" text-anchor="middle" font-size="11" font-weight="600" fill="var(--text)">${escapeHtml(shortLbl)}</text>`;
+      labelsSvg += makeXLabel(p.x, p.r.label);
     });
   }
 
@@ -7726,7 +7775,7 @@ function renderDashboardGraph() {
       ${sel
         ? `<span>Selected: <strong>${escapeHtml(sel.label)}</strong> &bull; Amount: <strong>${fmtINR(sel.value)}</strong> &bull; Share: <strong>${selShare}%</strong></span>
            <div style="display:flex;gap:6px;">
-             <button type="button" class="btn btn-secondary btn-sm" onclick="switchView('${escapeAttr(sel.view || "dashboard")}')">Open ${escapeHtml(sel.view || "Section")}</button>
+             <button type="button" class="btn btn-secondary btn-sm" onclick="openGraphPointDetail('${escapeAttr(sel.view || "dashboard")}','${escapeAttr(sel.label || "")}')">Open ${escapeHtml(sel.view || "Section")}</button>
              <button type="button" class="btn btn-secondary btn-sm" onclick="exportSingleRecordCsv('graph_point_${escapeAttr(sel.label)}',['Category','Amount','Share %'],['${escapeAttr(sel.label)}',${Number(sel.value || 0)},'${selShare}%'])">CSV</button>
              <button type="button" class="btn btn-secondary btn-sm" onclick="exportSingleRecordPdf('Graph Point: ${escapeAttr(sel.label)}','Dashboard Analytics',[['Category','${escapeAttr(sel.label)}'],['Amount','${escapeAttr(formatPlainINR(sel.value))}'],['Share','${selShare}%']])">PDF</button>
            </div>`
@@ -11096,6 +11145,18 @@ function buildPoRefBadgeBtn(poId, poObjOverride = null) {
 
 function getSaleSourcePoIdsSafe(s) {
   return typeof getDocRefIds === "function" ? getDocRefIds(s, "sourcePoIds", "sourcePoId") : (s && s.sourcePoId ? [s.sourcePoId] : []);
+}
+
+function isNonStockItem(it) {
+  if (!it) return true;
+  if (it.kind === "service" || it.trackStock === false) return true;
+  const cat = String(it.category || "").toLowerCase();
+  const nm = String(it.name || "").toLowerCase();
+  const catRe = /\b(labour|labor|service|services|transport|freight|courier|porter|delivery|packing|shipping|loading|unloading|hamali|cartage|handling|installation|forwarding|office\s*expenses?|fixed\s*assets?|capital\s*assets?|bank\s*charges?|charges?)\b/;
+  if (catRe.test(cat)) return true;
+  if (typeof isNonStockChargeItem === "function" && isNonStockChargeItem(nm)) return true;
+  if (/\b(labour|labor)\b/.test(nm)) return true;
+  return false;
 }
 
 function isNonStockChargeItem(name) {
@@ -16990,7 +17051,7 @@ function renderTransactionReport() {
     const transportBilled = getSalesPassThroughTransportTotal(sales);
     const prodRev = Math.max(0, Number((rev - transportBilled).toFixed(2)));
     const totalPurExclGst = purchases.reduce((a, p) => a + Number(p.taxableTotal ?? p.total ?? 0), 0);
-    const closingStockVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
+    const closingStockVal = Number((state.items || []).filter(i => !isNonStockItem(i)).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
     const itemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
     const cogs = totalPurExclGst > 0 ? Math.max(0, Number((totalPurExclGst - closingStockVal).toFixed(2))) : itemCogs;
     const gross = prodRev - cogs, expSum = expenses.reduce((a, e) => a + Number(e.amount || 0), 0), net = gross - expSum;
@@ -17011,7 +17072,7 @@ function renderTransactionReport() {
     contentEl.innerHTML = `<table><thead><tr><th>Flow Component</th><th>Amount</th></tr></thead><tbody><tr><td>Sale Collections + Payment In</td><td style="color:var(--success);font-weight:600;">${fmtINR(inflows)}</td></tr><tr><td>Purchase Payments + Payment Out + Expenses</td><td style="color:var(--danger);font-weight:600;">${fmtINR(outflows)}</td></tr><tr><td><strong>Net Cash Flow (Period)</strong></td><td><strong>${fmtINR(inflows - outflows)}</strong></td></tr></tbody></table>`;
   } else if (activeTxReport === "balance_sheet") {
     const cash = getCashInHand(), bank = getTotalBankBalance(), recv = computePartyBalances().reduce((a, p) => a + Math.max(0, p.due), 0);
-    const stockItems = state.items.map(i => ({ item: i, qty: Number(i.stock || 0), buy: Number(i.buyPrice || 0), val: Number((Number(i.stock || 0) * Number(i.buyPrice || 0)).toFixed(2)) })).filter(x => x.val !== 0 || x.qty !== 0).sort((a, b) => b.val - a.val);
+    const stockItems = state.items.filter(i => !isNonStockItem(i)).map(i => ({ item: i, qty: Number(i.stock || 0), buy: Number(i.buyPrice || 0), val: Number((Number(i.stock || 0) * Number(i.buyPrice || 0)).toFixed(2)) })).filter(x => x.val !== 0 || x.qty !== 0).sort((a, b) => b.val - a.val);
     const stockVal = Number(stockItems.reduce((a, x) => a + x.val, 0).toFixed(2));
     const assets = cash + bank + recv + stockVal;
     const pay = computeSupplierBalances().reduce((a, p) => a + Math.max(0, p.due), 0), loans = state.loans.reduce((a, l) => a + Number(l.balance || 0), 0), liab = pay + loans, equity = assets - liab;
@@ -17291,7 +17352,7 @@ function renderItemStockReportSection() {
       return true;
     });
     const filtSvcs = stkMode === "all" ? state.services : [];
-    const stockVal = filtItems.reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0);
+    const stockVal = filtItems.filter(i => !isNonStockItem(i)).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0);
     statsEl.innerHTML = `<div class="stat-card"><div class="stat-label">Products</div><div class="stat-value">${filtItems.length}</div></div><div class="stat-card"><div class="stat-label">Services</div><div class="stat-value">${filtSvcs.length}</div></div><div class="stat-card owner-only"><div class="stat-label">Stock Value (Cost)</div><div class="stat-value">${fmtINR(stockVal)}</div></div>`;
     contentEl.innerHTML = `<table><thead><tr><th>Item</th><th>Type</th><th>Category</th><th>Unit</th><th>Sold Qty</th><th>Current Stock</th><th>Supplier(s)</th><th>PO # / Bill #</th><th class="owner-only">Stock Value</th><th>Track</th></tr></thead><tbody>${filtItems.map(i => {
       const tr = getItemPoSupplierTrace(i);
@@ -17630,7 +17691,7 @@ function collectAllReportDatasets() {
   const dsTransportBilled = getSalesPassThroughTransportTotal(sales);
   const dsProdRev = Math.max(0, Number((totSalesRev - dsTransportBilled).toFixed(2)));
   const totPurExcl = purchases.reduce((a, p) => a + Number(p.taxableTotal ?? p.total ?? 0), 0);
-  const clsStkVal = Number((state.items || []).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
+  const clsStkVal = Number((state.items || []).filter(i => !isNonStockItem(i)).reduce((a, i) => a + Number(i.stock || 0) * Number(i.buyPrice || 0), 0).toFixed(2));
   const dsItemCogs = sales.reduce((a, s) => a + (s.lines || []).reduce((ls, ln) => ls + ((ln.kind === "service" || isZeroCostChargeItem(ln.name)) ? 0 : Number(ln.buyPrice || 0) * Number(ln.qty || 0)), 0), 0);
   const dsCogs = totPurExcl > 0 ? Math.max(0, Number((totPurExcl - clsStkVal).toFixed(2))) : dsItemCogs;
   const totGrossProfit = Number((dsProdRev - dsCogs).toFixed(2));
