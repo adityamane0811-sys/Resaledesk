@@ -9557,7 +9557,8 @@ function renderProductsTable() {
   (state.items || []).forEach(x => { const k = normalizeItemDupKey(x.name); if (k) dupKeyCounts.set(k, (dupKeyCounts.get(k) || 0) + 1); });
   tbody.innerHTML = list.map(it => {
     let badge = `<span class="badge badge-ok">In Stock</span>`;
-    if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
+    if (isNonStockItem(it)) badge = `<span class="badge" style="background:#e2e8f0;color:#475569;">Non-Stock</span>`;
+    else if (Number(it.stock) === 0) badge = `<span class="badge badge-out">Out</span>`;
     else if (Number(it.alertQty || 0) > 0 && Number(it.stock) <= Number(it.alertQty || 0)) badge = `<span class="badge badge-low">Low</span>`;
     const isDup = (dupKeyCounts.get(normalizeItemDupKey(it.name)) || 0) > 1;
     const dupBadge = isDup ? ` <span class="badge badge-out" title="Near-duplicate item name detected">Duplicate</span>` : "";
@@ -11776,6 +11777,8 @@ function getEffectiveItemBuyCost(entry, linkedPoIds = []) {
   return 0;
 }
 function computeItemNetInOutStock(itemId, itemName) {
+  const _invIt = findInventoryItem(itemId, itemName);
+  if (_invIt && isNonStockItem(_invIt)) return 0;
   const key = normalizeItemNameKey(itemName);
   const matchesLn = (ln) => (itemId && ln.itemId === itemId) || (key && normalizeItemNameKey(ln.name) === key);
   let inQty = 0, outQty = 0;
@@ -11789,7 +11792,10 @@ function recalcAllItemStockFromInOut(silent = false) {
   if (!state || !Array.isArray(state.items)) return;
   let updated = 0;
   state.items.forEach(it => {
-    if (isZeroCostChargeItem(it)) return;
+    if (isNonStockItem(it)) {
+      if (Number(it.stock || 0) !== 0) { it.stock = 0; updated++; }
+      return;
+    }
     const net = computeItemNetInOutStock(it.id, it.name);
     const opening = Number(it.openingStock || 0);
     const nextStk = Number((opening + net).toFixed(3));
@@ -12887,11 +12893,11 @@ document.getElementById("creditNoteForm").addEventListener("submit", e => {
   if (editId) {
     const oldCn = state.creditNotes.find(x => x.id === editId);
     if (oldCn) {
-      (oldCn.lines || []).forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+      (oldCn.lines || []).forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it && !isNonStockItem(it)) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
       if (oldCn.invoiceRef) { const ob = state.sales.find(s => s.id === oldCn.invoiceRef); if (ob) { ob.due = Number(ob.due || 0) + Number(oldCn.total || 0); } }
     }
   }
-  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Number(it.stock || 0) + Number(ln.qty || 0); });
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it && !isNonStockItem(it)) it.stock = Number(it.stock || 0) + Number(ln.qty || 0); });
   if (invoiceRefs.length) {
     const firstBill = state.sales.find(s => s.id === invoiceRefs[0]);
     if (firstBill) firstBill.due = Math.max(0, Number(firstBill.due || 0) - total);
@@ -12913,7 +12919,7 @@ function startEditCn(id) { const cn = (state.creditNotes || []).find(x => x.id =
 function deleteCn(id) {
   const cn = (state.creditNotes || []).find(x => x.id === id); if (!cn) return;
   openWarningModal("Warning: Delete Credit Note", `Move Credit Note ${cn.id} to Trash? Restocked quantities will be reversed.`, () => {
-    (cn.lines || []).forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Math.max(0, Number(it.stock || 0) - Number(ln.qty || 0)); });
+    (cn.lines || []).forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it && !isNonStockItem(it)) it.stock = Math.max(0, Number(it.stock || 0) - Number(ln.qty || 0)); });
     if (cn.invoiceRef) { const bill = state.sales.find(s => s.id === cn.invoiceRef); if (bill) bill.due = Number(bill.due || 0) + Number(cn.total || 0); }
     moveToTrash("creditNotes", `Credit Note ${cn.id} (${cn.customer})`, cn);
     state.creditNotes = state.creditNotes.filter(x => x.id !== id); saveState(); renderAll(); showToast("Credit Note moved to Trash");
@@ -12980,10 +12986,10 @@ document.getElementById("purchaseForm").addEventListener("submit", e => {
     if (oldP) {
       oldLinks = { sourcePoId: oldP.sourcePoId || "", sourceSaleOrderId: oldP.sourceSaleOrderId || "" };
       const oldLines = (oldP.lines && oldP.lines.length) ? oldP.lines : [{ itemId: oldP.itemId, qty: oldP.qty }];
-      oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+      oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it && !isNonStockItem(it)) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     }
   }
-  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) { it.stock = Number(it.stock || 0) + Number(ln.qty || 0); const netBuy = Number((Number(ln.rate || 0) * (1 - (Number(ln.discPct || 0) / 100))).toFixed(2)); if (netBuy > 0) it.buyPrice = netBuy; } });
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) { if (!isNonStockItem(it)) it.stock = Number(it.stock || 0) + Number(ln.qty || 0); const netBuy = Number((Number(ln.rate || 0) * (1 - (Number(ln.discPct || 0) / 100))).toFixed(2)); if (netBuy > 0) it.buyPrice = netBuy; } });
   const paid = Math.min(total, Math.max(0, parseFloat(document.getElementById("purchasePaidNow").value) || 0));
   const due = Math.max(0, total - paid), first = lines[0];
   const pDateVal = document.getElementById("purchaseDate").value || TODAY;
@@ -13042,7 +13048,7 @@ function deletePurchase(id) {
   const linked = state.paymentOuts.filter(po => payOutLinksBill(po, id));
   openWarningModal("Warning: Delete Purchase Bill", `Move purchase ${p.id} to Trash? Stock will be deducted.${linked.length ? ` Also updates/removes ${linked.length} linked Payment Out entry(s).` : ""}`, () => {
     const oldLines = (p.lines && p.lines.length) ? p.lines : [{ itemId: p.itemId, qty: p.qty }];
-    oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
+    oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it && !isNonStockItem(it)) it.stock = Math.max(0, Number(it.stock) - Number(ol.qty || 0)); });
     moveToTrash("purchases", `Purchase ${p.id} (${p.supplier})`, p);
     state.purchases = state.purchases.filter(x => x.id !== id);
     syncUpstreamOnPurchaseDelete(id, p);
@@ -14087,7 +14093,7 @@ document.getElementById("purchaseReturnForm").addEventListener("submit", e => {
   if (!lines.length || total <= 0) { showToast("Add at least one product"); return; }
   if (editId) { const oldPr = state.purchaseReturns.find(x => x.id === editId); if (oldPr) { const oldLines = (oldPr.lines && oldPr.lines.length) ? oldPr.lines : [{ itemId: oldPr.itemId, qty: oldPr.qty }]; oldLines.forEach(ol => { const it = findInventoryItem(ol.itemId, ol.name); if (it) it.stock = Number(it.stock) + Number(ol.qty || 0); }); } }
   for (const ln of lines) { const it = findInventoryItem(ln.itemId, ln.name); if (!it || Number(it.stock || 0) < ln.qty) { showToast(`Return qty exceeds stock for ${ln.name}`); return; } }
-  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it) it.stock = Number(it.stock) - Number(ln.qty || 0); });
+  lines.forEach(ln => { const it = findInventoryItem(ln.itemId, ln.name); if (it && !isNonStockItem(it)) it.stock = Number(it.stock) - Number(ln.qty || 0); });
   const first = lines[0];
   const rec = { id: docNo, date: document.getElementById("prDate").value || TODAY, supplier: document.getElementById("prSupplier").value.trim() || "Supplier", taxMode, lines, itemId: first.itemId, itemName: lines.length > 1 ? `${first.name} (+${lines.length - 1} more)` : first.name, qty: lines.reduce((a, b) => a + b.qty, 0), rate: first.rate, discTotal, taxableTotal, gstTotal, roundOff, autoRoundOff, total, ...readShipTo("prShip"), terms: document.getElementById("prTerms").value.trim(), stdTerms: document.getElementById("prStdTerms").value.trim() };
   if (editId) { const idx = state.purchaseReturns.findIndex(x => x.id === editId); if (idx !== -1) state.purchaseReturns[idx] = rec; showToast("Purchase return updated"); } else { state.purchaseReturns.push(rec); showToast("Purchase return saved"); }
